@@ -23,6 +23,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
@@ -42,6 +43,7 @@ import bo.edu.uagrm.tienda.dto.SolicitudRecuperacionRequest;
 import bo.edu.uagrm.tienda.entity.EstadoCuenta;
 import bo.edu.uagrm.tienda.entity.Rol;
 import bo.edu.uagrm.tienda.repository.UsuarioRepository;
+import bo.edu.uagrm.tienda.service.AdministradorInicial;
 import bo.edu.uagrm.tienda.service.GestionUsuariosService;
 import bo.edu.uagrm.tienda.service.NotificadorCorreo;
 import bo.edu.uagrm.tienda.service.RecuperacionContrasenaService;
@@ -69,6 +71,9 @@ class RecuperacionContrasenaIntegracionTest {
 	private RecuperacionContrasenaService recuperacionContrasenaService;
 
 	@Autowired
+	private AdministradorInicial administradorInicial;
+
+	@Autowired
 	private GestionUsuariosService gestionUsuarios;
 
 	@Autowired
@@ -80,6 +85,8 @@ class RecuperacionContrasenaIntegracionTest {
 
 	@BeforeEach
 	void registrarAna() {
+		// La H2 es compartida y otro contexto pudo recrearla sin el administrador inicial
+		administradorInicial.run(new DefaultApplicationArguments());
 		registrar("ana@mail.com");
 	}
 
