@@ -11,7 +11,7 @@ Integral del Norte, Montero, Santa Cruz, Bolivia. Metodología **Scrum**.
 |---|---|
 | Qué es | Tienda en línea propia (no un marketplace): catálogo, carrito, pedidos, inventario y reportes |
 | Marca | **Tienda Montero** (en el código, `frontend/src/app/core/marca.ts` y `TIENDA_MARCA`) |
-| Repositorio | `git@github.com:FECHDEV/proyecto-software-2.git` (público) |
+| Repositorio | GitHub `git@github.com:FECHDEV/proyecto-software-2.git` (público, **principal**). GitLab `git@gitlab.com:cruz.fabio.97/proyecto-software-2.git` solo como copia manual: se actualiza únicamente cuando Fabio lo pida; nunca de forma automática ni por espejo de GitHub. |
 | Plazo | 2 meses y medio como máximo, desde el 07/10/2026 |
 | Equipo | Fabio (`@FECHDEV`): todo el proyecto (código y documentación), con Claude Code. *21/10/2026:* David se retiró del proyecto |
 
@@ -22,7 +22,7 @@ Integral del Norte, Montero, Santa Cruz, Bolivia. Metodología **Scrum**.
 | Capa | Tecnología |
 |---|---|
 | Frontend | Angular 22 (Signal Forms, Vitest sobre jsdom) |
-| Backend | Java 21 / Spring Boot 4.1 (el parche exacto, en `backend/pom.xml`: lo sube Dependabot) |
+| Backend | Java 21 / Spring Boot 4.1 (el parche exacto, en `backend/pom.xml`) |
 | Base de datos | MySQL 8.4 LTS (*20/10/2026*, antes 8.0, sin soporte desde abril de 2026); H2 en las pruebas |
 | Correo | Gmail por SMTP con una cuenta del proyecto y una contraseña de aplicación en `.env`: por defecto en Docker (*26/10/2026*), y sin usuario ni contraseña la API no arranca; simulador en desarrollo y pruebas |
 | Pago | Detrás de la interfaz propia `IPago`: Libélula por defecto en Docker, simulador en desarrollo y pruebas |
