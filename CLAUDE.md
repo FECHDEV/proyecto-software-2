@@ -11,7 +11,7 @@ Integral del Norte, Montero, Santa Cruz, Bolivia. Metodología **Scrum**.
 |---|---|
 | Qué es | Tienda en línea propia (no un marketplace): catálogo, carrito, pedidos, inventario y reportes |
 | Marca | **Tienda Montero** (en el código, `frontend/src/app/core/marca.ts` y `TIENDA_MARCA`) |
-| Repositorio | `git@github.com:FECHDEV/proyecto-software-2.git` (público) |
+| Repositorio | GitHub `git@github.com:FECHDEV/proyecto-software-2.git` (público, **principal**). GitLab `git@gitlab.com:cruz.fabio.97/proyecto-software-2.git` solo como copia manual: se actualiza únicamente cuando Fabio lo pida; nunca de forma automática ni por espejo de GitHub. |
 | Plazo | 2 meses y medio como máximo, desde el 07/10/2026 |
 | Equipo | Fabio (`@FECHDEV`): todo el proyecto (código y documentación), con Claude Code. *21/10/2026:* David se retiró del proyecto |
 
