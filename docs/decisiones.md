@@ -25,7 +25,7 @@ solo las secciones que tocan la tarea. Al agregar una decisión, sumarla al
 
 ### Spring Boot 4.1
 
-*19/11/2026:* el parche exacto está en `backend/pom.xml` y lo sube Dependabot
+*19/11/2026:* el parche exacto está en `backend/pom.xml`
 (hoy, 4.1.2); acá y en `CLAUDE.md` va solo la línea 4.1.
 
 `start.spring.io` ya no ofrece la línea 3.x. Algunos starters cambiaron de
@@ -239,6 +239,11 @@ mostrar el precio y el stock en el resultado, sin cambiar el despliegue.
 
 ### Dependencias al día con Dependabot
 
+*24/12/2026, Fabio:* **Dependabot se desactiva** y se borra
+`.github/dependabot.yml`. Las dependencias se actualizan a mano, cuando haga
+falta, respetando los topes de abajo (Java, MySQL, `three`, TypeScript, y
+Angular y vitest cada uno en bloque). Lo que sigue queda como historial.
+
 *29/10/2026.* `.github/dependabot.yml`: los lunes, Dependabot abre PRs con las
 versiones nuevas de npm, Maven, las imágenes de los Dockerfile y del compose y
 las acciones del CI. Cada PR pasa por el CI como cualquier otro.
@@ -366,8 +371,7 @@ quedan como artefactos por 14 días.
   salta; en el frontend, los `*.spec-helper.ts`, que son ayudas de las pruebas
   (`coverageExclude` en `angular.json`).
 - **`vitest` y `@vitest/coverage-v8` van juntos:** cada uno pide la misma versión
-  que el otro. Dependabot los sube en un grupo propio, también en las versiones
-  mayores.
+  que el otro. Se suben juntos, también en las versiones mayores.
 
 ---
 

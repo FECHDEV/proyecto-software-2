@@ -22,7 +22,7 @@ Integral del Norte, Montero, Santa Cruz, Bolivia. Metodología **Scrum**.
 | Capa | Tecnología |
 |---|---|
 | Frontend | Angular 22 (Signal Forms, Vitest sobre jsdom) |
-| Backend | Java 21 / Spring Boot 4.1 (el parche exacto, en `backend/pom.xml`: lo sube Dependabot) |
+| Backend | Java 21 / Spring Boot 4.1 (el parche exacto, en `backend/pom.xml`) |
 | Base de datos | MySQL 8.4 LTS (*20/10/2026*, antes 8.0, sin soporte desde abril de 2026); H2 en las pruebas |
 | Correo | Gmail por SMTP con una cuenta del proyecto y una contraseña de aplicación en `.env`: por defecto en Docker (*26/10/2026*), y sin usuario ni contraseña la API no arranca; simulador en desarrollo y pruebas |
 | Pago | Detrás de la interfaz propia `IPago`: Libélula por defecto en Docker, simulador en desarrollo y pruebas |
