@@ -1,6 +1,7 @@
 package bo.edu.uagrm.tienda.service;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -42,6 +43,13 @@ import lombok.RequiredArgsConstructor;
 public class InventarioService {
 
 	static final BigDecimal STOCK_MAXIMO = new BigDecimal("9999999.99");
+
+	// El stock con lo que vuelve de un pedido, sin pasar del máximo con los decimales que admite la unidad (por unidad,
+	// 9 999 999). Lo usan cancelar o vencer, anular una venta y devolver productos
+	static BigDecimal stockConLoQueVuelve(Producto producto, BigDecimal cantidad) {
+		return producto.getStock().add(cantidad)
+				.min(STOCK_MAXIMO.setScale(producto.getUnidad().decimales(), RoundingMode.FLOOR));
+	}
 	private static final Sort ORDEN_INVENTARIO = Sort.by("nombre", "idProducto");
 	private static final Sort ORDEN_HISTORIAL = Sort.by(Sort.Direction.DESC, "fecha", "idMovimiento");
 

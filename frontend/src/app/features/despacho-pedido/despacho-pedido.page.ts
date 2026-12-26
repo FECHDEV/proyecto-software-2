@@ -15,24 +15,33 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { DespachoService } from '../../core/api/despacho.service';
 import { mensajeDeError } from '../../core/api/mensajes-error';
-import { FichaDePedido } from '../../core/modelos/despacho';
+import { DevolucionEnFicha, FichaDePedido } from '../../core/modelos/despacho';
 import { comoError, comoErrorApi, ErrorApi } from '../../core/modelos/error-api';
 import { LineaDePedido, NOMBRES_DE_ESTADO, TONO_DE_ESTADO } from '../../core/modelos/pedido';
+import { unidadPara } from '../../core/modelos/producto';
 import { NOMBRES_DE_MEDIO } from '../../core/modelos/venta';
 import { SesionService } from '../../core/sesion/sesion.service';
 import { DialogoConfirmacion } from '../../shared/dialogo-confirmacion/dialogo-confirmacion';
 import { fechaCorta, horaCorta } from '../../shared/formato/fechas';
 import { cantidad, precio } from '../../shared/formato/precios';
 import { idDeLaUrl } from '../../shared/navegacion/id-de-la-url';
+import { DevolverProductos } from './devolver-productos';
 import { RegistrarDevolucion } from './registrar-devolucion';
+
+const YA_CAMBIO: ReadonlySet<string> = new Set([
+	'PEDIDO_NO_DEVOLVIBLE',
+	'PRODUCTOS_NO_DEVOLVIBLES',
+	'DEVOLUCION_DESACTUALIZADA',
+]);
 
 // La ficha de un pedido para el personal (HU-17 RF-4): lo pedido, quién lo
 // retira y la cuenta que lo pidió. Pagado, el Empleado y el Administrador
 // registran la entrega después de comparar el nombre con el documento (RF-5);
-// el Contador solo mira. Con un pago a devolver, el Administrador registra la devolución (HU-25). Ocultar el botón es usabilidad: autoriza el backend
+// el Contador solo mira. Con un pago a devolver, el Administrador registra la
+// devolución (HU-25), y la de productos ya entregados (HU-26). Ocultar el botón es usabilidad: autoriza el backend
 @Component({
 	selector: 'app-despacho-pedido',
-	imports: [RouterLink, DialogoConfirmacion, RegistrarDevolucion],
+	imports: [RouterLink, DialogoConfirmacion, RegistrarDevolucion, DevolverProductos],
 	templateUrl: './despacho-pedido.page.html',
 	styleUrl: './despacho-pedido.page.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -69,6 +78,10 @@ export class DespachoPedidoPage {
 	protected readonly puedeDevolver = computed(
 		() => this.sesion.rol() === 'ADMINISTRADOR' && this.ficha()?.estado === 'PAGO_A_DEVOLVER',
 	);
+	// HU-26 RF-1: el plazo lo cuenta el servidor
+	protected readonly puedeDevolverProductos = computed(
+		() => this.sesion.rol() === 'ADMINISTRADOR' && this.ficha()?.devolvible === true,
+	);
 	protected readonly entregando = signal(false);
 	// Se reinicia con otro pedido en la misma pantalla
 	protected readonly aviso = linkedSignal({ source: this.idPedido, computation: () => '' });
@@ -78,6 +91,7 @@ export class DespachoPedidoPage {
 	protected readonly nombresDeMedio = NOMBRES_DE_MEDIO;
 	protected readonly precio = precio;
 	protected readonly cantidad = cantidad;
+	protected readonly unidadPara = unidadPara;
 	protected readonly fecha = fechaCorta;
 
 	protected hora(fechaHora: string): string {
@@ -99,6 +113,15 @@ export class DespachoPedidoPage {
 		return `Se devolvieron ${precio(ficha.total)} ${medio}${cuando}.${quien}`;
 	}
 
+	// HU-26 RF-11
+	protected devolucionDeProductos({ total, medio, fecha, registradaPor }: DevolucionEnFicha): string {
+		return (
+			`Se devolvieron ${precio(total)} ${medio === 'EFECTIVO' ? 'en efectivo' : 'por transferencia'} ` +
+			`el ${this.fecha(fecha)} a las ${this.hora(fecha)}. La registró ${registradaPor}.`
+		);
+	}
+
+	// El dinero de un «Pago a devolver» o los productos: las dos dejan la ficha al día y el foco en lo registrado
 	protected alDevolver(devuelta: FichaDePedido): void {
 		// Mientras tanto se abrió otro pedido: la respuesta ya no es de esta pantalla
 		if (this.idPedido() !== devuelta.idPedido) {
@@ -114,8 +137,8 @@ export class DespachoPedidoPage {
 			return;
 		}
 		this.aviso.set(mensajeDeError(error));
-		// Otro la registró antes: se muestra como está ahora (HU-25 RF-5)
-		if (error.codigo === 'PEDIDO_NO_DEVOLVIBLE') {
+		// Otro la registró antes, o pasó el plazo: se muestra como está ahora (HU-25 RF-5, HU-26 RF-8)
+		if (error.codigo !== undefined && YA_CAMBIO.has(error.codigo)) {
 			this.recurso.reload();
 		}
 		this.enfocar('.aviso');

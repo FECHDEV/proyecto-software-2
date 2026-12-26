@@ -22,6 +22,11 @@
     <p class="suave">Comparado con el {{ anterior() }}, los mismos días justo antes.</p>
   </section>
 
+  @if (ventas.actual.devolucionesCantidad > 0 && ventas.actual.pedidos > 0) {
+    <!-- HU-26 RF-14 -->
+    <p class="suave">Las tablas muestran lo vendido, sin restar las devoluciones de productos.</p>
+  }
+
   @if (ventas.actual.pedidos === 0) {
     <p class="vacio" role="status">{{ sinVentas() }}</p>
     @if (hayVentasDeAlgunTipo()) {

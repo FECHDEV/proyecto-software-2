@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import bo.edu.uagrm.tienda.dto.DevolucionProductosRequest;
 import bo.edu.uagrm.tienda.dto.DevolucionRequest;
 import bo.edu.uagrm.tienda.dto.PaginaResponse;
 import bo.edu.uagrm.tienda.dto.PedidoDespachoResponse;
@@ -51,5 +52,12 @@ public class DespachoController {
 	public PedidoDespachoResponse devolver(@AuthenticationPrincipal Long idUsuario, @PathVariable Long idPedido,
 			@Valid @RequestBody DevolucionRequest datos) {
 		return despachoService.devolver(idPedido, idUsuario, datos);
+	}
+
+	// Solo el Administrador (HU-26 RF-9)
+	@PostMapping(ID + "/devoluciones")
+	public PedidoDespachoResponse devolverProductos(@AuthenticationPrincipal Long idUsuario,
+			@PathVariable Long idPedido, @Valid @RequestBody DevolucionProductosRequest datos) {
+		return despachoService.devolverProductos(idPedido, idUsuario, datos);
 	}
 }

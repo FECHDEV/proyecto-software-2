@@ -5,6 +5,9 @@ import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -38,7 +41,9 @@ public class MovimientoStock {
 	@JoinColumn(name = "id_producto", nullable = false)
 	private Producto producto;
 
+	// varchar y no el enum de MySQL, que no admitía DEVOLUCION (PedidoAlArrancar)
 	@Enumerated(EnumType.STRING)
+	@JdbcTypeCode(SqlTypes.VARCHAR)
 	@Column(nullable = false, length = 10)
 	private TipoMovimiento tipo;
 
@@ -73,7 +78,7 @@ public class MovimientoStock {
 	@Column(precision = 9, scale = 2)
 	private BigDecimal comprometido;
 
-	// Solo en la reserva y la liberación de un pedido (HU-12 RF-14)
+	// Solo en la reserva y la liberación de un pedido (HU-12 RF-14) y en su devolución (HU-26 RF-6)
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "id_pedido")
 	private Pedido pedido;
@@ -115,6 +120,15 @@ public class MovimientoStock {
 			Pedido pedido, LocalDateTime fecha, Usuario quien) {
 		MovimientoStock movimiento = new MovimientoStock(producto, TipoMovimiento.LIBERACION, null, cantidad,
 				stockResultante, Objects.requireNonNull(quien), fecha, null);
+		movimiento.pedido = pedido;
+		return movimiento;
+	}
+
+	// Lo que el cliente devolvió en buen estado, a nombre del Administrador que lo registró (HU-26 RF-6)
+	public static MovimientoStock devolucion(Producto producto, BigDecimal cantidad, BigDecimal stockResultante,
+			Pedido pedido, LocalDateTime fecha, Usuario quien) {
+		MovimientoStock movimiento = new MovimientoStock(producto, TipoMovimiento.DEVOLUCION, null, cantidad,
+				stockResultante, quien, fecha, null);
 		movimiento.pedido = pedido;
 		return movimiento;
 	}

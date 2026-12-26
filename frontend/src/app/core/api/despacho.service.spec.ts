@@ -32,6 +32,9 @@ const FICHA: FichaDePedido = {
   medioDevolucion: null,
   comprobanteDevolucion: null,
   notaDevolucion: null,
+  devoluciones: [],
+  devolverHasta: null,
+  devolvible: false,
 };
 
 const PAGINA = { contenido: [], pagina: 0, tamano: 10, totalElementos: 0, totalPaginas: 0 };
@@ -108,6 +111,23 @@ describe('DespachoService', () => {
     expect(pedido.request.body).toEqual(datos);
     pedido.flush(FICHA);
 
+    expect(await respuesta).toEqual(FICHA);
+  });
+
+  // HU-26 RF-4
+  it('registra los productos devueltos', async () => {
+    const datos = {
+      devolucionesVistas: 0,
+      lineas: [{ idProducto: 7, cantidad: 1, vuelveALaVenta: true }],
+      motivo: 'No le servía',
+      medio: 'EFECTIVO',
+      comprobante: null,
+    } as const;
+    const respuesta = servicio.devolverProductos(12, { ...datos, lineas: [...datos.lineas] });
+    const pedido = http.expectOne('/api/despacho/pedidos/12/devoluciones');
+    expect(pedido.request.method).toBe('POST');
+    expect(pedido.request.body).toEqual(datos);
+    pedido.flush(FICHA);
     expect(await respuesta).toEqual(FICHA);
   });
 });

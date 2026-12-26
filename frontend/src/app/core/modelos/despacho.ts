@@ -1,4 +1,4 @@
-import { EstadoDePedido, LineaDePedido, MedioDeDevolucion } from './pedido';
+import { DevolucionDeProductos, EstadoDePedido, LineaDePedido, LineaDevuelta, MedioDeDevolucion } from './pedido';
 import { Canal, MedioPago } from './venta';
 
 // Espejo de PedidoDespachoResumenResponse y PedidoDespachoResponse del backend (HU-17)
@@ -13,6 +13,7 @@ export const ESTADOS_DE_DESPACHO: readonly EstadoDeDespacho[] = [
 	'PENDIENTE_PAGO',
 	'PAGO_A_DEVOLVER',
 	'PAGO_DEVUELTO',
+	'DEVUELTO',
 	'CANCELADO',
 	'VENCIDO',
 	'ANULADO',
@@ -84,6 +85,36 @@ export interface FichaDePedido {
 	medioDevolucion: MedioDeDevolucion | null;
 	comprobanteDevolucion: string | null;
 	notaDevolucion: string | null;
+	// Los productos que volvieron (HU-26 RF-11)
+	devoluciones: DevolucionEnFicha[];
+	// El último día en que se aceptan (AAAA-MM-DD), null si no está entregado; devolvible: si hoy se aceptan (RF-1)
+	devolverHasta: string | null;
+	devolvible: boolean;
+}
+
+// Espejo de DevolucionDespachoResponse: con lo que solo ve el personal
+export interface DevolucionEnFicha extends DevolucionDeProductos {
+	registradaPor: string;
+	motivo: string;
+	lineas: (LineaDevuelta & { vuelveALaVenta: boolean })[];
+}
+
+// Lo que queda de una línea, sumado en centésimos: 3,5 − 0,1 da 3,4 y no 3,4000000000000004
+export function porDevolver(ficha: Pick<FichaDePedido, 'devoluciones'>, linea: LineaDePedido): number {
+	const devuelto = ficha.devoluciones
+		.flatMap((devolucion) => devolucion.lineas)
+		.filter((devuelta) => devuelta.idProducto === linea.idProducto)
+		.reduce((suma, devuelta) => suma + Math.round(devuelta.cantidad * 100), 0);
+	return (Math.round(linea.cantidad * 100) - devuelto) / 100;
+}
+
+// Espejo de DevolucionProductosRequest (HU-26 RF-2). devolucionesVistas: cuántas tenía el pedido al abrir el diálogo
+export interface DatosDeDevolucionDeProductos {
+	devolucionesVistas: number;
+	lineas: { idProducto: number; cantidad: number; vuelveALaVenta: boolean }[];
+	motivo: string;
+	medio: MedioDeDevolucion;
+	comprobante: string | null;
 }
 
 export const NOMBRES_DE_MEDIO_DE_DEVOLUCION: Record<MedioDeDevolucion, string> = {

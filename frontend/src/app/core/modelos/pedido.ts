@@ -5,7 +5,7 @@ import { UnidadVenta } from './producto';
 
 // Espejo de PedidoResponse, LineaPedidoResponse, RetiroResponse, CobroResponse y CancelacionResponse del
 // backend (HU-12, HU-13). ENTREGADO: el personal lo entregó (HU-17). ANULADO: una venta del mostrador anulada (HU-23).
-// PAGO_DEVUELTO: se devolvió el dinero de un «Pago a devolver» (HU-25)
+// PAGO_DEVUELTO: se devolvió el dinero de un «Pago a devolver» (HU-25). DEVUELTO: volvieron todos los productos (HU-26)
 
 export type EstadoDePedido =
 	| 'PENDIENTE_PAGO'
@@ -15,7 +15,8 @@ export type EstadoDePedido =
 	| 'PAGO_A_DEVOLVER'
 	| 'ENTREGADO'
 	| 'ANULADO'
-	| 'PAGO_DEVUELTO';
+	| 'PAGO_DEVUELTO'
+	| 'DEVUELTO';
 
 export const NOMBRES_DE_ESTADO: Record<EstadoDePedido, string> = {
 	PENDIENTE_PAGO: 'Pendiente de pago',
@@ -26,6 +27,7 @@ export const NOMBRES_DE_ESTADO: Record<EstadoDePedido, string> = {
 	ENTREGADO: 'Entregado',
 	ANULADO: 'Anulado',
 	PAGO_DEVUELTO: 'Pago devuelto',
+	DEVUELTO: 'Devuelto',
 };
 
 // El color del chip de cada estado (HU-14 RF-3). «Entregado» neutro: el verde
@@ -39,6 +41,7 @@ export const TONO_DE_ESTADO: Record<EstadoDePedido, string> = {
 	ENTREGADO: 'tono-neutro',
 	ANULADO: 'tono-neutro',
 	PAGO_DEVUELTO: 'tono-neutro',
+	DEVUELTO: 'tono-neutro',
 };
 
 // Dónde y cuándo retirar (RF-17); null si no está configurado
@@ -86,6 +89,26 @@ export interface Pedido {
 	canal: Canal;
 	// La del dinero de un «Pago a devolver»; null si no hubo (HU-25 RF-9)
 	devolucion: Devolucion | null;
+	// Las de productos ya entregados; vacía si no hubo (HU-26 RF-12)
+	devoluciones: DevolucionDeProductos[];
+}
+
+// Espejo de DevolucionProductosResponse: qué volvió y cuánto se devolvió. El motivo, el estado del producto y quién la
+// registró son del personal (despacho.ts)
+export interface DevolucionDeProductos {
+	fecha: string;
+	medio: MedioDeDevolucion;
+	comprobante: string | null;
+	total: number;
+	lineas: LineaDevuelta[];
+}
+
+export interface LineaDevuelta {
+	idProducto: number;
+	nombre: string;
+	unidad: UnidadVenta;
+	cantidad: number;
+	importe: number;
 }
 
 // Espejo de MedioDevolucion: cómo devolvió la tienda el dinero, no cómo se cobró
@@ -111,6 +134,8 @@ export interface Comprobante {
 	medio: MedioPago | null;
 	recibido: number | null;
 	cambio: number | null;
+	// Lo que se devolvió por productos; null si nada (HU-26 RF-13)
+	devuelto: number | null;
 }
 
 // El QR que el Cliente paga y, si el sistema de pago la da, su página de pago.

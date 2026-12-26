@@ -52,6 +52,7 @@ function venta(cambios: Partial<Venta> = {}): Venta {
     anuladoPor: null,
     motivoAnulacion: null,
     anulable: true,
+  devuelto: null,
     ...cambios,
   };
 }
@@ -529,6 +530,21 @@ describe('VentaPage', () => {
     await tocarProducto('Martillo');
     await tocar('Cobrar con QR');
     ventas.consultar.mockResolvedValueOnce(venta({ medio: 'QR' }));
+    const componente = pagina();
+
+    await tocar('Ya pagó');
+
+    expect(componente.tieneCambiosSinGuardar()).toBe(false);
+    expect(TestBed.inject(Router).url).toBe('/ventas/31');
+  });
+
+  // HU-26 (revisión de código): se pagó y volvió todo con la pantalla dormida
+  it('una venta con QR pagada y ya devuelta va al comprobante, no a cobrar otra vez', async () => {
+    await abrir();
+    ventas.registrar.mockResolvedValueOnce(CON_QR);
+    await tocarProducto('Martillo');
+    await tocar('Cobrar con QR');
+    ventas.consultar.mockResolvedValueOnce(venta({ medio: 'QR', estado: 'DEVUELTO', devuelto: 96.25 }));
     const componente = pagina();
 
     await tocar('Ya pagó');

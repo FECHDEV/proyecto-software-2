@@ -60,6 +60,12 @@ describe('ReportesResumen', () => {
     // HU-25 RF-10
     expect(cifra('Pagos devueltos').textContent).toContain('80,00');
     expect(cifra('Pagos devueltos').textContent).toContain('2 pedidos');
+    // HU-26 RF-14
+    expect(cifra('Ingresos').textContent).toContain('645,00');
+    expect(cifra('Ingresos').textContent).toContain('devueltos');
+    expect(cifra('Devoluciones de productos').textContent).toContain('45,00');
+    expect(cifra('Devoluciones de productos').textContent).toContain('1 devolución');
+    expect(texto()).toContain('Las tablas muestran lo vendido, sin restar las devoluciones de productos.');
     expect(texto()).toContain('Comparado con el 09/09/2026 al 30/09/2026');
   });
 
@@ -95,6 +101,12 @@ describe('ReportesResumen', () => {
     reportes.ventasRecurso.value.set(ventas({ actual: { ...ventas().actual, margen: null, margenPorcentaje: null } }));
     await fixture.whenStable();
     expect(cifra('Margen').textContent).toContain('Sin costo cargado');
+
+    // HU-26 (revisión con ponytail): antes se vendió y volvió todo. Bs 0 es un dato, no «sin ventas antes»
+    reportes.ventasRecurso.value.set(ventas({ anterior: { ...ventas().anterior, ingresos: 0, pedidos: 1 } }));
+    await fixture.whenStable();
+    expect(cifra('Ingresos').textContent).toContain('antes Bs');
+    expect(cifra('Ingresos').textContent).not.toContain('sin ventas antes');
 
     // Revisión de interfaz: sin margen antes no dice «sin ventas antes»
     reportes.ventasRecurso.value.set(ventas({ anterior: { ...ventas().anterior, margen: null } }));

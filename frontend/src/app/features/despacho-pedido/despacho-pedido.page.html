@@ -21,7 +21,8 @@
     }
   </div>
 
-  @if (ficha.estado === 'ENTREGADO') {
+  <!-- La entrega se sigue viendo con todo devuelto (HU-26) -->
+  @if (ficha.estado === 'ENTREGADO' || ficha.estado === 'DEVUELTO') {
     <p class="entregado" role="status" tabindex="-1">{{ entrega(ficha) }}</p>
   }
 
@@ -34,6 +35,30 @@
       }
       @if (ficha.notaDevolucion) {
         <p>Nota: {{ ficha.notaDevolucion }}</p>
+      }
+    </section>
+  }
+
+  @if (ficha.devoluciones.length > 0) {
+    <!-- HU-26 RF-11 -->
+    <section class="devolucion productos" role="status" tabindex="-1" aria-labelledby="titulo-devoluciones">
+      <h2 id="titulo-devoluciones">Productos devueltos</h2>
+      @for (devolucion of ficha.devoluciones; track $index) {
+        <div class="devuelto">
+          <ul>
+            @for (linea of devolucion.lineas; track linea.idProducto) {
+              <li>
+                {{ cantidad(linea.cantidad) }} {{ unidadPara(linea.unidad, linea.cantidad) }} de {{ linea.nombre }}:
+                {{ precio(linea.importe) }}, {{ linea.vuelveALaVenta ? 'volvió a la venta' : 'dañado' }}
+              </li>
+            }
+          </ul>
+          <p>{{ devolucionDeProductos(devolucion) }}</p>
+          @if (devolucion.comprobante) {
+            <p>Comprobante N.º&nbsp;{{ devolucion.comprobante }}</p>
+          }
+          <p>Motivo: {{ devolucion.motivo }}</p>
+        </div>
       }
     </section>
   }
@@ -111,6 +136,14 @@
 
       @if (puedeDevolver()) {
         <app-registrar-devolucion
+          [ficha]="ficha"
+          (devuelto)="alDevolver($event)"
+          (rechazado)="alRechazarDevolucion($event)"
+        />
+      }
+
+      @if (puedeDevolverProductos()) {
+        <app-devolver-productos
           [ficha]="ficha"
           (devuelto)="alDevolver($event)"
           (rechazado)="alRechazarDevolucion($event)"

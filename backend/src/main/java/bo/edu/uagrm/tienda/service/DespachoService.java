@@ -1,9 +1,17 @@
 package bo.edu.uagrm.tienda.service;
 
+import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -12,28 +20,37 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
+import bo.edu.uagrm.tienda.dto.DevolucionProductosRequest;
 import bo.edu.uagrm.tienda.dto.DevolucionRequest;
 import bo.edu.uagrm.tienda.dto.PaginaResponse;
 import bo.edu.uagrm.tienda.dto.PedidoDespachoResponse;
 import bo.edu.uagrm.tienda.dto.PedidoDespachoResumenResponse;
 import bo.edu.uagrm.tienda.entity.Canal;
 import bo.edu.uagrm.tienda.entity.EstadoPedido;
+import bo.edu.uagrm.tienda.entity.LineaPedido;
 import bo.edu.uagrm.tienda.entity.MedioDevolucion;
+import bo.edu.uagrm.tienda.entity.MovimientoStock;
 import bo.edu.uagrm.tienda.entity.Pedido;
+import bo.edu.uagrm.tienda.entity.Pedido.LineaQueVuelve;
 import bo.edu.uagrm.tienda.entity.Producto;
+import bo.edu.uagrm.tienda.entity.Usuario;
 import bo.edu.uagrm.tienda.exception.CamposInvalidosException;
 import bo.edu.uagrm.tienda.exception.CamposInvalidosException.CampoInvalido;
+import bo.edu.uagrm.tienda.exception.DevolucionDesactualizadaException;
 import bo.edu.uagrm.tienda.exception.PedidoNoDevolvibleException;
 import bo.edu.uagrm.tienda.exception.PedidoNoEncontradoException;
 import bo.edu.uagrm.tienda.exception.PedidoNoEntregableException;
+import bo.edu.uagrm.tienda.exception.ProductosNoDevolviblesException;
+import bo.edu.uagrm.tienda.repository.MovimientoStockRepository;
 import bo.edu.uagrm.tienda.repository.PedidoRepository;
 import bo.edu.uagrm.tienda.repository.PedidoRepository.DuenoDelPedido;
 import bo.edu.uagrm.tienda.repository.PedidoRepository.FilaDeDespacho;
+import bo.edu.uagrm.tienda.repository.ProductoRepository;
 import bo.edu.uagrm.tienda.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
 
 // Los pedidos de todos los clientes, para el personal (HU-17): verlos, entregar los pagados y
-// registrar la devolución de un «Pago a devolver» (HU-25). Quién puede cada cosa lo decide SecurityConfig
+// registrar la devolución de un «Pago a devolver» (HU-25) o de productos entregados (HU-26). Quién puede cada cosa lo decide SecurityConfig
 @Service
 @RequiredArgsConstructor
 public class DespachoService {
@@ -44,6 +61,8 @@ public class DespachoService {
 
 	private final PedidoRepository pedidoRepository;
 	private final UsuarioRepository usuarioRepository;
+	private final ProductoRepository productoRepository;
+	private final MovimientoStockRepository movimientoRepository;
 	private final Clock clock;
 
 	// La lista (RF-1 a RF-3, RF-12). Sin estado o con uno que no existe, los pagados, el pagado hace más tiempo primero;
@@ -81,7 +100,7 @@ public class DespachoService {
 
 	@Transactional(readOnly = true)
 	public PedidoDespachoResponse ficha(Long idPedido) {
-		return pedidoRepository.findById(idPedido).map(PedidoDespachoResponse::from)
+		return pedidoRepository.findById(idPedido).map(this::respuesta)
 				.orElseThrow(PedidoNoEncontradoException::new);
 	}
 
@@ -92,23 +111,103 @@ public class DespachoService {
 			throw new PedidoNoEntregableException(); // RF-7: ya entregado, pendiente, cerrado o con pago a devolver
 		}
 		pedido.entregar(usuarioRepository.getReferenceById(idPersonal), LocalDateTime.now(clock));
-		return PedidoDespachoResponse.from(pedido);
+		return respuesta(pedido);
 	}
 
 	// La devolución del dinero de un «Pago a devolver», ya hecha fuera del sistema (HU-25 RF-4). Sin correo ni stock
 	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public PedidoDespachoResponse devolver(Long idPedido, Long idAdministrador, DevolucionRequest datos) {
-		if (datos.medio() == MedioDevolucion.TRANSFERENCIA && datos.comprobante() == null) {
-			throw new CamposInvalidosException(
-					List.of(new CampoInvalido("comprobante", "es obligatorio en una transferencia"))); // HU-25 RF-3
-		}
+		revisarComprobante(datos.medio(), datos.comprobante()); // HU-25 RF-3
 		Pedido pedido = bloquear(idPedido);
 		if (pedido.getEstado() != EstadoPedido.PAGO_A_DEVOLVER) {
 			throw new PedidoNoDevolvibleException(); // HU-25 RF-5: otro estado, o ya devuelto
 		}
 		pedido.devolverPago(usuarioRepository.getReferenceById(idAdministrador), datos.medio(), datos.comprobante(),
 				datos.nota(), LocalDateTime.now(clock));
-		return PedidoDespachoResponse.from(pedido);
+		return respuesta(pedido);
+	}
+
+	// Los productos que volvieron de un pedido entregado, y el dinero ya devuelto fuera del sistema (HU-26 RF-4 a RF-8).
+	// Sin correo
+	@Transactional(isolation = Isolation.READ_COMMITTED)
+	public PedidoDespachoResponse devolverProductos(Long idPedido, Long idAdministrador,
+			DevolucionProductosRequest datos) {
+		revisarComprobante(datos.medio(), datos.comprobante());
+		Pedido pedido = bloquear(idPedido);
+		LocalDateTime ahora = LocalDateTime.now(clock);
+		// Primero si hubo otra: la que devolvió todo deja el pedido «Devuelto», y el aviso útil es ese
+		if (pedido.getDevoluciones().size() != datos.devolucionesVistas()) {
+			throw new DevolucionDesactualizadaException();
+		}
+		if (!pedido.admiteDevolucion(ahora.toLocalDate())) {
+			throw new ProductosNoDevolviblesException();
+		}
+		List<LineaQueVuelve> vuelven = lineasQueVuelven(pedido, datos.lineas());
+		Usuario administrador = usuarioRepository.getReferenceById(idAdministrador);
+		sumarAlStock(pedido, vuelven, administrador, ahora);
+		pedido.devolverProductos(administrador, vuelven, datos.motivo(), datos.medio(), datos.comprobante(), ahora);
+		return respuesta(pedido);
+	}
+
+	// RF-3: productos del pedido, sin repetir, hasta lo que queda y con los decimales de su unidad
+	private static List<LineaQueVuelve> lineasQueVuelven(Pedido pedido, List<DevolucionProductosRequest.Linea> pedidas) {
+		Map<Long, LineaPedido> delPedido = pedido.getLineas().stream()
+				.collect(Collectors.toMap(LineaPedido::getIdProducto, Function.identity()));
+		Set<Long> vistos = new HashSet<>();
+		return pedidas.stream().map(pedida -> {
+			LineaPedido linea = delPedido.get(pedida.idProducto());
+			if (linea == null) {
+				throw lineasInvalidas("hay un producto que no es de este pedido");
+			}
+			if (!vistos.add(pedida.idProducto())) {
+				throw lineasInvalidas("no se puede repetir un producto");
+			}
+			if (pedida.cantidad().stripTrailingZeros().scale() > linea.getUnidad().decimales()) {
+				throw lineasInvalidas("una cantidad no admite decimales en su unidad");
+			}
+			if (pedida.cantidad().compareTo(pedido.porDevolver(linea)) > 0) {
+				throw lineasInvalidas("una cantidad pasa de lo que queda por devolver");
+			}
+			return new LineaQueVuelve(linea, pedida.cantidad(), pedida.vuelveALaVenta());
+		}).toList();
+	}
+
+	// RF-6: solo lo que vuelve a la venta, con los productos bloqueados por id ascendente y sin pasar del máximo, como al
+	// cancelar (PedidoService.liberar)
+	private void sumarAlStock(Pedido pedido, List<LineaQueVuelve> vuelven, Usuario administrador, LocalDateTime ahora) {
+		vuelven.stream().filter(LineaQueVuelve::vuelveALaVenta)
+				.sorted(Comparator.comparing(vuelve -> vuelve.linea().getIdProducto())).forEach(vuelve -> {
+					Producto producto = productoRepository.findConBloqueoByIdProducto(vuelve.linea().getIdProducto())
+							.orElseThrow();
+					// La unidad pudo cambiar después de la entrega: 2,5 metros no son 2,5 unidades (revisión de código)
+					if (producto.getUnidad() != vuelve.linea().getUnidad()) {
+						throw lineasInvalidas(
+								"«%s» ahora se vende en otra unidad y no puede volver a la venta desde acá; márquelo como dañado y ajuste el inventario"
+										.formatted(vuelve.linea().getNombre()));
+					}
+					BigDecimal nuevo = InventarioService.stockConLoQueVuelve(producto, vuelve.cantidad());
+					BigDecimal suma = nuevo.subtract(producto.getStock());
+					if (suma.signum() > 0) {
+						producto.aplicarMovimiento(nuevo);
+						movimientoRepository.save(
+								MovimientoStock.devolucion(producto, suma, nuevo, pedido, ahora, administrador));
+					}
+				});
+	}
+
+	private static void revisarComprobante(MedioDevolucion medio, String comprobante) {
+		if (medio == MedioDevolucion.TRANSFERENCIA && comprobante == null) {
+			throw new CamposInvalidosException(
+					List.of(new CampoInvalido("comprobante", "es obligatorio en una transferencia")));
+		}
+	}
+
+	private static CamposInvalidosException lineasInvalidas(String mensaje) {
+		return new CamposInvalidosException(List.of(new CampoInvalido("lineas", mensaje)));
+	}
+
+	private PedidoDespachoResponse respuesta(Pedido pedido) {
+		return PedidoDespachoResponse.from(pedido, LocalDate.now(clock));
 	}
 
 	// Cliente y después pedido, como todo lo que cambia un pedido (decisiones.md → Pedidos). El id del cliente se lee

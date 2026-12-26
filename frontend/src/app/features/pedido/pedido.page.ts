@@ -23,6 +23,7 @@ import { CarritoService } from '../../core/api/carrito.service';
 import { PedidosService } from '../../core/api/pedidos.service';
 import { comoError, comoErrorApi } from '../../core/modelos/error-api';
 import { EstadoDePedido, LineaDePedido, NOMBRES_DE_ESTADO, Pedido } from '../../core/modelos/pedido';
+import { unidadPara } from '../../core/modelos/producto';
 import { DialogoConfirmacion } from '../../shared/dialogo-confirmacion/dialogo-confirmacion';
 import { fechaCorta, horaCorta } from '../../shared/formato/fechas';
 import { cantidad, precio } from '../../shared/formato/precios';
@@ -94,6 +95,7 @@ export class PedidoPage {
 	protected readonly nombresDeEstado = NOMBRES_DE_ESTADO;
 	protected readonly precio = precio;
 	protected readonly cantidad = cantidad;
+	protected readonly unidadPara = unidadPara;
 
 	constructor() {
 		// Fuera de la zona: el reloj no dispara la detección de cambios de toda la

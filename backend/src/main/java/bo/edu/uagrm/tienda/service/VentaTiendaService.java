@@ -1,7 +1,6 @@
 package bo.edu.uagrm.tienda.service;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -354,9 +353,7 @@ public class VentaTiendaService {
 	private void devolverElStock(Pedido venta, LocalDateTime ahora, Usuario quien) {
 		for (LineaPedido linea : venta.lineasPorProducto()) {
 			Producto producto = productoRepository.findConBloqueoByIdProducto(linea.getIdProducto()).orElseThrow();
-			BigDecimal tope = InventarioService.STOCK_MAXIMO.setScale(producto.getUnidad().decimales(),
-					RoundingMode.FLOOR);
-			BigDecimal nuevo = producto.getStock().add(linea.getCantidad()).min(tope);
+			BigDecimal nuevo = InventarioService.stockConLoQueVuelve(producto, linea.getCantidad());
 			BigDecimal devuelto = nuevo.subtract(producto.getStock());
 			if (devuelto.signum() > 0) {
 				producto.aplicarMovimiento(nuevo);
@@ -376,6 +373,7 @@ public class VentaTiendaService {
 	private static boolean anulable(Pedido venta, LocalDateTime ahora) {
 		return venta.esEnTienda() && venta.getMedioPago() == MedioPago.EFECTIVO
 				&& venta.getEstado() == EstadoPedido.ENTREGADO
+				&& venta.getDevoluciones().isEmpty() // HU-26 RF-10
 				&& venta.getPagado().toLocalDate().equals(ahora.toLocalDate());
 	}
 

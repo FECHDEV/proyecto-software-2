@@ -26,6 +26,7 @@ const VENTA: Venta = {
   anuladoPor: null,
   motivoAnulacion: null,
   anulable: true,
+  devuelto: null,
 };
 
 const SOLICITUD: SolicitudDeVenta = {

@@ -12,6 +12,7 @@ import bo.edu.uagrm.tienda.dto.reportes.CategoriaFila;
 import bo.edu.uagrm.tienda.dto.reportes.CompraFila;
 import bo.edu.uagrm.tienda.dto.reportes.CompradorFila;
 import bo.edu.uagrm.tienda.dto.reportes.DescuentosFila;
+import bo.edu.uagrm.tienda.dto.reportes.DevolucionesFila;
 import bo.edu.uagrm.tienda.dto.reportes.EstadoFila;
 import bo.edu.uagrm.tienda.dto.reportes.LineasFila;
 import bo.edu.uagrm.tienda.dto.reportes.PerdidoFila;
@@ -74,6 +75,18 @@ public interface ReportesRepository extends Repository<Pedido, Long> {
 				and (:tipo is null or coalesce(u.tipoCliente, bo.edu.uagrm.tienda.entity.TipoCliente.PUBLICO_GENERAL) = :tipo) and (:canal is null or p.canal = :canal)""")
 	DescuentosFila descuentos(@Param("estados") Collection<EstadoPedido> estados, @Param("inicio") LocalDateTime inicio,
 			@Param("fin") LocalDateTime fin, @Param("tipo") TipoCliente tipo, @Param("canal") Canal canal);
+
+	// HU-26 RF-14: por la fecha de la devolución, no la de la venta, con los mismos filtros
+	@Query("""
+			select new bo.edu.uagrm.tienda.dto.reportes.DevolucionesFila(count(distinct d.idDevolucion),
+				coalesce(sum(x.importe), 0),
+				coalesce(sum(case when l.costo is not null then x.importe - l.costo * x.cantidad else cast(0 as BigDecimal) end), 0),
+				coalesce(sum(case when l.costo is null then x.importe else cast(0 as BigDecimal) end), 0))
+			from LineaDevolucion x join x.devolucion d join x.linea l join d.pedido p left join p.usuario u
+			where d.fecha >= :inicio and d.fecha < :fin
+				and (:tipo is null or coalesce(u.tipoCliente, bo.edu.uagrm.tienda.entity.TipoCliente.PUBLICO_GENERAL) = :tipo) and (:canal is null or p.canal = :canal)""")
+	DevolucionesFila devoluciones(@Param("inicio") LocalDateTime inicio, @Param("fin") LocalDateTime fin,
+			@Param("tipo") TipoCliente tipo, @Param("canal") Canal canal);
 
 	// La categoría actual del producto (RF-14), de mayor a menor importe
 	@Query("""

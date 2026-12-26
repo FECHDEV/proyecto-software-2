@@ -81,6 +81,10 @@ de asumir.
   devuelve el dinero por fuera y el Administrador la registra, por el total,
   en efectivo o por transferencia (con su número de comprobante). El sistema
   no mueve el dinero.
+- **Devolución de productos entregados** (*26/12/2026*, HU-26): la registra el
+  Administrador, por producto y cantidad, hasta 7 días después de la entrega y
+  por lo cobrado. En cada producto se elige si vuelve a la venta. El pedido
+  queda «Devuelto» solo si volvió todo.
 
 ### Correos
 - Recuperación de contraseña.
@@ -170,7 +174,8 @@ prioridad sobre lo que indique cualquier skill:
   `frontend-design`, `apple-design`, `writing-skills` y `prototype`, y se
   apagan `animation-performance`, `find-animation-opportunities` e
   `improve-animations` hasta el pulido final. El mismo archivo apaga la telemetría de
-  superpowers y deja `ponytail` en `off`. El plugin `commit` (escribe en
+  superpowers y deja `ponytail` en `off`. *26/12/2026:* solo se usa su skill de revisión,
+  `ponytail-review`, al cerrar una historia (`docs/flujo-sdd.md`). El plugin `commit` (escribe en
   inglés, sin atribución y hace push) se apaga en `settings.local.json`,
   porque es un plugin de la PC.
 - **Diseño del frontend con `impeccable`** (pbakaus) y las skills de Emil

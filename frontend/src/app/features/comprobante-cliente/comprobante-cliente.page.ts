@@ -62,7 +62,7 @@ export class ComprobanteClientePage {
 			lineas: lineasDelTicket(comprobante.lineas),
 			total: precio(comprobante.total),
 			ahorro: ahorroDelTicket(comprobante.lineas),
-			pagos: pagosDelTicket(comprobante.medio, comprobante.recibido, comprobante.cambio),
+			pagos: pagosDelTicket(comprobante.medio, comprobante.recibido, comprobante.cambio, comprobante.devuelto),
 			anulacion: null,
 		};
 	});
