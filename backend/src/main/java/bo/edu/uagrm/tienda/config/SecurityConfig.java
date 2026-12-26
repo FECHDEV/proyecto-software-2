@@ -64,7 +64,9 @@ public class SecurityConfig {
 						.requestMatchers(HttpMethod.GET, "/api/despacho/**")
 						.hasAnyRole("EMPLEADO", "ADMINISTRADOR", "CONTADOR")
 						// Devolver el dinero, solo el Administrador (HU-25 RF-6): antes de la regla general
-						.requestMatchers(HttpMethod.POST, "/api/despacho/pedidos/*/devolucion").hasRole("ADMINISTRADOR")
+						.requestMatchers(HttpMethod.POST, "/api/despacho/pedidos/*/devolucion",
+								"/api/despacho/pedidos/*/devoluciones") // HU-26 RF-9
+						.hasRole("ADMINISTRADOR")
 						.requestMatchers("/api/despacho/**").hasAnyRole("EMPLEADO", "ADMINISTRADOR")
 						// La venta del mostrador (HU-23 RF-23): el personal la ve; la registran, consultan y cancelan
 						// el Empleado y el Administrador; anula solo el Administrador

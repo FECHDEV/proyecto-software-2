@@ -5,5 +5,5 @@ package bo.edu.uagrm.tienda.entity;
 // personal lo entrega (HU-17). Una venta del mostrador en efectivo se anula el mismo día (HU-23 RF-19)
 // PAGO_DEVUELTO: el Administrador registró la devolución de un «Pago a devolver» (HU-25)
 public enum EstadoPedido {
-	PENDIENTE_PAGO, PAGADO, CANCELADO, VENCIDO, PAGO_A_DEVOLVER, ENTREGADO, ANULADO, PAGO_DEVUELTO
+	PENDIENTE_PAGO, PAGADO, CANCELADO, VENCIDO, PAGO_A_DEVOLVER, ENTREGADO, ANULADO, PAGO_DEVUELTO, DEVUELTO
 }

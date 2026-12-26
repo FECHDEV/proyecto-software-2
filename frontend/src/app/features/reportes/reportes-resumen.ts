@@ -132,8 +132,24 @@ function cifras(actual: Totales, anterior: Totales): Cifra[] {
 		{
 			nombre: 'Ingresos',
 			valor: precio(actual.ingresos),
-			detalle: '',
+			detalle:
+				actual.devolucionesCantidad > 0
+					? `${precio(actual.vendido)} vendidos menos ${precio(actual.devolucionesImporte)} devueltos`
+					: '',
 			comparacion: comparacion(actual.ingresos, anterior.ingresos, precio),
+			negativo: actual.ingresos < 0,
+		},
+		// HU-26 RF-14
+		{
+			nombre: 'Devoluciones de productos',
+			valor: precio(actual.devolucionesImporte),
+			detalle: actual.devolucionesCantidad === 1 ? '1 devolución' : `${actual.devolucionesCantidad} devoluciones`,
+			comparacion: comparacion(
+				actual.devolucionesImporte,
+				anterior.devolucionesImporte,
+				precio,
+				'sin devoluciones antes',
+			),
 			negativo: false,
 		},
 		{

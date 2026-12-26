@@ -67,6 +67,9 @@ const MENSAJES: Record<string, string> = {
 	DESCUENTO_NO_ENCONTRADO: 'Ese descuento ya no existe. La lista ya está al día.',
 	// HU-25
 	PEDIDO_NO_DEVOLVIBLE: 'Este pedido no tiene un pago por devolver: ya se registró o cambió de estado.',
+	// HU-26
+	PRODUCTOS_NO_DEVOLVIBLES: 'Este pedido ya no admite devolver productos: pasó el plazo o cambió de estado.',
+	DEVOLUCION_DESACTUALIZADA: 'Se registró otra devolución de este pedido. Revise lo que queda antes de registrar otra.',
 	SIN_CONEXION: 'No pudimos conectar con el servidor. Intente de nuevo.',
 	ERROR_SERVIDOR: 'El servidor tuvo un problema. Vuelva a intentarlo en un momento.',
 };

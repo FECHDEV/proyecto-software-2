@@ -105,6 +105,12 @@ class ExportadorExcelTest {
 			Sheet resumen = libro.getSheet("Resumen");
 			assertThat(filaQueEmpiezaCon(resumen, "Pagos a devolver (importe)").getCell(1).getNumericCellValue())
 					.isEqualTo(80.0);
+			// HU-26 RF-14
+			assertThat(filaQueEmpiezaCon(resumen, "Vendido").getCell(1).getNumericCellValue()).isEqualTo(1015);
+			assertThat(filaQueEmpiezaCon(resumen, "Devoluciones de productos (cantidad)").getCell(1).getNumericCellValue())
+					.isEqualTo(2);
+			assertThat(filaQueEmpiezaCon(resumen, "Devoluciones de productos (importe)").getCell(1).getNumericCellValue())
+					.isEqualTo(45);
 			assertThat(filaQueEmpiezaCon(resumen, "Pagos devueltos (pedidos)").getCell(1).getNumericCellValue())
 					.isEqualTo(2.0);
 			assertThat(filaQueEmpiezaCon(resumen, "Pagos devueltos (importe)").getCell(1).getNumericCellValue())

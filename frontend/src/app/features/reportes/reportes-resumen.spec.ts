@@ -60,6 +60,12 @@ describe('ReportesResumen', () => {
     // HU-25 RF-10
     expect(cifra('Pagos devueltos').textContent).toContain('80,00');
     expect(cifra('Pagos devueltos').textContent).toContain('2 pedidos');
+    // HU-26 RF-14
+    expect(cifra('Ingresos').textContent).toContain('645,00');
+    expect(cifra('Ingresos').textContent).toContain('devueltos');
+    expect(cifra('Devoluciones de productos').textContent).toContain('45,00');
+    expect(cifra('Devoluciones de productos').textContent).toContain('1 devolución');
+    expect(texto()).toContain('Las tablas muestran lo vendido, sin restar las devoluciones de productos.');
     expect(texto()).toContain('Comparado con el 09/09/2026 al 30/09/2026');
   });
 

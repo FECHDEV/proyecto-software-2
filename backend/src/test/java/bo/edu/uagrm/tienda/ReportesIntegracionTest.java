@@ -275,6 +275,66 @@ class ReportesIntegracionTest {
 		assertThat(perdidos(OCTUBRE)).bodyJson().extractingPath("$.cantidad").isEqualTo(0);
 	}
 
+	private Pedido devuelve(Pedido pedido, LocalDateTime cuando, int linea, String cantidad, boolean vuelve) {
+		pedido.devolverProductos(personal,
+				List.of(new Pedido.LineaQueVuelve(pedido.getLineas().get(linea), new BigDecimal(cantidad), vuelve)),
+				"No le servía", bo.edu.uagrm.tienda.entity.MedioDevolucion.EFECTIVO, null, cuando);
+		return pedido;
+	}
+
+	// HU-26 RF-14: la venta sigue en su mes y lo devuelto resta en el suyo, aunque el pedido quede «Devuelto»
+	@Test
+	void laDevolucionRestaEnSuFechaYNoEnLaDeLaVenta() throws Exception {
+		Producto taladro = producto("Taladro", "100", "60", herramientas);
+		// El 30 de septiembre: 3 taladros y 1 pieza sin costo. Vuelven el 2 y el 3 de octubre
+		Pedido pedido = confirmado(beto, dia(9, 30, 9, 0), taladro, 3, pieza, 1);
+		pedido.pagar(dia(9, 30, 10, 0));
+		pedido.entregar(personal, dia(9, 30, 11, 0));
+		devuelve(pedido, dia(10, 2, 10, 0), 0, "1", true);
+		devuelve(pedido, dia(10, 3, 10, 0), 0, "2", false);
+		devuelve(pedido, dia(10, 3, 11, 0), 1, "1", true);
+		assertThat(pedido.getEstado()).isEqualTo(bo.edu.uagrm.tienda.entity.EstadoPedido.DEVUELTO);
+		pedidoRepository.save(pedido);
+		pagado(ana, dia(10, 5, 10, 0), taladro, 5);
+
+		MvcTestResult octubre = ventas(contador, OCTUBRE);
+		assertThat(octubre).bodyJson().extractingPath("$.actual.vendido").isEqualTo(500.0);
+		assertThat(octubre).bodyJson().extractingPath("$.actual.devolucionesCantidad").isEqualTo(3);
+		assertThat(octubre).bodyJson().extractingPath("$.actual.devolucionesImporte").isEqualTo(350.0);
+		assertThat(octubre).bodyJson().extractingPath("$.actual.ingresos").isEqualTo(150.0);
+		// 5 × 40 vendidos menos 3 × 40 devueltos, sobre los Bs 200 netos con costo
+		assertThat(octubre).bodyJson().extractingPath("$.actual.margen").isEqualTo(80.0);
+		assertThat(octubre).bodyJson().extractingPath("$.actual.margenPorcentaje").isEqualTo(40.0);
+		assertThat(octubre).bodyJson().extractingPath("$.actual.promedio").isEqualTo(500.0);
+
+		MvcTestResult septiembre = ventas(contador, "?desde=2025-09-01&hasta=2025-09-30");
+		assertThat(septiembre).bodyJson().extractingPath("$.actual.ingresos").isEqualTo(350.0);
+		assertThat(septiembre).bodyJson().extractingPath("$.actual.pedidos").isEqualTo(1);
+		assertThat(septiembre).bodyJson().extractingPath("$.actual.devolucionesCantidad").isEqualTo(0);
+
+		// Con los filtros: de Ana (público general) no volvió nada, ni del mostrador
+		assertThat(ventas(contador, OCTUBRE + "&tipo=PUBLICO_GENERAL")).bodyJson()
+				.extractingPath("$.actual.ingresos").isEqualTo(500.0);
+		assertThat(ventas(contador, OCTUBRE + "&canal=TIENDA")).bodyJson()
+				.extractingPath("$.actual.devolucionesImporte").isEqualTo(0.0);
+	}
+
+	// HU-26 (casos límite): sin ventas en el período, los ingresos y el margen quedan negativos y sin porcentaje
+	@Test
+	void unPeriodoSoloConDevolucionesQuedaNegativo() throws Exception {
+		Producto taladro = producto("Taladro", "100", "60", herramientas);
+		Pedido pedido = pagado(ana, dia(9, 30, 10, 0), taladro, 2);
+		pedido.entregar(personal, dia(9, 30, 11, 0));
+		pedidoRepository.save(devuelve(pedido, dia(10, 1, 0, 0), 0, "1", true));
+
+		MvcTestResult resumen = ventas(contador, OCTUBRE);
+
+		assertThat(resumen).bodyJson().extractingPath("$.actual.ingresos").isEqualTo(-100.0);
+		assertThat(resumen).bodyJson().extractingPath("$.actual.margen").isEqualTo(-40.0);
+		assertThat(resumen).bodyJson().extractingPath("$.actual.margenPorcentaje").isNull();
+		assertThat(resumen).bodyJson().extractingPath("$.actual.pedidos").isEqualTo(0);
+	}
+
 	// HU-18 RF-6, RF-2: el escenario de la historia, con el período que vuelve
 	@Test
 	void resumenDelEscenario() throws Exception {

@@ -12,11 +12,13 @@ import bo.edu.uagrm.tienda.entity.Pedido;
 // La página del pedido (HU-12 RF-8). segundosParaPagar lo cuenta el servidor, así el contador de la página no depende
 // del reloj ni de la zona del dispositivo; es 0 si el pedido ya no espera el pago. cobro: el QR pendiente, o nulo; pagado:
 // cuándo se pagó (HU-13); entregado: cuándo se lo llevaron (HU-17 RF-10). canal: TIENDA en una venta del mostrador,
-// que no tiene datos de retiro (HU-23 RF-17). devolucion: la del dinero de un «Pago a devolver», o nula (HU-25 RF-9)
+// que no tiene datos de retiro (HU-23 RF-17). devolucion: la del dinero de un «Pago a devolver», o nula (HU-25 RF-9).
+// devoluciones: las de productos ya entregados (HU-26 RF-12)
 public record PedidoResponse(Long idPedido, EstadoPedido estado, List<LineaPedidoResponse> lineas, BigDecimal total,
 		String nombreRetira, String telefonoRetira, String nota, LocalDateTime confirmado, LocalDateTime vence,
 		long segundosParaPagar, RetiroResponse retiro, LocalDateTime pagado, CobroResponse cobro,
-		LocalDateTime entregado, Canal canal, DevolucionResponse devolucion) {
+		LocalDateTime entregado, Canal canal, DevolucionResponse devolucion,
+		List<DevolucionProductosResponse> devoluciones) {
 
 	// Lee las líneas: dentro de la transacción
 	public static PedidoResponse from(Pedido pedido, RetiroResponse retiro, LocalDateTime ahora, CobroResponse cobro) {
@@ -27,6 +29,7 @@ public record PedidoResponse(Long idPedido, EstadoPedido estado, List<LineaPedid
 				pedido.getLineas().stream().map(LineaPedidoResponse::from).toList(), pedido.getTotal(),
 				pedido.getNombreRetira(), pedido.getTelefonoRetira(), pedido.getNota(), pedido.getConfirmado(),
 				pedido.getVence(), segundos, retiro, pedido.getPagado(), cobro, pedido.getEntregado(), pedido.getCanal(),
-				DevolucionResponse.from(pedido));
+				DevolucionResponse.from(pedido),
+				pedido.getDevoluciones().stream().map(DevolucionProductosResponse::from).toList());
 	}
 }

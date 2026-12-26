@@ -29,6 +29,7 @@ const PEDIDO: Pedido = {
   entregado: null,
   canal: 'EN_LINEA',
   devolucion: null,
+  devoluciones: [],
 };
 
 const VACIO: Carrito = { lineas: [], total: 0, cantidadLineas: 0, idPedidoPendiente: null, correoVerificado: true };
@@ -44,6 +45,7 @@ const COMPROBANTE: Comprobante = {
   medio: null,
   recibido: null,
   cambio: null,
+  devuelto: null,
 };
 
 describe('PedidosService', () => {

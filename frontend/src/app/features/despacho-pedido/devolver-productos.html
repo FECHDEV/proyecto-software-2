@@ -1,0 +1,136 @@
+<button type="button" class="secundario abrir" [attr.aria-disabled]="enviando() ? 'true' : null" (click)="abrir()">
+  Devolver productos
+</button>
+@if (ficha().devolverHasta; as hasta) {
+  <p class="ayuda">Se aceptan hasta el {{ fecha(hasta) }}.</p>
+}
+
+<dialog #dialogo aria-labelledby="titulo-productos" aria-describedby="mensaje-productos" (cancel)="cancelar($event)">
+  <form (submit)="registrar($event)" novalidate>
+    <h2 id="titulo-productos">Devolver productos</h2>
+    <p id="mensaje-productos">
+      Anote la devolución cuando ya tenga los productos y el dinero esté devuelto: el sistema no lo transfiere. No se
+      puede deshacer.
+    </p>
+
+    <!-- Encima de la lista: el foco va al primer producto, y debajo de muchos no se vería -->
+    @if (mensajeDeLineas(); as mensaje) {
+      <p class="error" role="alert">{{ mensaje }}</p>
+    }
+    <div class="productos">
+      @for (linea of lineas(); track linea.idProducto; let i = $index) {
+        <div class="producto" role="group" [attr.aria-labelledby]="'productos-nombre-' + linea.idProducto">
+          <p class="nombre" [id]="'productos-nombre-' + linea.idProducto">{{ linea.nombre }}</p>
+          <div class="campo">
+            <label [for]="'productos-cantidad-' + linea.idProducto">Cantidad que vuelve</label>
+            <input
+              [id]="'productos-cantidad-' + linea.idProducto"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              [formField]="formulario.lineas[i].cantidad"
+              [attr.aria-invalid]="mensajeDeLinea(i, 'cantidad') ? 'true' : null"
+              [attr.aria-describedby]="
+                mensajeDeLinea(i, 'cantidad')
+                  ? 'error-cantidad-' + linea.idProducto
+                  : 'ayuda-cantidad-' + linea.idProducto
+              "
+            />
+            <p class="ayuda" [id]="'ayuda-cantidad-' + linea.idProducto">
+              De {{ queda(linea) }}, a {{ precio(linea.precio) }}. Vacío si no vuelve.
+            </p>
+            @if (mensajeDeLinea(i, 'cantidad'); as mensaje) {
+              <p class="error" [id]="'error-cantidad-' + linea.idProducto" role="alert">{{ mensaje }}</p>
+            }
+          </div>
+          @if (!formulario.lineas[i].destino().hidden()) {
+            <fieldset
+              [attr.aria-describedby]="mensajeDeLinea(i, 'destino') ? 'error-destino-' + linea.idProducto : null"
+            >
+              <legend>Cómo volvió</legend>
+              @for (destino of destinos; track destino.valor) {
+                <label class="opcion">
+                  <input
+                    type="radio"
+                    [id]="'productos-destino-' + linea.idProducto + ($first ? '' : '-' + destino.valor)"
+                    [value]="destino.valor"
+                    [formField]="formulario.lineas[i].destino"
+                  />
+                  {{ destino.nombre }}
+                </label>
+              }
+              @if (mensajeDeLinea(i, 'destino'); as mensaje) {
+                <p class="error" [id]="'error-destino-' + linea.idProducto" role="alert">{{ mensaje }}</p>
+              }
+            </fieldset>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="campo">
+      <label for="productos-motivo">Motivo</label>
+      <textarea
+        id="productos-motivo"
+        rows="2"
+        [formField]="formulario.motivo"
+        [attr.aria-invalid]="mensajeDe('motivo') ? 'true' : null"
+        [attr.aria-describedby]="mensajeDe('motivo') ? 'error-motivo-productos' : 'ayuda-motivo-productos'"
+      ></textarea>
+      <p class="ayuda" id="ayuda-motivo-productos">Solo lo ve el personal.</p>
+      @if (mensajeDe('motivo'); as mensaje) {
+        <p class="error" id="error-motivo-productos" role="alert">{{ mensaje }}</p>
+      }
+    </div>
+
+    <fieldset [attr.aria-describedby]="mensajeDe('medio') ? 'error-medio-productos' : null">
+      <legend>Cómo se devolvió el dinero</legend>
+      @for (medio of medios; track medio) {
+        <label class="opcion">
+          <input
+            type="radio"
+            [id]="$first ? 'productos-medio' : 'productos-medio-' + medio"
+            [value]="medio"
+            [formField]="formulario.medio"
+          />
+          {{ nombresDeMedio[medio] }}
+        </label>
+      }
+      @if (mensajeDe('medio'); as mensaje) {
+        <p class="error" id="error-medio-productos" role="alert">{{ mensaje }}</p>
+      }
+    </fieldset>
+
+    @if (!formulario.comprobante().hidden()) {
+      <div class="campo">
+        <label for="productos-comprobante">Número de comprobante</label>
+        <input
+          id="productos-comprobante"
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+          [formField]="formulario.comprobante"
+          [attr.aria-invalid]="mensajeDe('comprobante') ? 'true' : null"
+          [attr.aria-describedby]="
+            mensajeDe('comprobante') ? 'error-comprobante-productos' : 'ayuda-comprobante-productos'
+          "
+        />
+        <p class="ayuda" id="ayuda-comprobante-productos">El cliente lo ve en su pedido.</p>
+        @if (mensajeDe('comprobante'); as mensaje) {
+          <p class="error" id="error-comprobante-productos" role="alert">{{ mensaje }}</p>
+        }
+      </div>
+    }
+
+    <p class="importe" aria-live="polite">A devolver <strong>{{ precio(importe()) }}</strong></p>
+
+    <div class="botones">
+      <button type="button" class="secundario" [attr.aria-disabled]="enviando() ? 'true' : null" (click)="cancelar()">
+        Cancelar
+      </button>
+      <button type="submit" class="principal" [attr.aria-disabled]="enviando() ? 'true' : null">
+        {{ enviando() ? 'Registrando…' : 'Registrar' }}
+      </button>
+    </div>
+  </form>
+</dialog>

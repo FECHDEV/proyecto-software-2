@@ -95,4 +95,6 @@ export interface Venta {
 	anuladoPor: string | null;
 	motivoAnulacion: string | null;
 	anulable: boolean;
+	// Lo que se devolvió por productos; null si nada (HU-26 RF-13)
+	devuelto: number | null;
 }

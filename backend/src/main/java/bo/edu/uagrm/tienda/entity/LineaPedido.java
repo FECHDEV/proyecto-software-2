@@ -113,6 +113,11 @@ public class LineaPedido {
 		this.idLineaCarrito = volvio ? idLineaCarrito : null;
 	}
 
+	// Lo que se cobró por esa cantidad de la línea; por toda, el subtotal (HU-26 RF-5)
+	BigDecimal importeDe(BigDecimal parte) {
+		return precio.multiply(parte).setScale(2, RoundingMode.HALF_UP);
+	}
+
 	public Long getIdProducto() {
 		return producto.getIdProducto();
 	}
