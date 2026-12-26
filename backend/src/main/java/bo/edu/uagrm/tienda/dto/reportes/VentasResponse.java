@@ -19,10 +19,11 @@ public record VentasResponse(PeriodoResponse periodo, Totales actual, Totales an
 	}
 
 	// RF-6 a RF-8
+	// HU-25 RF-10: devolver*, los pagos que faltan devolver; devueltos*, los ya devueltos. Por la fecha del pago
 	// HU-24 RF-19: descontado, vendidoConDescuento y pedidosConDescuento, con la misma regla de venta
 	public record Totales(BigDecimal ingresos, long pedidos, BigDecimal promedio, BigDecimal margen,
 			BigDecimal margenPorcentaje, BigDecimal vendidoSinCosto, long devolverCantidad,
-			BigDecimal devolverImporte, BigDecimal descontado, BigDecimal vendidoConDescuento,
+			BigDecimal devolverImporte, long devueltosCantidad, BigDecimal devueltosImporte, BigDecimal descontado, BigDecimal vendidoConDescuento,
 			long pedidosConDescuento) {
 	}
 

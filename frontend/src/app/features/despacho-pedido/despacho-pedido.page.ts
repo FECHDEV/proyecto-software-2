@@ -16,7 +16,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DespachoService } from '../../core/api/despacho.service';
 import { mensajeDeError } from '../../core/api/mensajes-error';
 import { FichaDePedido } from '../../core/modelos/despacho';
-import { comoError, comoErrorApi } from '../../core/modelos/error-api';
+import { comoError, comoErrorApi, ErrorApi } from '../../core/modelos/error-api';
 import { LineaDePedido, NOMBRES_DE_ESTADO, TONO_DE_ESTADO } from '../../core/modelos/pedido';
 import { NOMBRES_DE_MEDIO } from '../../core/modelos/venta';
 import { SesionService } from '../../core/sesion/sesion.service';
@@ -24,14 +24,15 @@ import { DialogoConfirmacion } from '../../shared/dialogo-confirmacion/dialogo-c
 import { fechaCorta, horaCorta } from '../../shared/formato/fechas';
 import { cantidad, precio } from '../../shared/formato/precios';
 import { idDeLaUrl } from '../../shared/navegacion/id-de-la-url';
+import { RegistrarDevolucion } from './registrar-devolucion';
 
 // La ficha de un pedido para el personal (HU-17 RF-4): lo pedido, quién lo
 // retira y la cuenta que lo pidió. Pagado, el Empleado y el Administrador
 // registran la entrega después de comparar el nombre con el documento (RF-5);
-// el Contador solo mira. Ocultar el botón es usabilidad: autoriza el backend
+// el Contador solo mira. Con un pago a devolver, el Administrador registra la devolución (HU-25). Ocultar el botón es usabilidad: autoriza el backend
 @Component({
 	selector: 'app-despacho-pedido',
-	imports: [RouterLink, DialogoConfirmacion],
+	imports: [RouterLink, DialogoConfirmacion, RegistrarDevolucion],
 	templateUrl: './despacho-pedido.page.html',
 	styleUrl: './despacho-pedido.page.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -64,6 +65,10 @@ export class DespachoPedidoPage {
 		return rol === 'EMPLEADO' || rol === 'ADMINISTRADOR';
 	});
 	protected readonly puedeEntregar = computed(() => this.puedeEntregarPorRol() && this.ficha()?.estado === 'PAGADO');
+	// HU-25 RF-1: la devolución del dinero, solo el Administrador
+	protected readonly puedeDevolver = computed(
+		() => this.sesion.rol() === 'ADMINISTRADOR' && this.ficha()?.estado === 'PAGO_A_DEVOLVER',
+	);
 	protected readonly entregando = signal(false);
 	// Se reinicia con otro pedido en la misma pantalla
 	protected readonly aviso = linkedSignal({ source: this.idPedido, computation: () => '' });
@@ -84,6 +89,36 @@ export class DespachoPedidoPage {
 		const cuando = ficha.entregado === null ? '' : ` el ${this.fecha(ficha.entregado)} a las ${this.hora(ficha.entregado)}`;
 		const quien = ficha.entregadoPor === null ? '' : ` por ${ficha.entregadoPor}`;
 		return `Entregado${cuando}${quien}.`;
+	}
+
+	// HU-25 RF-7: cuánto, cómo, cuándo y quién; vienen siempre con un pago devuelto
+	protected devolucion(ficha: FichaDePedido): string {
+		const medio = ficha.medioDevolucion === 'EFECTIVO' ? 'en efectivo' : 'por transferencia';
+		const cuando = ficha.devuelto === null ? '' : ` el ${this.fecha(ficha.devuelto)} a las ${this.hora(ficha.devuelto)}`;
+		const quien = ficha.devueltoPor === null ? '' : ` La registró ${ficha.devueltoPor}.`;
+		return `Se devolvieron ${precio(ficha.total)} ${medio}${cuando}.${quien}`;
+	}
+
+	protected alDevolver(devuelta: FichaDePedido): void {
+		// Mientras tanto se abrió otro pedido: la respuesta ya no es de esta pantalla
+		if (this.idPedido() !== devuelta.idPedido) {
+			return;
+		}
+		this.aviso.set('');
+		this.recurso.value.set(devuelta);
+		this.enfocar('.devolucion');
+	}
+
+	protected alRechazarDevolucion({ idPedido, error }: { idPedido: number; error: ErrorApi }): void {
+		if (this.idPedido() !== idPedido) {
+			return;
+		}
+		this.aviso.set(mensajeDeError(error));
+		// Otro la registró antes: se muestra como está ahora (HU-25 RF-5)
+		if (error.codigo === 'PEDIDO_NO_DEVOLVIBLE') {
+			this.recurso.reload();
+		}
+		this.enfocar('.aviso');
 	}
 
 	// «Unidad» no se escribe, como en la página del pedido del Cliente

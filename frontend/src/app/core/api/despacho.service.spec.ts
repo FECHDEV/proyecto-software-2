@@ -27,6 +27,11 @@ const FICHA: FichaDePedido = {
   anulado: null,
   anuladoPor: null,
   motivoAnulacion: null,
+  devuelto: null,
+  devueltoPor: null,
+  medioDevolucion: null,
+  comprobanteDevolucion: null,
+  notaDevolucion: null,
 };
 
 const PAGINA = { contenido: [], pagina: 0, tamano: 10, totalElementos: 0, totalPaginas: 0 };
@@ -92,5 +97,17 @@ describe('DespachoService', () => {
       .flush({ status: 409, detail: 'x', codigo: 'PEDIDO_NO_ENTREGABLE' }, { status: 409, statusText: 'Conflict' });
 
     await expect(respuesta).rejects.toMatchObject({ status: 409, codigo: 'PEDIDO_NO_ENTREGABLE' });
+  });
+
+  // HU-25 RF-4
+  it('registra la devolución con sus datos', async () => {
+    const datos = { medio: 'TRANSFERENCIA', comprobante: '778812', nota: null } as const;
+    const respuesta = servicio.devolver(12, datos);
+    const pedido = http.expectOne('/api/despacho/pedidos/12/devolucion');
+    expect(pedido.request.method).toBe('POST');
+    expect(pedido.request.body).toEqual(datos);
+    pedido.flush(FICHA);
+
+    expect(await respuesta).toEqual(FICHA);
   });
 });

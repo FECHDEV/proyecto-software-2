@@ -57,6 +57,9 @@ describe('ReportesResumen', () => {
     expect(cifra('Pagos a devolver').textContent).toContain('50,00');
     expect(cifra('Pagos a devolver').textContent).toContain('1 pedido');
     expect(cifra('Pagos a devolver').textContent).toContain('sin pagos a devolver antes');
+    // HU-25 RF-10
+    expect(cifra('Pagos devueltos').textContent).toContain('80,00');
+    expect(cifra('Pagos devueltos').textContent).toContain('2 pedidos');
     expect(texto()).toContain('Comparado con el 09/09/2026 al 30/09/2026');
   });
 

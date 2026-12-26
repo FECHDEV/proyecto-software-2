@@ -1,4 +1,4 @@
-import { EstadoDePedido, LineaDePedido } from './pedido';
+import { EstadoDePedido, LineaDePedido, MedioDeDevolucion } from './pedido';
 import { Canal, MedioPago } from './venta';
 
 // Espejo de PedidoDespachoResumenResponse y PedidoDespachoResponse del backend (HU-17)
@@ -12,6 +12,7 @@ export const ESTADOS_DE_DESPACHO: readonly EstadoDeDespacho[] = [
 	'ENTREGADO',
 	'PENDIENTE_PAGO',
 	'PAGO_A_DEVOLVER',
+	'PAGO_DEVUELTO',
 	'CANCELADO',
 	'VENCIDO',
 	'ANULADO',
@@ -77,4 +78,22 @@ export interface FichaDePedido {
 	anulado: string | null;
 	anuladoPor: string | null;
 	motivoAnulacion: string | null;
+	// Con el pago devuelto (HU-25 RF-7)
+	devuelto: string | null;
+	devueltoPor: string | null;
+	medioDevolucion: MedioDeDevolucion | null;
+	comprobanteDevolucion: string | null;
+	notaDevolucion: string | null;
+}
+
+export const NOMBRES_DE_MEDIO_DE_DEVOLUCION: Record<MedioDeDevolucion, string> = {
+	TRANSFERENCIA: 'Transferencia',
+	EFECTIVO: 'Efectivo',
+};
+
+// Espejo de DevolucionRequest (HU-25 RF-2). comprobante: null en efectivo; nota: null si quedó vacía
+export interface DatosDeDevolucion {
+	medio: MedioDeDevolucion;
+	comprobante: string | null;
+	nota: string | null;
 }

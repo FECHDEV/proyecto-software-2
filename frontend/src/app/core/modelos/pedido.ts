@@ -4,7 +4,8 @@ import { Pagina } from './pagina';
 import { UnidadVenta } from './producto';
 
 // Espejo de PedidoResponse, LineaPedidoResponse, RetiroResponse, CobroResponse y CancelacionResponse del
-// backend (HU-12, HU-13). ENTREGADO: el personal lo entregó (HU-17). ANULADO: una venta del mostrador anulada (HU-23)
+// backend (HU-12, HU-13). ENTREGADO: el personal lo entregó (HU-17). ANULADO: una venta del mostrador anulada (HU-23).
+// PAGO_DEVUELTO: se devolvió el dinero de un «Pago a devolver» (HU-25)
 
 export type EstadoDePedido =
 	| 'PENDIENTE_PAGO'
@@ -13,7 +14,8 @@ export type EstadoDePedido =
 	| 'VENCIDO'
 	| 'PAGO_A_DEVOLVER'
 	| 'ENTREGADO'
-	| 'ANULADO';
+	| 'ANULADO'
+	| 'PAGO_DEVUELTO';
 
 export const NOMBRES_DE_ESTADO: Record<EstadoDePedido, string> = {
 	PENDIENTE_PAGO: 'Pendiente de pago',
@@ -23,6 +25,7 @@ export const NOMBRES_DE_ESTADO: Record<EstadoDePedido, string> = {
 	PAGO_A_DEVOLVER: 'Pago a devolver',
 	ENTREGADO: 'Entregado',
 	ANULADO: 'Anulado',
+	PAGO_DEVUELTO: 'Pago devuelto',
 };
 
 // El color del chip de cada estado (HU-14 RF-3). «Entregado» neutro: el verde
@@ -35,6 +38,7 @@ export const TONO_DE_ESTADO: Record<EstadoDePedido, string> = {
 	VENCIDO: 'tono-neutro',
 	ENTREGADO: 'tono-neutro',
 	ANULADO: 'tono-neutro',
+	PAGO_DEVUELTO: 'tono-neutro',
 };
 
 // Dónde y cuándo retirar (RF-17); null si no está configurado
@@ -80,6 +84,18 @@ export interface Pedido {
 	entregado: string | null;
 	// TIENDA: una venta del mostrador a nombre del Cliente (HU-23 RF-17)
 	canal: Canal;
+	// La del dinero de un «Pago a devolver»; null si no hubo (HU-25 RF-9)
+	devolucion: Devolucion | null;
+}
+
+// Espejo de MedioDevolucion: cómo devolvió la tienda el dinero, no cómo se cobró
+export type MedioDeDevolucion = 'TRANSFERENCIA' | 'EFECTIVO';
+
+// Lo que el Cliente ve: la nota y quién la registró son del personal. comprobante: null en efectivo
+export interface Devolucion {
+	fecha: string;
+	medio: MedioDeDevolucion;
+	comprobante: string | null;
 }
 
 // Espejo de ComprobanteResponse (HU-14 RF-10): el comprobante de una compra hecha. fecha: cuándo se pagó;

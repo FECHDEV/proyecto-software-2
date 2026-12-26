@@ -77,7 +77,7 @@ public class PedidoService {
 	public static final Duration VIGENCIA = Duration.ofMinutes(30);
 	// Lo que el Cliente ve de una venta del mostrador a su nombre: solo ya pagada (HU-23 RF-17)
 	public static final Set<EstadoPedido> VISIBLES_EN_TIENDA = EnumSet.of(EstadoPedido.ENTREGADO, EstadoPedido.PAGADO,
-			EstadoPedido.PAGO_A_DEVOLVER, EstadoPedido.ANULADO);
+			EstadoPedido.PAGO_A_DEVOLVER, EstadoPedido.PAGO_DEVUELTO, EstadoPedido.ANULADO);
 	// Los que fueron una compra hecha: tienen comprobante (HU-14 RF-9)
 	private static final Set<EstadoPedido> CON_COMPROBANTE = EnumSet.of(EstadoPedido.PAGADO, EstadoPedido.ENTREGADO);
 	static final int POR_PAGINA = 10;

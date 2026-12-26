@@ -28,6 +28,7 @@ const PEDIDO: Pedido = {
   cobro: null,
   entregado: null,
   canal: 'EN_LINEA',
+  devolucion: null,
 };
 
 const VACIO: Carrito = { lineas: [], total: 0, cantidadLineas: 0, idPedidoPendiente: null, correoVerificado: true };

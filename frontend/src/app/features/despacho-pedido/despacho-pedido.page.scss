@@ -71,6 +71,17 @@ h2 {
 	background: var(--app-superficie);
 }
 
+.devolucion {
+	padding: var(--app-espacio-4);
+	border: 1px solid var(--app-borde);
+	background: var(--app-superficie);
+	overflow-wrap: anywhere;
+
+	p {
+		margin: 0;
+	}
+}
+
 .salida {
 	display: inline-flex;
 	align-items: center;

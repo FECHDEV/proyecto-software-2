@@ -65,6 +65,8 @@ const MENSAJES: Record<string, string> = {
 	DESCUENTO_SOLAPADO: 'Se cruza con otro descuento en las mismas fechas.',
 	DESCUENTO_NO_EDITABLE: 'Ese descuento ya empezó o terminó: no se puede cambiar. La lista ya está al día.',
 	DESCUENTO_NO_ENCONTRADO: 'Ese descuento ya no existe. La lista ya está al día.',
+	// HU-25
+	PEDIDO_NO_DEVOLVIBLE: 'Este pedido no tiene un pago por devolver: ya se registró o cambió de estado.',
 	SIN_CONEXION: 'No pudimos conectar con el servidor. Intente de nuevo.',
 	ERROR_SERVIDOR: 'El servidor tuvo un problema. Vuelva a intentarlo en un momento.',
 };

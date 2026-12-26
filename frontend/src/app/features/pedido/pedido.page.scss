@@ -71,6 +71,11 @@ h2 svg {
 	color: var(--app-exito);
 }
 
+// Lo escribe el personal: uno largo y sin espacios no ensancha la página (HU-25)
+.numero-comprobante {
+	overflow-wrap: anywhere;
+}
+
 .cerrado svg {
 	width: 20px;
 	height: 20px;

@@ -166,6 +166,14 @@ function cifras(actual: Totales, anterior: Totales): Cifra[] {
 			comparacion: comparacion(actual.devolverImporte, anterior.devolverImporte, precio, 'sin pagos a devolver antes'),
 			negativo: false,
 		},
+		// HU-25 RF-10
+		{
+			nombre: 'Pagos devueltos',
+			valor: precio(actual.devueltosImporte),
+			detalle: actual.devueltosCantidad === 1 ? '1 pedido' : `${actual.devueltosCantidad} pedidos`,
+			comparacion: comparacion(actual.devueltosImporte, anterior.devueltosImporte, precio, 'sin pagos devueltos antes'),
+			negativo: false,
+		},
 		// HU-24 RF-19
 		{
 			nombre: 'Descontado',

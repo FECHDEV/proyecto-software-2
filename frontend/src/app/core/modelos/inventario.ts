@@ -102,7 +102,7 @@ export function descripcionDeMovimiento(movimiento: Movimiento): string {
 	}
 }
 
-const VENDIDA_EN_TIENDA: ReadonlySet<EstadoDePedido> = new Set(['ENTREGADO', 'PAGADO', 'ANULADO', 'PAGO_A_DEVOLVER']);
+const VENDIDA_EN_TIENDA: ReadonlySet<EstadoDePedido> = new Set(['ENTREGADO', 'PAGADO', 'ANULADO', 'PAGO_A_DEVOLVER', 'PAGO_DEVUELTO']);
 
 // Los filtros de la lista. null en categoría o estado es "todos"; la página
 // empieza en 0, como en el backend.

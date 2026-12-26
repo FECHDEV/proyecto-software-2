@@ -93,11 +93,12 @@ describe('MisPedidosPage', () => {
         resumen({ idPedido: 14, estado: 'PAGO_A_DEVOLVER', cantidadProductos: 1, total: 85.5 }),
         resumen({ idPedido: 13, estado: 'PAGADO' }),
         resumen({ idPedido: 12, estado: 'CANCELADO' }),
+        resumen({ idPedido: 11, estado: 'PAGO_DEVUELTO' }),
       ]),
     );
 
     const filas = Array.from(pantalla().querySelectorAll<HTMLAnchorElement>('a.fila'));
-    expect(filas.map((fila) => fila.getAttribute('href'))).toEqual(['/mis-pedidos/14', '/mis-pedidos/13', '/mis-pedidos/12']);
+    expect(filas.map((fila) => fila.getAttribute('href'))).toEqual(['/mis-pedidos/14', '/mis-pedidos/13', '/mis-pedidos/12', '/mis-pedidos/11']);
     expect(filas[0].textContent?.replace(/\s+/g, ' ')).toContain('Pedido N.º 14');
     expect(filas[0].textContent?.replace(/\s+/g, ' ')).toContain('Bs 85,50');
     expect(filas[0].textContent).toContain('1 producto');
@@ -111,6 +112,7 @@ describe('MisPedidosPage', () => {
       ['Pago a devolver', 'tono-aviso'],
       ['Pagado', 'tono-exito'],
       ['Cancelado', 'tono-neutro'],
+      ['Pago devuelto', 'tono-neutro'],
     ]);
   });
 

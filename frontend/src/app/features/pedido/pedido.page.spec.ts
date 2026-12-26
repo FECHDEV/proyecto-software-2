@@ -30,6 +30,7 @@ const PENDIENTE: Pedido = {
   retiro: { direccion: 'Av. Principal 123, Montero', horario: null },
   entregado: null,
   canal: 'EN_LINEA',
+  devolucion: null,
 };
 
 // Con el QR generado (HU-13), como lo devuelve el simulador
@@ -521,6 +522,29 @@ describe('PedidoPage', () => {
     expect(botonCancelar()).toBeUndefined();
   });
 
+  // HU-25 RF-9
+  it('pago devuelto dice cuánto, cuándo, cómo y el comprobante', async () => {
+    const devuelto: Pedido = {
+      ...PENDIENTE,
+      estado: 'PAGO_DEVUELTO',
+      segundosParaPagar: 0,
+      pagado: '2026-10-19T11:00:00',
+      devolucion: { fecha: '2026-10-21T16:40:00', medio: 'TRANSFERENCIA', comprobante: '778812' },
+    };
+    await abrir('/mis-pedidos/12', (falso) => falso.recurso.value.set(devuelto));
+
+    expect(texto()).toContain('Pago devuelto');
+    expect(texto()).toMatch(/La tienda le devolvió Bs [\d.,]+ por transferencia el 21\/10\/2026\. Comprobante N\.º 778812\./);
+    expect(texto()).not.toContain('le devolverá');
+    expect(texto()).not.toContain('volvieron a su carrito');
+
+    await abrir('/mis-pedidos/12', (falso) =>
+      falso.recurso.value.set({ ...devuelto, devolucion: { fecha: '2026-10-21T16:40:00', medio: 'EFECTIVO', comprobante: null } }),
+    );
+    expect(texto()).toContain('en efectivo el 21/10/2026.');
+    expect(texto()).not.toContain('Comprobante N.º');
+  });
+
   // HU-13 (caso borde): la respuesta tardía de otro pedido no se muestra
   it('una respuesta de otro pedido no se muestra', async () => {
     await abrir();
@@ -629,7 +653,7 @@ describe('PedidoPage', () => {
       await abrir('/mis-pedidos/12', (falso) => falso.recurso.value.set({ ...PENDIENTE, ...cerrado, estado }));
       expect(verComprobante()?.getAttribute('href')).toBe('/mis-pedidos/12/comprobante');
     }
-    for (const estado of ['PENDIENTE_PAGO', 'CANCELADO', 'VENCIDO', 'PAGO_A_DEVOLVER', 'ANULADO'] as const) {
+    for (const estado of ['PENDIENTE_PAGO', 'CANCELADO', 'VENCIDO', 'PAGO_A_DEVOLVER', 'PAGO_DEVUELTO', 'ANULADO'] as const) {
       await abrir('/mis-pedidos/12', (falso) => falso.recurso.value.set({ ...PENDIENTE, ...cerrado, estado }));
       expect(verComprobante()).toBeUndefined();
     }

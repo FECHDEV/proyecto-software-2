@@ -63,6 +63,8 @@ public class SecurityConfig {
 						// Los pedidos de todos los clientes, para el personal: el Contador solo los ve (HU-17 RF-9)
 						.requestMatchers(HttpMethod.GET, "/api/despacho/**")
 						.hasAnyRole("EMPLEADO", "ADMINISTRADOR", "CONTADOR")
+						// Devolver el dinero, solo el Administrador (HU-25 RF-6): antes de la regla general
+						.requestMatchers(HttpMethod.POST, "/api/despacho/pedidos/*/devolucion").hasRole("ADMINISTRADOR")
 						.requestMatchers("/api/despacho/**").hasAnyRole("EMPLEADO", "ADMINISTRADOR")
 						// La venta del mostrador (HU-23 RF-23): el personal la ve; la registran, consultan y cancelan
 						// el Empleado y el Administrador; anula solo el Administrador

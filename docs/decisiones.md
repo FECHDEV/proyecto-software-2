@@ -17,7 +17,7 @@ solo las secciones que tocan la tarea. Al agregar una decisión, sumarla al
 - **[Seguridad](#seguridad)**: [`Usuario` es una sola clase con `rol` enumerado](#usuario-es-una-sola-clase-con-rol-enumerado) · [Autenticación por JWT stateless](#autenticación-por-jwt-stateless) · [Contraseñas con BCrypt](#contraseñas-con-bcrypt) · [Administrador inicial al arrancar](#administrador-inicial-al-arrancar) · [Registro](#registro) · [Inicio de sesión](#inicio-de-sesión) · [Recuperación de contraseña](#recuperación-de-contraseña) · [Verificación del correo](#verificación-del-correo) · [Datos personales](#datos-personales) · [Gestión de usuarios](#gestión-de-usuarios) · [Política de contenido](#política-de-contenido)
 - **[Notificaciones](#notificaciones)**: [Envío de correo detrás de `NotificadorCorreo`](#envío-de-correo-detrás-de-notificadorcorreo) · [Gmail por SMTP, sin servidor de correo propio](#gmail-por-smtp-sin-servidor-de-correo-propio) · [Correos del pedido](#correos-del-pedido)
 - **[Sistema de diseño (frontend)](#sistema-de-diseño-frontend)**: [La aplicación es un producto, no un trabajo académico](#la-aplicación-es-un-producto-no-un-trabajo-académico) · [Lo visual vive en `DESIGN.md`](#lo-visual-vive-en-designmd) · [Decisiones técnicas del frontend](#decisiones-técnicas-del-frontend) · [ESLint](#eslint)
-- **[Decisiones del proyecto](#decisiones-del-proyecto)**: [Tienda propia, no marketplace](#tienda-propia-no-marketplace) · [Roles de la tienda](#roles-de-la-tienda) · [Pago con Libélula, sin facturación SIAT](#pago-con-libélula-sin-facturación-siat) · [Rediseño del frontend dentro del flujo](#rediseño-del-frontend-dentro-del-flujo) · [Rubro: ferretería, con vista 3D](#rubro-ferretería-con-vista-3d) · [Visor 3D y modelos](#visor-3d-y-modelos) · [Categorías del catálogo](#categorías-del-catálogo) · [Productos](#productos) · [Inventario](#inventario) · [Catálogo público](#catálogo-público) · [Detalle del producto](#detalle-del-producto) · [Carrito](#carrito) · [Pedidos](#pedidos) · [Pagos](#pagos) · [Reportes](#reportes) · [Exportar reportes](#exportar-reportes) · [Catálogo de demostración](#catálogo-de-demostración) · [Fotos achicadas](#fotos-achicadas) · [Venta en tienda](#venta-en-tienda) · [Descuentos](#descuentos)
+- **[Decisiones del proyecto](#decisiones-del-proyecto)**: [Tienda propia, no marketplace](#tienda-propia-no-marketplace) · [Roles de la tienda](#roles-de-la-tienda) · [Pago con Libélula, sin facturación SIAT](#pago-con-libélula-sin-facturación-siat) · [Rediseño del frontend dentro del flujo](#rediseño-del-frontend-dentro-del-flujo) · [Rubro: ferretería, con vista 3D](#rubro-ferretería-con-vista-3d) · [Visor 3D y modelos](#visor-3d-y-modelos) · [Categorías del catálogo](#categorías-del-catálogo) · [Productos](#productos) · [Inventario](#inventario) · [Catálogo público](#catálogo-público) · [Detalle del producto](#detalle-del-producto) · [Carrito](#carrito) · [Pedidos](#pedidos) · [Pagos](#pagos) · [Reportes](#reportes) · [Exportar reportes](#exportar-reportes) · [Catálogo de demostración](#catálogo-de-demostración) · [Fotos achicadas](#fotos-achicadas) · [Venta en tienda](#venta-en-tienda) · [Descuentos](#descuentos) · [Devolución del dinero](#devolución-del-dinero)
 
 ---
 
@@ -712,7 +712,8 @@ le escribe a la cuenta que hizo el pedido en dos momentos:
 - **«Pago a devolver»,** cuando el pago llega y el pedido ya no se puede
   reservar (HU-13 RF-9): el número y el monto, y que la tienda se comunicará
   con él al teléfono del pedido para devolverle el dinero. La devolución se
-  sigue haciendo fuera del sistema.
+  sigue haciendo fuera del sistema. *26/12/2026 (HU-25):* desde ahora se registra; sin
+  otro correo.
 - **A la cuenta, esté activa o desactivada** (confirmado al cerrar): el
   pedido es suyo y lo pagó.
 - **Uno por pedido y por estado:** sale con la confirmación del pago, que se
@@ -1346,7 +1347,8 @@ mismo equipo.
   siguen a la venta y alcanza el stock, se vuelve a reservar, el pedido queda
   «Pagado» y sus cantidades se restan del carrito (las líneas en cero se
   quitan). Si no, queda «Pago a devolver»: la devolución del dinero se hace
-  fuera del sistema y no se registra.
+  fuera del sistema y no se registra. *26/12/2026 (HU-25):* el Administrador la registra
+  («Devolución del dinero»).
 - **Un pago se aplica una sola vez,** aunque lleguen a la vez la consulta, el
   aviso y la tarea; se bloquea primero el cliente, como todo lo que cambia un
   pedido. Ninguna llamada al sistema de pago se hace con filas bloqueadas.
@@ -1407,6 +1409,8 @@ después de los 30 minutos del pedido.
 
 - **Venta = pedido «Pagado» o «Entregado», en la fecha del pago,** con su
   total guardado. «Pago a devolver» no suma: se muestra aparte.
+  *26/12/2026 (HU-25):* «Pagos a devolver» son los que faltan y «Pagos devueltos» va
+  al lado; ninguno suma.
 - **Período** en hora de Bolivia: de entrada «Este mes»; atajos Hoy, Últimos
   7 días, Este mes y Mes anterior, o un rango de hasta 366 días. Se compara
   con el período anterior de igual largo. Por día hasta 62 días; más, por
@@ -1593,7 +1597,8 @@ cuenta en los reportes junto con las en línea.
   (hora de Bolivia) y con un motivo. El stock vuelve, la venta queda
   «Anulado», no se borra y no cuenta en los reportes. Una venta con QR no se
   anula: el dinero está en el sistema de pago y su devolución va fuera del
-  sistema, como «Pago a devolver».
+  sistema, como «Pago a devolver». *26/12/2026 (HU-25):* eso no cambia: solo se registra
+  la devolución de un «Pago a devolver».
 - **Comprobante:** la página de la venta se imprime con el navegador en
   formato de ticket, con «No válido como factura» (sin SIAT).
 - **Reportes:** todos suman las dos ventas, con un filtro «Canal» (todos, en
@@ -1758,3 +1763,29 @@ borra el rastro de la rebaja en los reportes. Guardar el precio cobrado en la
 línea, como el costo, deja lo vendido igual pase lo que pase con el
 descuento, y aplicar el porcentaje al precio unitario hace que el precio que
 se ve, el del ticket y el total del mostrador coincidan al centavo.
+
+### Devolución del dinero
+
+*26/12/2026, HU-25.* Un «Pago a devolver» se registra como devuelto en el
+sistema. **Cambia lo decidido en «Pagos», «Correos del pedido» y «Venta en
+tienda»**, donde la devolución quedaba fuera sin dejar rastro. El dinero lo
+sigue moviendo la tienda: el sistema solo lo anota.
+
+- **Estado nuevo, «Pago devuelto»** (`PAGO_DEVUELTO`), solo desde «Pago a
+  devolver», por el total y sin vuelta atrás, como la entrega y la anulación.
+  `PedidoAlArrancar` quita el check de estados de una base de antes.
+- **La registra solo el Administrador;** el Empleado y el Contador la ven.
+- **Se anota** el medio (transferencia o efectivo), el número de comprobante
+  (hasta 60 caracteres, obligatorio en transferencia; en efectivo no se
+  guarda), una nota opcional (hasta 200), la fecha y quién.
+- **El Cliente ve** el monto, la fecha, el medio y el comprobante; la nota y
+  quién la registró son del personal. Sin correo.
+- **Reportes:** «Pagos a devolver» son los que faltan y «Pagos devueltos» van
+  aparte, los dos por la fecha del pago. Ninguno es venta.
+- **Fuera:** devolver productos entregados (HU-26), devolver una parte y
+  corregir lo registrado.
+
+**Motivo:** sin registro no se sabía cuáles faltaban, el reporte sumaba como
+pendiente lo ya devuelto y el cliente leía siempre que le devolverían el
+dinero. El número de comprobante es lo que permite probarle al cliente que la
+transferencia se hizo.

@@ -248,6 +248,33 @@ class ReportesIntegracionTest {
 		assertThat(resumen).bodyJson().extractingPath("$.actual.devolverImporte").isEqualTo(50.0);
 	}
 
+	// HU-25 RF-10: lo devuelto va aparte de lo que falta, por la fecha del pago, y ninguno es venta ni pedido perdido
+	@Test
+	void pagoDevueltoVaAparte() throws Exception {
+		pagado(ana, dia(10, 2, 10, 0), 2);
+		for (int piezas : new int[] { 1, 3 }) {
+			Pedido pedido = confirmado(ana, dia(10, 3, 9, 0), pieza, piezas);
+			pedido.vencer(dia(10, 3, 9, 30));
+			pedido.marcarPagoADevolver(dia(10, 3, 10, 0));
+			if (piezas == 3) {
+				// Devuelto en noviembre: cuenta en octubre, cuando se pagó
+				pedido.devolverPago(personal, bo.edu.uagrm.tienda.entity.MedioDevolucion.EFECTIVO, null, null,
+						dia(11, 2, 10, 0));
+			}
+			pedidoRepository.save(pedido);
+		}
+
+		MvcTestResult resumen = ventas(contador, OCTUBRE);
+
+		assertThat(resumen).bodyJson().extractingPath("$.actual.ingresos").isEqualTo(100.0);
+		assertThat(resumen).bodyJson().extractingPath("$.actual.devolverCantidad").isEqualTo(1);
+		assertThat(resumen).bodyJson().extractingPath("$.actual.devolverImporte").isEqualTo(50.0);
+		assertThat(resumen).bodyJson().extractingPath("$.actual.devueltosCantidad").isEqualTo(1);
+		assertThat(resumen).bodyJson().extractingPath("$.actual.devueltosImporte").isEqualTo(150.0);
+		assertThat(perdidos(OCTUBRE)).bodyJson().extractingPath("$.confirmados").isEqualTo(1);
+		assertThat(perdidos(OCTUBRE)).bodyJson().extractingPath("$.cantidad").isEqualTo(0);
+	}
+
 	// HU-18 RF-6, RF-2: el escenario de la historia, con el período que vuelve
 	@Test
 	void resumenDelEscenario() throws Exception {
