@@ -158,7 +158,8 @@ final class SeccionesDelReporte {
 		Totales anterior = ventas.anterior();
 		List<List<Celda>> filas = List.of(
 				List.of(Celda.texto("Ingresos"), new Dinero(actual.ingresos()), new Dinero(anterior.ingresos()),
-						diferencia(actual.ingresos(), anterior.ingresos(), "sin ventas antes", true)),
+						diferencia(actual.ingresos(), anterior.ingresos(), "sin ventas antes",
+								anterior.pedidos() == 0 && anterior.devolucionesCantidad() == 0)),
 				// HU-26 RF-14: de dónde salen los ingresos
 				List.of(Celda.texto("Vendido"), new Dinero(actual.vendido()), new Dinero(anterior.vendido()),
 						diferencia(actual.vendido(), anterior.vendido(), "sin ventas antes", true)),

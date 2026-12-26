@@ -102,6 +102,12 @@ describe('ReportesResumen', () => {
     await fixture.whenStable();
     expect(cifra('Margen').textContent).toContain('Sin costo cargado');
 
+    // HU-26 (revisión con ponytail): antes se vendió y volvió todo. Bs 0 es un dato, no «sin ventas antes»
+    reportes.ventasRecurso.value.set(ventas({ anterior: { ...ventas().anterior, ingresos: 0, pedidos: 1 } }));
+    await fixture.whenStable();
+    expect(cifra('Ingresos').textContent).toContain('antes Bs');
+    expect(cifra('Ingresos').textContent).not.toContain('sin ventas antes');
+
     // Revisión de interfaz: sin margen antes no dice «sin ventas antes»
     reportes.ventasRecurso.value.set(ventas({ anterior: { ...ventas().anterior, margen: null } }));
     await fixture.whenStable();

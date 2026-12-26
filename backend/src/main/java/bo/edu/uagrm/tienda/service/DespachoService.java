@@ -146,8 +146,6 @@ public class DespachoService {
 		Usuario administrador = usuarioRepository.getReferenceById(idAdministrador);
 		sumarAlStock(pedido, vuelven, administrador, ahora);
 		pedido.devolverProductos(administrador, vuelven, datos.motivo(), datos.medio(), datos.comprobante(), ahora);
-		// Para que las líneas nuevas se guarden antes de armar la respuesta
-		pedidoRepository.flush();
 		return respuesta(pedido);
 	}
 

@@ -93,7 +93,7 @@ public class LineaPedido {
 		// El descuento va sobre el precio unitario: el precio que se ve, el del ticket y el total de la pantalla del
 		// mostrador coinciden al centavo
 		this.precio = precioDeVenta.cobrado();
-		this.subtotal = precio.multiply(this.cantidad).setScale(2, RoundingMode.HALF_UP);
+		this.subtotal = importeDe(this.cantidad);
 		if (precioDeVenta.conDescuento()) {
 			BigDecimal ahorro = precioDeVenta.normal().multiply(this.cantidad).setScale(2, RoundingMode.HALF_UP)
 					.subtract(subtotal);

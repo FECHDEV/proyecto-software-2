@@ -136,7 +136,13 @@ function cifras(actual: Totales, anterior: Totales): Cifra[] {
 				actual.devolucionesCantidad > 0
 					? `${precio(actual.vendido)} vendidos menos ${precio(actual.devolucionesImporte)} devueltos`
 					: '',
-			comparacion: comparacion(actual.ingresos, anterior.ingresos, precio),
+			comparacion: comparacion(
+				actual.ingresos,
+				anterior.ingresos,
+				precio,
+				'sin ventas antes',
+				anterior.pedidos === 0 && anterior.devolucionesCantidad === 0,
+			),
 			negativo: actual.ingresos < 0,
 		},
 		// HU-26 RF-14

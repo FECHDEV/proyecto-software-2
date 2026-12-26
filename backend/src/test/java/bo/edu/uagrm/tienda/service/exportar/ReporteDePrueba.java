@@ -49,11 +49,20 @@ final class ReporteDePrueba {
 	}
 
 	static ReporteCompleto conMasVendidos(List<ProductoVendido> masVendidos) {
+		return con(masVendidos, new Totales(bs("500.00"), 2, bs("250.00"), null, null, bs("500.00"), 0, bs("0.00"), 0,
+				bs("0.00"), bs("0.00"), bs("0.00"), 0, bs("500.00"), 0, bs("0.00")));
+	}
+
+	// HU-26: en el período anterior se vendió Bs 500 y volvió todo
+	static ReporteCompleto conTodoDevueltoAntes() {
+		return con(List.of(), new Totales(bs("0.00"), 2, bs("250.00"), null, null, bs("500.00"), 0, bs("0.00"), 0,
+				bs("0.00"), bs("0.00"), bs("0.00"), 0, bs("500.00"), 2, bs("500.00")));
+	}
+
+	private static ReporteCompleto con(List<ProductoVendido> masVendidos, Totales anterior) {
 		Totales actual = new Totales(bs("970.00"), 3, bs("323.33"), bs("145.00"), bs("15.6"), bs("50.00"), 1,
 				bs("80.00"), 2, bs("65.00"), bs("30.00"), bs("170.00"), 1,
 				bs("1015.00"), 2, bs("45.00"));
-		Totales anterior = new Totales(bs("500.00"), 2, bs("250.00"), null, null, bs("500.00"), 0, bs("0.00"), 0, bs("0.00"),
-				bs("0.00"), bs("0.00"), 0, bs("500.00"), 0, bs("0.00"));
 		List<PorFecha> porFecha = IntStream.rangeClosed(1, 22)
 				.mapToObj(dia -> new PorFecha(DESDE.withDayOfMonth(dia).toString(),
 						dia == 2 ? bs("970.00") : bs("0.00"), dia == 2 ? 3 : 0))

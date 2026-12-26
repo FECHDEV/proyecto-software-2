@@ -118,6 +118,16 @@ class ExportadorExcelTest {
 		}
 	}
 
+	// HU-26 (revisión con ponytail): antes se vendió y volvió todo. Bs 0 es un dato, no «sin ventas antes»
+	@Test
+	void unPeriodoAnteriorConTodoDevueltoNoDiceSinVentas() throws IOException {
+		try (Workbook libro = leer(ReporteDePrueba.conTodoDevueltoAntes())) {
+			Row ingresos = filaQueEmpiezaCon(libro.getSheet("Resumen"), "Ingresos");
+			assertThat(ingresos.getCell(2).getNumericCellValue()).isZero();
+			assertThat(ingresos.getCell(3).getStringCellValue()).isEmpty();
+		}
+	}
+
 	// HU-24 RF-20: las cifras de los descuentos van al resumen del Excel, con la anterior
 	@Test
 	void elExcelLlevaLasCifrasDeDescuentos() throws IOException {
