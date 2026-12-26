@@ -844,6 +844,34 @@ class VentaTiendaIntegracionTest {
 		assertThat(estado(deAyer)).isEqualTo(EstadoPedido.ENTREGADO);
 	}
 
+	// HU-23 RF-20 (26/12/2026): el producto cambió de unidad después de la venta. No suma metros como unidades; con la
+	// unidad de antes, se anula
+	@Test
+	void noSeAnulaSiUnProductoCambioDeUnidad() throws Exception {
+		Integer manguera = producto("Manguera", "METRO", "4.00", "12.5");
+		Integer venta = id(vender(empleado, LINEAS.formatted(martillo, manguera), null, "EFECTIVO", "100", "95.00"),
+				"$.idPedido");
+		ponerUnidad(manguera, "UNIDAD");
+
+		MvcTestResult rechazada = post(VENTAS + "/{id}/anulacion", admin, "{\"motivo\":\"Error\"}", venta);
+
+		assertThat(rechazada).hasStatus(HttpStatus.CONFLICT);
+		assertThat(rechazada).bodyJson().extractingPath("$.codigo").isEqualTo("VENTA_CON_OTRA_UNIDAD");
+		assertThat(estado(venta)).isEqualTo(EstadoPedido.ENTREGADO);
+		assertThat(stock(manguera)).isEqualTo(10.0);
+		assertThat(stock(martillo)).isEqualTo(9.0);
+
+		ponerUnidad(manguera, "METRO");
+		assertThat(post(VENTAS + "/{id}/anulacion", admin, "{\"motivo\":\"Error\"}", venta)).hasStatus(HttpStatus.OK);
+		assertThat(stock(manguera)).isEqualTo(12.5);
+	}
+
+	private void ponerUnidad(Integer idProducto, String unidad) {
+		assertThat(put("/api/gestion/productos/{id}", admin, """
+				{"nombre":"Manguera","idCategoria":%d,"unidad":"%s","precio":4}""".formatted(herramientas, unidad),
+				idProducto)).hasStatus(HttpStatus.OK);
+	}
+
 	// HU-23 (decisiones de la historia): el historial del stock dice que el movimiento es de una venta del mostrador y
 	// cómo quedó la venta, para nombrarlo «Venta en tienda» o «Anulación de venta»
 	@Test

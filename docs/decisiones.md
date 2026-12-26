@@ -1598,7 +1598,10 @@ cuenta en los reportes junto con las en línea.
   «Anulado», no se borra y no cuenta en los reportes. Una venta con QR no se
   anula: el dinero está en el sistema de pago y su devolución va fuera del
   sistema, como «Pago a devolver». *26/12/2026 (HU-25):* eso no cambia: solo se registra
-  la devolución de un «Pago a devolver».
+  la devolución de un «Pago a devolver». *26/12/2026:* tampoco se anula si un
+  producto cambió de unidad después de la venta: 2,5 metros volverían como 2,5
+  unidades. Con la unidad de antes, sí, y con el stock contado en ella: cambiar de
+  unidad no lo convierte.
 - **Comprobante:** la página de la venta se imprime con el navegador en
   formato de ticket, con «No válido como factura» (sin SIAT).
 - **Reportes:** todos suman las dos ventas, con un filtro «Canal» (todos, en
