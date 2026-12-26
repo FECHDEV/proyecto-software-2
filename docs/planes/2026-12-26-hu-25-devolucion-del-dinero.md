@@ -87,15 +87,29 @@ pantallas y dinero.
 
 ## Resultado
 
-*26/12/2026.* Implementada; falta la prueba manual de Fabio.
+*26/12/2026.* Cerrada. Suites completas: 978 pruebas en el backend y 1049 en el
+frontend, con lint y build sin avisos.
+
+| RF | Pruebas |
+|---|---|
+| RF-1, RF-2 | `despacho-pedido.page.spec.ts` |
+| RF-3 a RF-7 | `DevolucionIntegracionTest`, `despacho-pedido.page.spec.ts`; RF-4 y RF-5, también `CobroRepositoryTest` |
+| RF-8 | `DevolucionIntegracionTest`, `despacho.page.spec.ts` |
+| RF-9 | `DevolucionIntegracionTest`, `pedido.page.spec.ts` |
+| RF-10 | `ReportesIntegracionTest`, `ExportadorExcelTest`, `ExportadorPdfTest`, `reportes-resumen.spec.ts` |
 
 - **MySQL 8.4 (Docker):** sobre una base creada con la versión de `main`, la API
   nueva quita el check de estados al arrancar, agrega las columnas y registra
   la devolución. Dos peticiones a la vez: una 200 y otra 409.
-- **Interfaz:** en el navegador, escritorio y celular, oscuro y claro, con un
-  comprobante de 60 letras y una nota de 200 sin espacios; axe sin problemas y
-  consola sin errores.
-- **`/code-review`:** dos hallazgos, corregidos con prueba. El tope del campo
-  recortaba sin avisar un comprobante pegado más largo, y «Cancelar» cerraba el
-  diálogo con el envío en curso, que se registraba igual.
-- **`/security-review`** (backend): sin hallazgos.
+- **Interfaz:** revisada en el navegador, sin subagente aparte: escritorio y
+  celular en oscuro, escritorio en claro, con un comprobante de 60 letras y una
+  nota de 200 sin espacios. axe sin problemas en los dos temas.
+- **`/code-review`, dos rondas:** la primera, dos hallazgos corregidos con
+  prueba. El tope del campo recortaba sin avisar un comprobante pegado más
+  largo, y «Cancelar» cerraba el diálogo con el envío en curso, que se
+  registraba igual. La segunda, sobre esas correcciones, sin hallazgos.
+- **Seguridad:** un subagente sobre el backend, no el comando
+  `/security-review`; sin hallazgos.
+- **Prueba manual:** hecha y confirmada por Fabio el 26/12/2026.
+- **Distinto de lo planeado:** el diálogo no tiene su propio archivo de
+  pruebas; se prueba desde la ficha.
