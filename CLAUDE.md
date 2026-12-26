@@ -81,6 +81,10 @@ de asumir.
   devuelve el dinero por fuera y el Administrador la registra, por el total,
   en efectivo o por transferencia (con su número de comprobante). El sistema
   no mueve el dinero.
+- **Devolución de productos entregados** (*26/12/2026*, HU-26): la registra el
+  Administrador, por producto y cantidad, hasta 7 días después de la entrega y
+  por lo cobrado. En cada producto se elige si vuelve a la venta. El pedido
+  queda «Devuelto» solo si volvió todo.
 
 ### Correos
 - Recuperación de contraseña.

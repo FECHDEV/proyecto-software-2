@@ -17,7 +17,7 @@ solo las secciones que tocan la tarea. Al agregar una decisión, sumarla al
 - **[Seguridad](#seguridad)**: [`Usuario` es una sola clase con `rol` enumerado](#usuario-es-una-sola-clase-con-rol-enumerado) · [Autenticación por JWT stateless](#autenticación-por-jwt-stateless) · [Contraseñas con BCrypt](#contraseñas-con-bcrypt) · [Administrador inicial al arrancar](#administrador-inicial-al-arrancar) · [Registro](#registro) · [Inicio de sesión](#inicio-de-sesión) · [Recuperación de contraseña](#recuperación-de-contraseña) · [Verificación del correo](#verificación-del-correo) · [Datos personales](#datos-personales) · [Gestión de usuarios](#gestión-de-usuarios) · [Política de contenido](#política-de-contenido)
 - **[Notificaciones](#notificaciones)**: [Envío de correo detrás de `NotificadorCorreo`](#envío-de-correo-detrás-de-notificadorcorreo) · [Gmail por SMTP, sin servidor de correo propio](#gmail-por-smtp-sin-servidor-de-correo-propio) · [Correos del pedido](#correos-del-pedido)
 - **[Sistema de diseño (frontend)](#sistema-de-diseño-frontend)**: [La aplicación es un producto, no un trabajo académico](#la-aplicación-es-un-producto-no-un-trabajo-académico) · [Lo visual vive en `DESIGN.md`](#lo-visual-vive-en-designmd) · [Decisiones técnicas del frontend](#decisiones-técnicas-del-frontend) · [ESLint](#eslint)
-- **[Decisiones del proyecto](#decisiones-del-proyecto)**: [Tienda propia, no marketplace](#tienda-propia-no-marketplace) · [Roles de la tienda](#roles-de-la-tienda) · [Pago con Libélula, sin facturación SIAT](#pago-con-libélula-sin-facturación-siat) · [Rediseño del frontend dentro del flujo](#rediseño-del-frontend-dentro-del-flujo) · [Rubro: ferretería, con vista 3D](#rubro-ferretería-con-vista-3d) · [Visor 3D y modelos](#visor-3d-y-modelos) · [Categorías del catálogo](#categorías-del-catálogo) · [Productos](#productos) · [Inventario](#inventario) · [Catálogo público](#catálogo-público) · [Detalle del producto](#detalle-del-producto) · [Carrito](#carrito) · [Pedidos](#pedidos) · [Pagos](#pagos) · [Reportes](#reportes) · [Exportar reportes](#exportar-reportes) · [Catálogo de demostración](#catálogo-de-demostración) · [Fotos achicadas](#fotos-achicadas) · [Venta en tienda](#venta-en-tienda) · [Descuentos](#descuentos) · [Devolución del dinero](#devolución-del-dinero)
+- **[Decisiones del proyecto](#decisiones-del-proyecto)**: [Tienda propia, no marketplace](#tienda-propia-no-marketplace) · [Roles de la tienda](#roles-de-la-tienda) · [Pago con Libélula, sin facturación SIAT](#pago-con-libélula-sin-facturación-siat) · [Rediseño del frontend dentro del flujo](#rediseño-del-frontend-dentro-del-flujo) · [Rubro: ferretería, con vista 3D](#rubro-ferretería-con-vista-3d) · [Visor 3D y modelos](#visor-3d-y-modelos) · [Categorías del catálogo](#categorías-del-catálogo) · [Productos](#productos) · [Inventario](#inventario) · [Catálogo público](#catálogo-público) · [Detalle del producto](#detalle-del-producto) · [Carrito](#carrito) · [Pedidos](#pedidos) · [Pagos](#pagos) · [Reportes](#reportes) · [Exportar reportes](#exportar-reportes) · [Catálogo de demostración](#catálogo-de-demostración) · [Fotos achicadas](#fotos-achicadas) · [Venta en tienda](#venta-en-tienda) · [Descuentos](#descuentos) · [Devolución del dinero](#devolución-del-dinero) · [Devolución de productos](#devolución-de-productos)
 
 ---
 
@@ -1128,7 +1128,8 @@ movimientos registrados.
 suma al cancelarlo o al vencer, los dos con el número de pedido y a nombre
 del cliente. El stock sigue sin quedar negativo. *05/11/2026 (HU-23):* en una
 venta del mostrador, a nombre de quien vendió o anuló, y la pantalla los
-llama «Venta en tienda» y «Anulación de venta».
+llama «Venta en tienda» y «Anulación de venta». *26/12/2026 (HU-26):* lo que
+el cliente devuelve en buen estado suma con un movimiento «Devolución».
 
 **Motivo:** el ajuste por cantidad contada es lo que hace quien cuenta un
 estante; el historial inmutable deja rastro de cada cambio; costos y
@@ -1789,3 +1790,30 @@ sigue moviendo la tienda: el sistema solo lo anota.
 pendiente lo ya devuelto y el cliente leía siempre que le devolverían el
 dinero. El número de comprobante es lo que permite probarle al cliente que la
 transferencia se hizo.
+
+### Devolución de productos
+
+*26/12/2026, HU-26, decisiones de Fabio.* Se registran las devoluciones de
+productos ya entregados, en línea o del mostrador. **Cambia lo decidido en
+«Venta en tienda» y «Devolución del dinero»**, donde quedaban fuera.
+
+- **Por producto y cantidad,** en una o varias veces, hasta **7 días de
+  calendario** después de la entrega. Solo el Administrador; sin vuelta atrás.
+- **Se devuelve lo cobrado.** El importe sale del acumulado de la línea, así
+  las partes suman el subtotal exacto.
+- **El stock, según cada producto:** lo que vuelve a la venta suma con un
+  movimiento «Devolución»; lo dañado queda anotado y no suma.
+- **Estado «Devuelto»** solo si volvió todo; si no, sigue «Entregado». Con una
+  devolución, la venta del mostrador ya no se anula.
+- **Se anota** un motivo (obligatorio, hasta 200 caracteres) y el dinero como
+  en «Devolución del dinero». El Cliente ve qué volvió, cuánto, cuándo, el
+  medio y el comprobante; el resto es del personal. Sin correo.
+- **La petición dice cuántas devoluciones tenía el pedido** al abrirlo: un
+  doble envío de «1 de 3» se rechaza.
+- **Reportes:** resta de los ingresos y del margen en la fecha de la
+  devolución; la venta queda en la suya. Los gráficos y los rankings siguen
+  siendo de lo vendido.
+- `movimiento_stock.tipo` pasa de enum a varchar en una base de antes.
+
+**Motivo:** un reporte ya entregado no tiene que cambiar por algo que pasó un
+mes después, y sin registro el stock y los ingresos no eran los reales.
