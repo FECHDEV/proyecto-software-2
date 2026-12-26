@@ -1,0 +1,137 @@
+// «Registrar devolución» y su diálogo (HU-25), con el aspecto del de confirmación (shared/dialogo-confirmacion)
+@use '../../../styles/controles';
+
+.principal {
+	min-height: var(--app-area-tocable);
+	padding: 0 var(--app-espacio-6);
+	border: 0;
+	background: var(--app-ambar);
+	color: var(--app-sobre-ambar);
+	font-family: var(--app-familia-titulos);
+	font-size: 20px;
+	font-weight: 800;
+	text-transform: uppercase;
+	cursor: pointer;
+	transition: background-color var(--app-transicion);
+}
+
+// La acción principal de la ficha, como «Registrar entrega»
+.abrir {
+	min-height: 52px;
+	padding: 0 var(--app-espacio-8);
+	font-size: 22px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.principal:hover:not([aria-disabled='true']) {
+		background: var(--app-ambar-fuerte);
+	}
+}
+
+.principal[aria-disabled='true'] {
+	opacity: 0.6;
+	cursor: progress;
+}
+
+dialog {
+	overscroll-behavior: contain;
+	width: min(100% - 2 * var(--app-espacio-4), 480px);
+	padding: var(--app-espacio-6);
+	border: 1px solid var(--app-borde-control);
+	border-radius: var(--app-radio);
+	background: var(--app-superficie);
+	color: var(--app-texto);
+}
+
+dialog[open] {
+	animation: app-aparecer var(--app-duracion-media) var(--app-curva-salida);
+}
+
+dialog::backdrop {
+	background: var(--app-velo);
+}
+
+form {
+	display: flex;
+	flex-direction: column;
+	gap: var(--app-espacio-4);
+}
+
+h2,
+p {
+	margin: 0;
+}
+
+h2 {
+	font-size: 22px;
+	text-wrap: balance;
+}
+
+fieldset {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 var(--app-espacio-6);
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+legend {
+	padding: 0;
+	font-weight: 600;
+}
+
+.opcion {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--app-espacio-2);
+	min-height: var(--app-area-tocable);
+	color: var(--app-texto);
+	font-size: 16px;
+	font-weight: 400;
+	letter-spacing: normal;
+	text-transform: none;
+	cursor: pointer;
+
+	input {
+		width: 20px;
+		min-height: 20px;
+		height: 20px;
+		accent-color: var(--app-ambar);
+	}
+}
+
+textarea {
+	font: inherit;
+	font-size: 14px;
+	padding: var(--app-espacio-2) var(--app-espacio-3);
+	border: 1px solid var(--app-borde-control);
+	border-radius: var(--app-radio-control);
+	background: var(--app-fondo);
+	color: var(--app-texto);
+	resize: vertical;
+}
+
+input[aria-invalid='true'],
+textarea[aria-invalid='true'] {
+	border: 2px solid var(--app-error);
+}
+
+.ayuda {
+	color: var(--app-texto-suave);
+	font-size: 14px;
+}
+
+.error {
+	flex-basis: 100%;
+	color: var(--app-error);
+	font-size: 14px;
+}
+
+.botones {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: var(--app-espacio-3);
+}

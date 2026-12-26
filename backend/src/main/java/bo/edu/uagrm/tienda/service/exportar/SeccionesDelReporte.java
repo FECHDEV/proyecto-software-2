@@ -178,6 +178,13 @@ final class SeccionesDelReporte {
 						new Dinero(anterior.devolverImporte()),
 						diferencia(actual.devolverImporte(), anterior.devolverImporte(),
 								"sin pagos a devolver antes", true)),
+				// HU-25 RF-10
+				List.of(Celda.texto("Pagos devueltos (pedidos)"), new Numero(actual.devueltosCantidad()),
+						new Numero(anterior.devueltosCantidad()), Celda.texto("")),
+				List.of(Celda.texto("Pagos devueltos (importe)"), new Dinero(actual.devueltosImporte()),
+						new Dinero(anterior.devueltosImporte()),
+						diferencia(actual.devueltosImporte(), anterior.devueltosImporte(),
+								"sin pagos devueltos antes", true)),
 				// HU-24 RF-20: los descuentos, como en la pantalla
 				List.of(Celda.texto("Descontado"), new Dinero(actual.descontado()), new Dinero(anterior.descontado()),
 						diferencia(actual.descontado(), anterior.descontado(), "sin descuentos antes", true)),
@@ -247,7 +254,7 @@ final class SeccionesDelReporte {
 	// HU-18 RF-17
 	private static Seccion perdidos(ResumenDePerdidos perdidos) {
 		return new Seccion("Pedidos perdidos", List.of(
-				"Vencidos o cancelados entre los confirmados del período. La proporción no cuenta los que esperan el pago ni los pagos a devolver."),
+				"Vencidos o cancelados entre los confirmados del período. La proporción no cuenta los que esperan el pago ni los pagos a devolver o ya devueltos."),
 				List.of(), List.of(
 						List.of(Celda.texto("Pedidos perdidos"), new Numero(perdidos.cantidad())),
 						List.of(Celda.texto("Importe perdido"), new Dinero(perdidos.importe())),

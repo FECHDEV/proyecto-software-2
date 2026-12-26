@@ -12,8 +12,8 @@ import lombok.extern.slf4j.Slf4j;
 // Sin migraciones (decisiones.md → Base de datos: sin migraciones), una base MySQL de antes tiene la tabla pedido como
 // la dejó Hibernate entonces, y ddl-auto=update agrega columnas pero no cambia las que ya existen:
 // - antes de HU-17, pedido.estado era un enum de MySQL, que no admite ENTREGADO: pasa a varchar;
-// - después de HU-17, una base nueva tiene un check con los estados de entonces, que no admite ANULADO (HU-23): se
-//   quita;
+// - después de HU-17, una base nueva tiene un check con los estados de entonces, que no admite ANULADO (HU-23) o
+//   PAGO_DEVUELTO (HU-25): se quita;
 // - antes de HU-23, el cliente y los datos de retiro eran obligatorios, y una venta del mostrador puede no tenerlos;
 // - los pedidos de antes de HU-23 no tienen canal: son todos en línea.
 // En H2 y en una base nueva los pasos 1 a 3 no encuentran nada. Corre con los beans ya creados (el esquema de Hibernate
@@ -45,10 +45,10 @@ public class PedidoAlArrancar implements SmartInitializingSingleton {
 				join information_schema.check_constraints cc
 				  on cc.constraint_schema = tc.constraint_schema and cc.constraint_name = tc.constraint_name
 				where tc.table_schema = database() and tc.table_name = 'pedido' and tc.constraint_type = 'CHECK'
-				  and cc.check_clause like '%PENDIENTE_PAGO%' and cc.check_clause not like '%ANULADO%'""",
+				  and cc.check_clause like '%PENDIENTE_PAGO%' and cc.check_clause not like '%PAGO_DEVUELTO%'""",
 				String.class)) {
 			jdbc.execute("alter table pedido drop check `" + check.replace("`", "``") + "`");
-			log.info("Se quitó el check {} de pedido, que no admitía ANULADO", check);
+			log.info("Se quitó el check {} de pedido, que no admitía los estados de ahora", check);
 		}
 		for (String nombre : OPCIONALES_DESDE_HU_23) {
 			if (columna(nombre, "is_nullable").contains("NO")) {

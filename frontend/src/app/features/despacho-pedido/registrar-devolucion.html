@@ -1,0 +1,73 @@
+<button type="button" class="principal abrir" [attr.aria-disabled]="enviando() ? 'true' : null" (click)="abrir()">
+  Registrar devolución
+</button>
+
+<dialog #dialogo aria-labelledby="titulo-devolucion" aria-describedby="mensaje-devolucion" (cancel)="cancelar($event)">
+  <form (submit)="registrar($event)" novalidate>
+    <h2 id="titulo-devolucion">Registrar la devolución de {{ precio(ficha().total) }}</h2>
+    <p id="mensaje-devolucion">
+      Anote la devolución cuando el dinero ya esté devuelto: el sistema no hace la transferencia. No se puede deshacer.
+    </p>
+
+    <fieldset [attr.aria-describedby]="mensajeDe('medio') ? 'error-medio' : null">
+      <legend>Cómo se devolvió</legend>
+      @for (medio of medios; track medio) {
+        <label class="opcion">
+          <input
+            type="radio"
+            [id]="$first ? 'devolucion-medio' : 'devolucion-medio-' + medio"
+            [value]="medio"
+            [formField]="formulario.medio"
+          />
+          {{ nombresDeMedio[medio] }}
+        </label>
+      }
+      @if (mensajeDe('medio'); as mensaje) {
+        <p class="error" id="error-medio" role="alert">{{ mensaje }}</p>
+      }
+    </fieldset>
+
+    @if (!formulario.comprobante().hidden()) {
+      <div class="campo">
+        <label for="devolucion-comprobante">Número de comprobante</label>
+        <input
+          id="devolucion-comprobante"
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+          [formField]="formulario.comprobante"
+          [attr.aria-invalid]="mensajeDe('comprobante') ? 'true' : null"
+          [attr.aria-describedby]="mensajeDe('comprobante') ? 'error-comprobante' : 'ayuda-comprobante'"
+        />
+        <p class="ayuda" id="ayuda-comprobante">El cliente lo ve en su pedido.</p>
+        @if (mensajeDe('comprobante'); as mensaje) {
+          <p class="error" id="error-comprobante" role="alert">{{ mensaje }}</p>
+        }
+      </div>
+    }
+
+    <div class="campo">
+      <label for="devolucion-nota">Nota (opcional)</label>
+      <textarea
+        id="devolucion-nota"
+        rows="2"
+        [formField]="formulario.nota"
+        [attr.aria-invalid]="mensajeDe('nota') ? 'true' : null"
+        [attr.aria-describedby]="mensajeDe('nota') ? 'error-nota' : 'ayuda-nota'"
+      ></textarea>
+      <p class="ayuda" id="ayuda-nota">Solo la ve el personal.</p>
+      @if (mensajeDe('nota'); as mensaje) {
+        <p class="error" id="error-nota" role="alert">{{ mensaje }}</p>
+      }
+    </div>
+
+    <div class="botones">
+      <button type="button" class="secundario" [attr.aria-disabled]="enviando() ? 'true' : null" (click)="cancelar()">
+        Cancelar
+      </button>
+      <button type="submit" class="principal" [attr.aria-disabled]="enviando() ? 'true' : null">
+        {{ enviando() ? 'Registrando…' : 'Registrar' }}
+      </button>
+    </div>
+  </form>
+</dialog>

@@ -55,7 +55,7 @@ describe('descripcionDeMovimiento', () => {
         'Reserva por venta en tienda N.º 31',
       );
     }
-    for (const estadoPedido of ['PAGADO', 'ANULADO', 'PAGO_A_DEVOLVER'] as const) {
+    for (const estadoPedido of ['PAGADO', 'ANULADO', 'PAGO_A_DEVOLVER', 'PAGO_DEVUELTO'] as const) {
       expect(descripcionDeMovimiento(movimiento({ ...deVenta, tipo: 'RESERVA', estadoPedido }))).toBe(
         'Venta en tienda N.º 31',
       );

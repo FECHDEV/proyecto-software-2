@@ -3,6 +3,7 @@ package bo.edu.uagrm.tienda.service;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.Arrays;
+import java.util.List;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -11,13 +12,18 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
+import bo.edu.uagrm.tienda.dto.DevolucionRequest;
 import bo.edu.uagrm.tienda.dto.PaginaResponse;
 import bo.edu.uagrm.tienda.dto.PedidoDespachoResponse;
 import bo.edu.uagrm.tienda.dto.PedidoDespachoResumenResponse;
 import bo.edu.uagrm.tienda.entity.Canal;
 import bo.edu.uagrm.tienda.entity.EstadoPedido;
+import bo.edu.uagrm.tienda.entity.MedioDevolucion;
 import bo.edu.uagrm.tienda.entity.Pedido;
 import bo.edu.uagrm.tienda.entity.Producto;
+import bo.edu.uagrm.tienda.exception.CamposInvalidosException;
+import bo.edu.uagrm.tienda.exception.CamposInvalidosException.CampoInvalido;
+import bo.edu.uagrm.tienda.exception.PedidoNoDevolvibleException;
 import bo.edu.uagrm.tienda.exception.PedidoNoEncontradoException;
 import bo.edu.uagrm.tienda.exception.PedidoNoEntregableException;
 import bo.edu.uagrm.tienda.repository.PedidoRepository;
@@ -26,8 +32,8 @@ import bo.edu.uagrm.tienda.repository.PedidoRepository.FilaDeDespacho;
 import bo.edu.uagrm.tienda.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
 
-// Los pedidos de todos los clientes, para el personal (HU-17): verlos y entregar los pagados. Quién puede cada cosa lo
-// decide SecurityConfig
+// Los pedidos de todos los clientes, para el personal (HU-17): verlos, entregar los pagados y
+// registrar la devolución de un «Pago a devolver» (HU-25). Quién puede cada cosa lo decide SecurityConfig
 @Service
 @RequiredArgsConstructor
 public class DespachoService {
@@ -79,25 +85,43 @@ public class DespachoService {
 				.orElseThrow(PedidoNoEncontradoException::new);
 	}
 
-	// Cliente y después pedido, como todo lo que cambia un pedido (decisiones.md → Pedidos). El id del cliente se lee
-	// sin bloqueo y sin cargar el pedido: una entidad ya leída no se vuelve a leer al bloquearla, y dos entregas a la vez
-	// la verían pagada. READ_COMMITTED como lo demás que cambia un pedido (decisiones.md → Pagos). Una venta del
-	// mostrador pagada tarde se bloquea ella primero, sin el cliente, que puede no existir (HU-23 RF-11)
 	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public PedidoDespachoResponse entregar(Long idPedido, Long idPersonal) {
-		DuenoDelPedido dueno = pedidoRepository.duenoDelPedido(idPedido).orElseThrow(PedidoNoEncontradoException::new);
-		Pedido pedido;
-		if (dueno.canal() == Canal.TIENDA) {
-			pedido = pedidoRepository.findConBloqueoByIdPedido(idPedido).orElseThrow(PedidoNoEncontradoException::new);
-		} else {
-			usuarioRepository.findConBloqueoByIdUsuario(dueno.idUsuario()).orElseThrow(PedidoNoEncontradoException::new);
-			pedido = pedidoRepository.findConBloqueoByIdPedidoAndUsuario_IdUsuario(idPedido, dueno.idUsuario())
-					.orElseThrow(PedidoNoEncontradoException::new);
-		}
+		Pedido pedido = bloquear(idPedido);
 		if (pedido.getEstado() != EstadoPedido.PAGADO) {
 			throw new PedidoNoEntregableException(); // RF-7: ya entregado, pendiente, cerrado o con pago a devolver
 		}
 		pedido.entregar(usuarioRepository.getReferenceById(idPersonal), LocalDateTime.now(clock));
 		return PedidoDespachoResponse.from(pedido);
+	}
+
+	// La devolución del dinero de un «Pago a devolver», ya hecha fuera del sistema (HU-25 RF-4). Sin correo ni stock
+	@Transactional(isolation = Isolation.READ_COMMITTED)
+	public PedidoDespachoResponse devolver(Long idPedido, Long idAdministrador, DevolucionRequest datos) {
+		if (datos.medio() == MedioDevolucion.TRANSFERENCIA && datos.comprobante() == null) {
+			throw new CamposInvalidosException(
+					List.of(new CampoInvalido("comprobante", "es obligatorio en una transferencia"))); // HU-25 RF-3
+		}
+		Pedido pedido = bloquear(idPedido);
+		if (pedido.getEstado() != EstadoPedido.PAGO_A_DEVOLVER) {
+			throw new PedidoNoDevolvibleException(); // HU-25 RF-5: otro estado, o ya devuelto
+		}
+		pedido.devolverPago(usuarioRepository.getReferenceById(idAdministrador), datos.medio(), datos.comprobante(),
+				datos.nota(), LocalDateTime.now(clock));
+		return PedidoDespachoResponse.from(pedido);
+	}
+
+	// Cliente y después pedido, como todo lo que cambia un pedido (decisiones.md → Pedidos). El id del cliente se lee
+	// sin bloqueo y sin cargar el pedido: una entidad ya leída no se vuelve a leer al bloquearla, y dos entregas a la vez
+	// la verían pagada. READ_COMMITTED como lo demás que cambia un pedido (decisiones.md → Pagos). Una venta del
+	// mostrador se bloquea ella primero, sin el cliente, que puede no existir (HU-23 RF-11)
+	private Pedido bloquear(Long idPedido) {
+		DuenoDelPedido dueno = pedidoRepository.duenoDelPedido(idPedido).orElseThrow(PedidoNoEncontradoException::new);
+		if (dueno.canal() == Canal.TIENDA) {
+			return pedidoRepository.findConBloqueoByIdPedido(idPedido).orElseThrow(PedidoNoEncontradoException::new);
+		}
+		usuarioRepository.findConBloqueoByIdUsuario(dueno.idUsuario()).orElseThrow(PedidoNoEncontradoException::new);
+		return pedidoRepository.findConBloqueoByIdPedidoAndUsuario_IdUsuario(idPedido, dueno.idUsuario())
+				.orElseThrow(PedidoNoEncontradoException::new);
 	}
 }

@@ -131,6 +131,24 @@ public class Pedido {
 	@Column(name = "motivo_anulacion", length = 200)
 	private String motivoAnulacion;
 
+	// La devolución del dinero de un «Pago a devolver», que se hizo fuera del sistema (HU-25 RF-4)
+	private LocalDateTime devuelto;
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "id_devuelto_por")
+	private Usuario devueltoPor;
+
+	@Enumerated(EnumType.STRING)
+	@JdbcTypeCode(SqlTypes.VARCHAR)
+	@Column(name = "medio_devolucion", length = 15)
+	private MedioDevolucion medioDevolucion;
+
+	@Column(name = "comprobante_devolucion", length = 60)
+	private String comprobanteDevolucion;
+
+	@Column(name = "nota_devolucion", length = 200)
+	private String notaDevolucion;
+
 	@OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL)
 	@OrderBy("idLinea")
 	private List<LineaPedido> lineas = new ArrayList<>();
@@ -198,7 +216,7 @@ public class Pedido {
 		pagado = Objects.requireNonNull(fecha);
 	}
 
-	// Un pago tardío sin stock: la devolución se hace fuera del sistema (HU-13 RF-9)
+	// Un pago tardío sin stock: la devolución se hace fuera del sistema (HU-13 RF-9) y se registra con devolverPago
 	public void marcarPagoADevolver(LocalDateTime fecha) {
 		if (!esPagoTardio()) {
 			throw new IllegalStateException("El pedido " + idPedido + " no tiene un pago tardío");
@@ -240,6 +258,24 @@ public class Pedido {
 		anulado = Objects.requireNonNull(fecha);
 		anuladoPor = Objects.requireNonNull(quien);
 		motivoAnulacion = Objects.requireNonNull(motivo);
+	}
+
+	// HU-25 RF-4, RF-5: solo desde «Pago a devolver» y por el total. No mueve el stock ni el dinero: anota lo que la tienda
+	// ya devolvió. El comprobante es de la transferencia; en efectivo no se guarda. DespachoService revisa el estado
+	// antes, con el pedido bloqueado
+	public void devolverPago(Usuario quien, MedioDevolucion medio, String comprobante, String notaInterna,
+			LocalDateTime fecha) {
+		if (estado != EstadoPedido.PAGO_A_DEVOLVER) {
+			throw new IllegalStateException("El pedido " + idPedido + " no tiene un pago a devolver");
+		}
+		comprobanteDevolucion = Objects.requireNonNull(medio) == MedioDevolucion.TRANSFERENCIA
+				? Objects.requireNonNull(comprobante)
+				: null;
+		medioDevolucion = medio;
+		notaDevolucion = notaInterna;
+		devueltoPor = Objects.requireNonNull(quien);
+		devuelto = Objects.requireNonNull(fecha);
+		estado = EstadoPedido.PAGO_DEVUELTO;
 	}
 
 	// HU-23 RF-5: el vuelto del efectivo; nulo con QR

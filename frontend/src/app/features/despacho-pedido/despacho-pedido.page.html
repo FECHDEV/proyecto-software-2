@@ -25,6 +25,19 @@
     <p class="entregado" role="status" tabindex="-1">{{ entrega(ficha) }}</p>
   }
 
+  @if (ficha.estado === 'PAGO_DEVUELTO') {
+    <!-- HU-25 RF-7 -->
+    <section class="devolucion" role="status" tabindex="-1" aria-label="La devolución">
+      <p>{{ devolucion(ficha) }}</p>
+      @if (ficha.comprobanteDevolucion) {
+        <p>Comprobante N.º&nbsp;{{ ficha.comprobanteDevolucion }}</p>
+      }
+      @if (ficha.notaDevolucion) {
+        <p>Nota: {{ ficha.notaDevolucion }}</p>
+      }
+    </section>
+  }
+
   <div class="columnas">
     <section class="resumen" aria-labelledby="titulo-resumen">
       <h2 id="titulo-resumen">Lo que pidió</h2>
@@ -94,6 +107,14 @@
         >
           Registrar entrega
         </button>
+      }
+
+      @if (puedeDevolver()) {
+        <app-registrar-devolucion
+          [ficha]="ficha"
+          (devuelto)="alDevolver($event)"
+          (rechazado)="alRechazarDevolucion($event)"
+        />
       }
 
       <section class="datos" aria-labelledby="titulo-cuenta">

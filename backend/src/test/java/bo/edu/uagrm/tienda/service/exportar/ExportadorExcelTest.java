@@ -98,6 +98,20 @@ class ExportadorExcelTest {
 		}
 	}
 
+	// HU-25 RF-10: lo devuelto, aparte de lo que falta devolver
+	@Test
+	void elExcelLlevaLosPagosDevueltos() throws IOException {
+		try (Workbook libro = leer(ReporteDePrueba.conVentas())) {
+			Sheet resumen = libro.getSheet("Resumen");
+			assertThat(filaQueEmpiezaCon(resumen, "Pagos a devolver (importe)").getCell(1).getNumericCellValue())
+					.isEqualTo(80.0);
+			assertThat(filaQueEmpiezaCon(resumen, "Pagos devueltos (pedidos)").getCell(1).getNumericCellValue())
+					.isEqualTo(2.0);
+			assertThat(filaQueEmpiezaCon(resumen, "Pagos devueltos (importe)").getCell(1).getNumericCellValue())
+					.isEqualTo(65.0);
+		}
+	}
+
 	// HU-24 RF-20: las cifras de los descuentos van al resumen del Excel, con la anterior
 	@Test
 	void elExcelLlevaLasCifrasDeDescuentos() throws IOException {

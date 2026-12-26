@@ -71,6 +71,10 @@ public class ReportesService {
 
 	static final Set<EstadoPedido> VENDIDOS = EnumSet.of(EstadoPedido.PAGADO, EstadoPedido.ENTREGADO);
 	private static final Set<EstadoPedido> A_DEVOLVER = EnumSet.of(EstadoPedido.PAGO_A_DEVOLVER);
+	private static final Set<EstadoPedido> DEVUELTOS = EnumSet.of(EstadoPedido.PAGO_DEVUELTO);
+	// Todavía sin resolver, o pagados sin que hubiera venta: ni vendidos ni perdidos (RF-17)
+	private static final Set<EstadoPedido> FUERA_DE_LA_PROPORCION = EnumSet.of(EstadoPedido.PENDIENTE_PAGO,
+			EstadoPedido.PAGO_A_DEVOLVER, EstadoPedido.PAGO_DEVUELTO);
 	private static final Set<EstadoPedido> PERDIDOS = EnumSet.of(EstadoPedido.VENCIDO, EstadoPedido.CANCELADO);
 	private static final BigDecimal CIEN = BigDecimal.valueOf(100);
 	private static final BigDecimal CERO = BigDecimal.ZERO.setScale(2);
@@ -311,13 +315,17 @@ public class ReportesService {
 		BigDecimal sinCosto = sumar(lineas, LineasFila::sinCosto);
 		BigDecimal conCosto = sumar(lineas, LineasFila::importe).subtract(sinCosto);
 		BigDecimal margen = margen(sumar(lineas, LineasFila::margen), conCosto);
-		List<VentaFila> devoluciones = reportesRepository.pagados(A_DEVOLVER, periodo.inicio(), periodo.fin(), tipo,
+		List<VentaFila> aDevolver = reportesRepository.pagados(A_DEVOLVER, periodo.inicio(), periodo.fin(), tipo,
+				canal);
+		// HU-25 RF-10: los ya devueltos, aparte
+		List<VentaFila> devueltos = reportesRepository.pagados(DEVUELTOS, periodo.inicio(), periodo.fin(), tipo,
 				canal);
 		DescuentosFila descuentos = reportesRepository.descuentos(VENDIDOS, periodo.inicio(), periodo.fin(), tipo,
 				canal);
 		return new Totales(ingresos, ventas.size(), promedio(ingresos, ventas.size()), margen,
-				margen == null ? null : porcentaje(margen, conCosto), sinCosto, devoluciones.size(),
-				sumar(devoluciones, VentaFila::total), descuentos.descontado().setScale(2),
+				margen == null ? null : porcentaje(margen, conCosto), sinCosto, aDevolver.size(),
+				sumar(aDevolver, VentaFila::total), devueltos.size(), sumar(devueltos, VentaFila::total),
+				descuentos.descontado().setScale(2),
 				descuentos.vendido().setScale(2), descuentos.pedidos());
 	}
 
@@ -412,14 +420,14 @@ public class ReportesService {
 	}
 
 	// RF-17: los que esperan el pago todavía no se vendieron ni se perdieron, y un pago a devolver se pagó pero no
-	// se vendió (se devuelve fuera del sistema): ninguno de los dos cuenta en la proporción
+	// se vendió, tampoco si ya se devolvió (HU-25): ninguno cuenta en la proporción
 	private ResumenDePerdidos perdidos(Periodo periodo, TipoCliente tipo, Canal canal) {
 		long confirmados = 0;
 		long vendidos = 0;
 		long perdidos = 0;
 		BigDecimal importe = CERO;
 		for (EstadoFila fila : reportesRepository.confirmadosPorEstado(periodo.inicio(), periodo.fin(), tipo, canal)) {
-			if (fila.estado() == EstadoPedido.PENDIENTE_PAGO || fila.estado() == EstadoPedido.PAGO_A_DEVOLVER) {
+			if (FUERA_DE_LA_PROPORCION.contains(fila.estado())) {
 				continue;
 			}
 			confirmados += fila.pedidos();

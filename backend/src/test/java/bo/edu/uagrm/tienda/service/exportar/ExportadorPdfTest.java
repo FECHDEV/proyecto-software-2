@@ -96,6 +96,7 @@ class ExportadorPdfTest {
 	void elPdfLlevaLasCifrasDeDescuentos() throws IOException {
 		String todo = String.join("\n", paginas(exportador.exportar(ReporteDePrueba.conVentas())));
 
+		assertThat(todo).contains("Pagos devueltos (importe)", "Bs 65,00"); // HU-25 RF-10
 		assertThat(todo).contains("Descontado", "Bs 30,00", "Vendido con descuento", "Bs 170,00",
 				"Pedidos con descuento");
 	}

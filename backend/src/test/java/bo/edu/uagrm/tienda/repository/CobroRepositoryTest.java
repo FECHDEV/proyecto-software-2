@@ -19,6 +19,7 @@ import bo.edu.uagrm.tienda.entity.Categoria;
 import bo.edu.uagrm.tienda.entity.Cobro;
 import bo.edu.uagrm.tienda.entity.EstadoCobro;
 import bo.edu.uagrm.tienda.entity.EstadoPedido;
+import bo.edu.uagrm.tienda.entity.MedioDevolucion;
 import bo.edu.uagrm.tienda.entity.Pedido;
 import bo.edu.uagrm.tienda.entity.PrecioDeVenta;
 import bo.edu.uagrm.tienda.entity.Producto;
@@ -169,5 +170,27 @@ class CobroRepositoryTest {
 		assertThat(vencido.getPagado()).isEqualTo(AHORA.plusMinutes(40));
 		assertThatThrownBy(() -> pendiente.marcarPagoADevolver(AHORA)).isInstanceOf(IllegalStateException.class);
 		assertThatThrownBy(() -> vencido.pagar(AHORA)).isInstanceOf(IllegalStateException.class);
+	}
+
+	// HU-25 RF-4, RF-5: solo desde «Pago a devolver» y una sola vez; una transferencia lleva comprobante
+	@Test
+	void devolverElPagoSoloDesdePagoADevolver() {
+		Usuario quien = pedido(AHORA).getUsuario();
+		Pedido pedido = pedido(AHORA);
+		pedido.vencer(AHORA.plusMinutes(30));
+		assertThatThrownBy(() -> pedido.devolverPago(quien, MedioDevolucion.EFECTIVO, null, null, AHORA))
+				.isInstanceOf(IllegalStateException.class);
+		pedido.marcarPagoADevolver(AHORA.plusMinutes(40));
+		assertThatThrownBy(() -> pedido.devolverPago(quien, MedioDevolucion.TRANSFERENCIA, null, null, AHORA))
+				.isInstanceOf(NullPointerException.class);
+		assertThat(pedido.getEstado()).isEqualTo(EstadoPedido.PAGO_A_DEVOLVER);
+
+		pedido.devolverPago(quien, MedioDevolucion.TRANSFERENCIA, "778812", "Nota", AHORA.plusDays(1));
+
+		assertThat(pedido.getEstado()).isEqualTo(EstadoPedido.PAGO_DEVUELTO);
+		assertThat(pedido.getPagado()).isEqualTo(AHORA.plusMinutes(40));
+		assertThat(pedido.getDevuelto()).isEqualTo(AHORA.plusDays(1));
+		assertThatThrownBy(() -> pedido.devolverPago(quien, MedioDevolucion.EFECTIVO, null, null, AHORA))
+				.isInstanceOf(IllegalStateException.class);
 	}
 }

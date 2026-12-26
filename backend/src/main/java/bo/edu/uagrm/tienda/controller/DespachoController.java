@@ -4,14 +4,17 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import bo.edu.uagrm.tienda.dto.DevolucionRequest;
 import bo.edu.uagrm.tienda.dto.PaginaResponse;
 import bo.edu.uagrm.tienda.dto.PedidoDespachoResponse;
 import bo.edu.uagrm.tienda.dto.PedidoDespachoResumenResponse;
 import bo.edu.uagrm.tienda.service.DespachoService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 // Los pedidos para el personal (HU-17). Leen el Empleado, el Administrador y el Contador; entregan los dos primeros
@@ -41,5 +44,12 @@ public class DespachoController {
 	@PostMapping(ID + "/entrega")
 	public PedidoDespachoResponse entregar(@AuthenticationPrincipal Long idUsuario, @PathVariable Long idPedido) {
 		return despachoService.entregar(idPedido, idUsuario);
+	}
+
+	// Solo el Administrador (HU-25 RF-6)
+	@PostMapping(ID + "/devolucion")
+	public PedidoDespachoResponse devolver(@AuthenticationPrincipal Long idUsuario, @PathVariable Long idPedido,
+			@Valid @RequestBody DevolucionRequest datos) {
+		return despachoService.devolver(idPedido, idUsuario, datos);
 	}
 }

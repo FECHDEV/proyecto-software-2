@@ -77,6 +77,10 @@ de asumir.
   o diga el cliente. *05/11/2026 (HU-23):* la excepción es el **efectivo en
   el mostrador**, que confirma el Empleado que recibe el dinero; con QR en el
   mostrador se consulta como siempre.
+- **Devolución de un «Pago a devolver»** (*26/12/2026*, HU-25): la tienda
+  devuelve el dinero por fuera y el Administrador la registra, por el total,
+  en efectivo o por transferencia (con su número de comprobante). El sistema
+  no mueve el dinero.
 
 ### Correos
 - Recuperación de contraseña.

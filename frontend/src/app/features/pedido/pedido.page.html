@@ -73,6 +73,21 @@
         dinero.
       </p>
     </section>
+  } @else if (pedido.estado === 'PAGO_DEVUELTO') {
+    <!-- HU-25 RF-9 -->
+    <section class="cerrado" role="status" tabindex="-1">
+      <p>
+        Su pago llegó cuando el pedido ya no se podía preparar.
+        @if (pedido.devolucion; as devolucion) {
+          La tienda le devolvió {{ precio(pedido.total) }}
+          {{ devolucion.medio === 'TRANSFERENCIA' ? 'por transferencia' : 'en efectivo' }} el
+          {{ fecha(devolucion.fecha) }}.
+          @if (devolucion.comprobante) {
+            Comprobante N.º&nbsp;<strong class="numero-comprobante">{{ devolucion.comprobante }}</strong>.
+          }
+        }
+      </p>
+    </section>
   } @else if (pedido.estado === 'ANULADO') {
     <!-- HU-23 RF-17: una compra en el mostrador que la tienda anuló -->
     <section class="cerrado" role="status" tabindex="-1">
