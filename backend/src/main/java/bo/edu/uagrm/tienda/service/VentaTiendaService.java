@@ -52,6 +52,7 @@ import bo.edu.uagrm.tienda.exception.StockInsuficienteException.LineaRechazada;
 import bo.edu.uagrm.tienda.exception.StockInsuficienteException.Motivo;
 import bo.edu.uagrm.tienda.exception.TotalCambiadoException;
 import bo.edu.uagrm.tienda.exception.UsuarioNoEncontradoException;
+import bo.edu.uagrm.tienda.exception.VentaConOtraUnidadException;
 import bo.edu.uagrm.tienda.exception.VentaNoAnulableException;
 import bo.edu.uagrm.tienda.exception.VentaNoEncontradaException;
 import bo.edu.uagrm.tienda.repository.CobroRepository;
@@ -315,6 +316,11 @@ public class VentaTiendaService {
 		}
 		Usuario administrador = usuarioRepository.getReferenceById(idAdministrador);
 		devolverElStock(venta, ahora, administrador);
+		// Con los productos ya bloqueados; el rechazo deshace lo sumado. No va en devolverElStock: una venta que vence
+		// tiene que poder cerrarse
+		if (venta.getLineas().stream().anyMatch(linea -> linea.getProducto().getUnidad() != linea.getUnidad())) {
+			throw new VentaConOtraUnidadException();
+		}
 		venta.anular(administrador, motivo, ahora);
 		return respuesta(venta, ahora);
 	}

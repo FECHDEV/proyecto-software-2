@@ -60,6 +60,8 @@ const MENSAJES: Record<string, string> = {
 	// HU-23
 	VENTA_NO_ENCONTRADA: 'No encontramos esa venta.',
 	VENTA_NO_ANULABLE: 'Esta venta ya no se puede anular: solo una en efectivo y del día.',
+	VENTA_CON_OTRA_UNIDAD:
+		'No se puede anular: un producto de esta venta ahora se vende en otra unidad. Para anularla, deje el producto en la unidad de antes, con su stock contado en esa unidad.',
 	COBRO_NO_ENCONTRADO: 'Este pedido no tiene un cobro pendiente.',
 	// HU-24
 	DESCUENTO_SOLAPADO: 'Se cruza con otro descuento en las mismas fechas.',

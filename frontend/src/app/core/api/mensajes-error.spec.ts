@@ -56,6 +56,7 @@ describe('mensajeDeError', () => {
     // HU-23
     ['VENTA_NO_ENCONTRADA', 'venta'],
     ['VENTA_NO_ANULABLE', 'anular'],
+    ['VENTA_CON_OTRA_UNIDAD', 'stock contado en esa unidad'],
   ])('traduce %s', (codigo, motivo) => {
     const mensaje = mensajeDeError(error(codigo));
 
