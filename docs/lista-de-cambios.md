@@ -1,14 +1,17 @@
 # Lista de cambios pedidos
 
 Agregados y ajustes que pidió Fabio, para verlos en profundidad antes de
-implementarlos. Nada de esta lista está empezado. Cada punto, al decidirse,
-pasa por el flujo de `docs/flujo-sdd.md`: historia nueva o ampliación de una
-cerrada, plan corto, `/sdd:analizar`, TDD y `/sdd:cerrar`.
+implementarlos. *19/11/2026:* los cuatro puntos están hechos; lo que quedó
+fuera del 4 está anotado ahí. Cada punto, al decidirse, pasa por el flujo de
+`docs/flujo-sdd.md`: historia nueva o ampliación de una cerrada, plan corto,
+`/sdd:analizar`, TDD y `/sdd:cerrar`.
 
 *Lista del 07/11/2026.* Ya hecho de la misma tanda: el comprobante del
 mostrador al centro y «Descargar QR» en el pago del pedido (PR #110).
 *17/11/2026:* el punto 1 está hecho (ampliación de HU-14, issue #117).
 *18/11/2026:* el punto 2 está hecho (ampliación de HU-23, issue #119).
+*19/11/2026:* el punto 3 está hecho (HU-24, issue #120) y el punto 4 también,
+recortado (ampliación de HU-18, issue #127).
 
 ## 1. Recibo de la compra para el cliente (hecho)
 
@@ -40,7 +43,14 @@ abajo queda como historial de lo que se pidió.
 - **A ver:** búsqueda sin tildes ni mayúsculas; solo Clientes activos; que el
   Contador siga sin acceso.
 
-## 3. Descuentos (HU-24 nueva)
+## 3. Descuentos (HU-24, hecho)
+
+*19/11/2026:* hecho como HU-24 (issue #120; PR #123, #124, #128 y #130). Lo
+de «A ver» se resolvió en `docs/historias/HU-24.md`: gana el mayor, de 1 a
+90 %, bajo el costo se permite con un aviso, y el mostrador, los reportes y
+los datos para buscadores usan el precio con descuento. Siguen sin hacerse
+el descuento por cantidad y los cupones. Lo de abajo queda como historial de
+lo que se pidió.
 
 - **Qué:** el Administrador crea descuentos que aparecen solos en la tienda.
 - **Decidido (07/11/2026):** porcentaje sobre un **producto o una categoría**,
@@ -63,7 +73,19 @@ abajo queda como historial de lo que se pidió.
 - **Para después:** descuento por cantidad («desde 10 unidades, −10 %») y
   cupones. Descartado: precios dinámicos por demanda o stock.
 
-## 4. Reportes de clientes y más reportes
+## 4. Reportes de clientes y más reportes (hecho, recortado)
+
+*19/11/2026:* hecho como ampliación de HU-18 (RF-23 a RF-27, issue #127, PR
+#129 y #131): la sección «Clientes que compran», con su Excel y su PDF. La
+fila «En línea» del resumen salió con #121 (HU-23 RF-35).
+
+- **Ya existían:** ventas por categoría (HU-18 RF-14), por hora (RF-10) y
+  productos por tipo de cliente (RF-5 con RF-11).
+- **Quedaron fuera, por el plazo:** lo que más compra cada cliente, los
+  clientes nuevos y cuántos volvieron, el ranking por cantidad de compras, los
+  productos más vendidos por cliente y las ventas por Empleado en el mostrador.
+
+Lo de abajo queda como historial de lo que se pidió.
 
 Lo que hay hoy (HU-18 y HU-23): resumen de ventas, ventas por día y por día
 de la semana, más y menos vendidos, «Sin venderse», ventas por tipo de
