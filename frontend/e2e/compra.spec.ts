@@ -17,6 +17,7 @@ test.describe.configure({ mode: 'serial' });
 const cliente = clienteNuevo();
 let page: Page;
 let numeroDePedido: string;
+let codigoDeRetiro = '';
 let bloqueos: string[];
 
 test.beforeAll(async ({ browser }) => {
@@ -105,8 +106,12 @@ test('paga con el simulador y el pedido queda pagado', async () => {
 
   await page.getByRole('button', { name: 'Simular pago' }).click();
 
-  await expect(page.getByText('Ya puede retirar su pedido en la tienda.')).toBeVisible();
+  await expect(page.getByText('Se retira en la tienda con su código.')).toBeVisible();
   await expect(page.locator('.cabecera .estado')).toHaveText('Pagado');
+  // El código lo ve solo el cliente (HU-28 RF-2, RF-3)
+  codigoDeRetiro = ((await page.locator('.codigo').textContent()) ?? '').replace(/\D/g, '');
+  expect(codigoDeRetiro).toHaveLength(6);
+  await revisarAccesibilidad(page);
 });
 
 test('el pedido aparece pagado en «Mis pedidos»', async () => {
@@ -130,9 +135,17 @@ test('el personal ve el pedido pagado y registra la entrega', async () => {
   await expect(page.getByText(cliente.correo)).toBeVisible();
   await revisarAccesibilidad(page);
 
+  await page.getByRole('button', { name: 'Marcar listo para retirar' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Marcar listo' }).click();
+  await expect(page.locator('.estado').first()).toHaveText('Listo para retirar');
+
   await page.getByRole('button', { name: 'Registrar entrega' }).click();
+  await page.getByLabel('Código de retiro', { exact: true }).fill(codigoDeRetiro === '000000' ? '000001' : '000000');
+  await page.getByRole('dialog').getByRole('button', { name: 'Entregar' }).click();
+  await expect(page.getByText('Quedan 4 intentos')).toBeVisible();
   await revisarAccesibilidad(page);
-  await page.getByRole('dialog').getByRole('button', { name: /entrega/i }).click();
+  await page.getByLabel('Código de retiro', { exact: true }).fill(codigoDeRetiro);
+  await page.getByRole('dialog').getByRole('button', { name: 'Entregar' }).click();
 
   await expect(page.locator('.estado').first()).toHaveText('Entregado');
 });

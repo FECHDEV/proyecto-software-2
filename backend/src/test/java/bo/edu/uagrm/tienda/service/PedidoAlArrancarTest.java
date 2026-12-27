@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -61,6 +62,32 @@ class PedidoAlArrancarTest {
 
 		assertThat(jdbc.queryForObject("select canal from pedido where id_pedido = ?", String.class,
 				pedido.getIdPedido())).isEqualTo("EN_LINEA");
+	}
+
+	// HU-28 RF-17: uno pagado antes de los códigos recibe el suyo; uno que ya lo tiene o sin pagar no cambia
+	@Test
+	void losPagadosSinCodigoRecibenUno() {
+		Usuario cliente = entityManager.persist(
+				Usuario.registrarCliente("Ana", "Paz", "ana@mail.com", "$2a$10$hash", null, AHORA));
+		Pedido deAntes = Pedido.confirmar(cliente, "Ana Paz", "70000000", null, AHORA, AHORA.plusMinutes(30));
+		deAntes.pagar(AHORA);
+		Pedido conCodigo = Pedido.confirmar(cliente, "Ana Paz", "70000000", null, AHORA, AHORA.plusMinutes(30));
+		conCodigo.pagar(AHORA);
+		Pedido pendiente = Pedido.confirmar(cliente, "Ana Paz", "70000000", null, AHORA, AHORA.plusMinutes(30));
+		List.of(deAntes, conCodigo, pendiente).forEach(entityManager::persist);
+		entityManager.flush();
+		jdbc.update("update pedido set codigo_retiro = null where id_pedido = ?", deAntes.getIdPedido());
+
+		pedidoAlArrancar.ajustar();
+
+		assertThat(codigoDe(deAntes)).matches("\\d{6}");
+		assertThat(codigoDe(conCodigo)).isEqualTo(conCodigo.getCodigoRetiro());
+		assertThat(codigoDe(pendiente)).isNull();
+	}
+
+	private String codigoDe(Pedido pedido) {
+		return jdbc.queryForObject("select codigo_retiro from pedido where id_pedido = ?", String.class,
+				pedido.getIdPedido());
 	}
 
 	private String tipoDeLaColumna() {

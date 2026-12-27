@@ -1,6 +1,7 @@
 package bo.edu.uagrm.tienda.entity;
 
 import java.math.BigDecimal;
+import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -48,6 +49,9 @@ public class Pedido {
 
 	// HU-26 RF-1: días de calendario desde la entrega en que se aceptan productos devueltos
 	public static final int DIAS_PARA_DEVOLVER = 7;
+	// HU-28 RF-11: códigos de retiro equivocados que se aceptan por pedido
+	public static final int INTENTOS_DE_CODIGO = 5;
+	private static final SecureRandom AZAR = new SecureRandom();
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -111,6 +115,25 @@ public class Pedido {
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "id_entregado_por")
 	private Usuario entregadoPor;
+
+	// Solo en línea y desde que se paga (HU-28 RF-1). En claro, porque el Cliente lo lee en su pedido: no puede salir en
+	// ninguna respuesta del personal ni en el log
+	@Column(name = "codigo_retiro", length = 6)
+	private String codigoRetiro;
+
+	@Column(name = "codigos_equivocados", nullable = false)
+	private int codigosEquivocados;
+
+	// Cuándo y quién lo marcó listo para retirar (HU-28 RF-5); nulo si se entregó sin marcarlo
+	private LocalDateTime listo;
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "id_listo_por")
+	private Usuario listoPor;
+
+	// Por qué se entregó comparando el documento, sin el código (HU-28 RF-12)
+	@Column(name = "motivo_sin_codigo", length = 200)
+	private String motivoSinCodigo;
 
 	// Solo en el mostrador (HU-23): cómo se cobró, cuánto se recibió en efectivo y quién la registró
 	@Enumerated(EnumType.STRING)
@@ -223,6 +246,53 @@ public class Pedido {
 		}
 		estado = EstadoPedido.PAGADO;
 		pagado = Objects.requireNonNull(fecha);
+		codigoRetiro = canal == Canal.TIENDA ? null : codigoAlAzar();
+	}
+
+	// 6 números, con sus ceros de adelante. También para los pagados antes de HU-28 (PedidoAlArrancar)
+	public static String codigoAlAzar() {
+		return "%06d".formatted(AZAR.nextInt(1_000_000));
+	}
+
+	// HU-28 RF-5, RF-7: solo un pedido en línea pagado; DespachoService lo revisa antes, con el pedido bloqueado
+	public void marcarListo(Usuario quien, LocalDateTime fecha) {
+		if (!admiteMarcarListo()) {
+			throw new IllegalStateException("El pedido " + idPedido + " no se puede marcar listo");
+		}
+		estado = EstadoPedido.LISTO;
+		listo = Objects.requireNonNull(fecha);
+		listoPor = Objects.requireNonNull(quien);
+	}
+
+	public boolean admiteMarcarListo() {
+		return canal == Canal.EN_LINEA && estado == EstadoPedido.PAGADO;
+	}
+
+	public boolean admiteEntrega() {
+		return estado == EstadoPedido.PAGADO || estado == EstadoPedido.LISTO;
+	}
+
+	// Los que quedan
+	public int intentosDeCodigo() {
+		return INTENTOS_DE_CODIGO - codigosEquivocados;
+	}
+
+	// HU-28 RF-10: si no coincide, gasta un intento
+	public boolean probarCodigo(String codigo) {
+		if (intentosDeCodigo() <= 0) {
+			throw new IllegalStateException("El pedido " + idPedido + " no admite más códigos");
+		}
+		if (codigo.equals(codigoRetiro)) {
+			return true;
+		}
+		codigosEquivocados++;
+		return false;
+	}
+
+	// HU-28 RF-12: quien entrega comparó el documento
+	public void entregarSinCodigo(Usuario quien, String motivo, LocalDateTime fecha) {
+		entregar(quien, fecha);
+		motivoSinCodigo = Objects.requireNonNull(motivo);
 	}
 
 	// Un pago tardío sin stock: la devolución se hace fuera del sistema (HU-13 RF-9) y se registra con devolverPago
@@ -234,10 +304,11 @@ public class Pedido {
 		pagado = Objects.requireNonNull(fecha);
 	}
 
-	// Solo desde pagado (HU-17 RF-6 a RF-8): DespachoService lo revisa antes, con el pedido bloqueado. No mueve el stock:
+	// Desde pagado o listo (HU-17 RF-6 a RF-8, HU-28 RF-8): DespachoService revisa antes el estado y el código, con el
+	// pedido bloqueado. No mueve el stock:
 	// la venta ya estaba hecha al pagar
 	public void entregar(Usuario quien, LocalDateTime fecha) {
-		if (estado != EstadoPedido.PAGADO) {
+		if (!admiteEntrega()) {
 			throw new IllegalStateException("El pedido " + idPedido + " no está pagado");
 		}
 		estado = EstadoPedido.ENTREGADO;

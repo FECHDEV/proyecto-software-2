@@ -15,7 +15,7 @@
     <p
       class="estado"
       [class.pendiente]="pedido.estado === 'PENDIENTE_PAGO' || pedido.estado === 'PAGO_A_DEVOLVER'"
-      [class.pagado]="pedido.estado === 'PAGADO'"
+      [class.pagado]="pedido.estado === 'PAGADO' || pedido.estado === 'LISTO'"
     >
       {{ nombresDeEstado[pedido.estado] }}
     </p>
@@ -36,7 +36,7 @@
       </p>
     </section>
     <app-pago-del-pedido [pedido]="pedido" (cambio)="actualizar($event)" (desactualizado)="recurso.reload()" />
-  } @else if (pedido.estado === 'PAGADO') {
+  } @else if (pedido.estado === 'PAGADO' || pedido.estado === 'LISTO') {
     <section class="cerrado pagado" role="status" tabindex="-1">
       <p>
         <svg lucideCircleCheck aria-hidden="true"></svg>
@@ -45,11 +45,26 @@
         } @else {
           Recibimos su pago.
         }
-        Ya puede retirar su pedido en la tienda.
+        @if (pedido.listo) {
+          <!-- HU-28 RF-18 -->
+          Su pedido está listo para retirar desde el {{ fecha(pedido.listo) }} a las {{ hora(pedido.listo) }}.
+        } @else {
+          Se retira en la tienda{{ pedido.codigoRetiro ? ' con su código' : '' }}.
+        }
       </p>
       <!-- HU-14 RF-9 -->
       <a [routerLink]="['/mis-pedidos', pedido.idPedido, 'comprobante']">Ver comprobante</a>
     </section>
+    @if (pedido.codigoRetiro; as codigo) {
+      <!-- HU-28 RF-2: la misma ventana del letrero que el tiempo para pagar -->
+      <section class="ventana" aria-labelledby="titulo-codigo">
+        <h2 id="titulo-codigo" class="solo-lectores">Código de retiro</h2>
+        <p class="reloj codigo">{{ codigo.slice(0, 3) }}&nbsp;{{ codigo.slice(3) }}</p>
+        <p class="plazo">
+          es su código de retiro. Dígalo cuando le entreguen el pedido, y no lo comparta con quien no va a retirarlo.
+        </p>
+      </section>
+    }
   } @else if (pedido.estado === 'ENTREGADO') {
     <section class="cerrado" role="status" tabindex="-1">
       <p>

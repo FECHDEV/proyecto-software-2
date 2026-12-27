@@ -226,8 +226,9 @@ class DespachoIntegracionTest {
 		return idPedido;
 	}
 
+	// Sin el código, que se prueba en RetiroIntegracionTest (HU-28)
 	private MvcTestResult entregar(String token, Integer idPedido) {
-		return post(DESPACHO + "/{id}/entrega", token, "", idPedido);
+		return post(DESPACHO + "/{id}/entrega", token, "{\"motivoSinCodigo\":\"Con documento\"}", idPedido);
 	}
 
 	private BigDecimal stockDelMartillo() {
@@ -345,7 +346,7 @@ class DespachoIntegracionTest {
 		return JsonPath.read(resultado.getResponse().getContentAsString(), "$.contenido[*].idPedido");
 	}
 
-	// HU-17 RF-1, RF-2: sin filtro, solo los pagados, el pagado hace más tiempo primero, con su resumen
+	// HU-17 RF-1, RF-2 (HU-28 RF-14): sin filtro, solo los que faltan entregar, el pagado hace más tiempo primero, con su resumen
 	@Test
 	void sinFiltroListaLosPagadosElMasViejoPrimero() throws Exception {
 		Integer primero = pagado(ana, "Ana Paz");
@@ -420,7 +421,7 @@ class DespachoIntegracionTest {
 		assertThat(ids(buscar(empleado, " ".repeat(100) + "ana"))).containsExactly(idPedido);
 	}
 
-	// HU-17 RF-1, RF-12: de a 10; un estado que no existe es «Pagado»; una página fuera de rango, la última, y una
+	// HU-17 RF-1, RF-12: de a 10; un estado que no existe es «Por entregar» (HU-28 RF-14); una página fuera de rango, la última, y una
 	// negativa o basura, la primera
 	@Test
 	void unEstadoOUnaPaginaQueNoSirvenMuestranLoMasCercano() throws Exception {

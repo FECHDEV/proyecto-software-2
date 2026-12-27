@@ -23,7 +23,15 @@
 
   <!-- La entrega se sigue viendo con todo devuelto (HU-26) -->
   @if (ficha.estado === 'ENTREGADO' || ficha.estado === 'DEVUELTO') {
-    <p class="entregado" role="status" tabindex="-1">{{ entrega(ficha) }}</p>
+    <p class="entregado" role="status" tabindex="-1">
+      {{ entrega(ficha) }}
+      @if (ficha.motivoSinCodigo) {
+        <!-- HU-28 RF-12 -->
+        Se entregó sin el código: {{ ficha.motivoSinCodigo }}
+      }
+    </p>
+  } @else if (ficha.estado === 'LISTO') {
+    <p class="entregado" role="status" tabindex="-1">{{ listo(ficha) }}</p>
   }
 
   @if (ficha.estado === 'PAGO_DEVUELTO') {
@@ -123,22 +131,43 @@
       </section>
       }
 
-      @if (puedeEntregar()) {
+      @if (puedeMarcarListo()) {
+        <!-- HU-28 RF-4 -->
         <button
           type="button"
-          class="principal"
-          [attr.aria-disabled]="entregando() ? 'true' : null"
-          (click)="entregar()"
+          class="secundario listo"
+          [attr.aria-disabled]="guardando() ? 'true' : null"
+          (click)="marcarListo()"
         >
-          Registrar entrega
+          Marcar listo para retirar
         </button>
+      }
+
+      @if (puedeEntregar()) {
+        @if (ficha.canal === 'TIENDA') {
+          <button
+            type="button"
+            class="principal"
+            [attr.aria-disabled]="guardando() ? 'true' : null"
+            (click)="entregarVenta()"
+          >
+            Registrar entrega
+          </button>
+        } @else {
+          <app-entregar-pedido
+            [ficha]="ficha"
+            (entregado)="alEntregar($event)"
+            (intentos)="alGastarIntento($event)"
+            (rechazado)="alRechazar($event)"
+          />
+        }
       }
 
       @if (puedeDevolver()) {
         <app-registrar-devolucion
           [ficha]="ficha"
           (devuelto)="alDevolver($event)"
-          (rechazado)="alRechazarDevolucion($event)"
+          (rechazado)="alRechazar($event)"
         />
       }
 
@@ -146,7 +175,7 @@
         <app-devolver-productos
           [ficha]="ficha"
           (devuelto)="alDevolver($event)"
-          (rechazado)="alRechazarDevolucion($event)"
+          (rechazado)="alRechazar($event)"
         />
       }
 
@@ -171,6 +200,12 @@
             <div>
               <dt>Pagado</dt>
               <dd>{{ fecha(ficha.pagado) }} a las {{ hora(ficha.pagado) }}</dd>
+            </div>
+          }
+          @if (ficha.listo) {
+            <div>
+              <dt>Listo para retirar</dt>
+              <dd>{{ fecha(ficha.listo) }} a las {{ hora(ficha.listo) }}, por {{ ficha.listoPor }}</dd>
             </div>
           }
         </dl>

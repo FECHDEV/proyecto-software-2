@@ -23,6 +23,8 @@ export interface ErrorApi {
 	total?: number;
 	// el ajuste con menos de lo comprometido (HU-08 RF-18)
 	comprometido?: number;
+	// los que quedan después de un código de retiro equivocado (HU-28 RF-10)
+	intentosDeCodigo?: number;
 	// el descuento con el que se cruza (HU-24 RF-2)
 	porcentaje?: number;
 	inicio?: string;

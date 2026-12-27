@@ -64,15 +64,15 @@ import bo.edu.uagrm.tienda.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
 
 // Los reportes del Contador y el Administrador (HU-18), de solo lectura y sin bloqueos: un reporte no necesita la foto
-// exacta de un instante. Venta es un pedido Pagado o Entregado, en la fecha del pago (RF-4), aunque después
+// exacta de un instante. Venta es un pedido Pagado, Listo para retirar o Entregado, en la fecha del pago (RF-4), aunque después
 // volviera todo: lo devuelto se resta en la fecha de la devolución (HU-26 RF-14). Las listas se ordenan y se
 // paginan acá, de a 10: una tienda de un local tiene cientos o pocos miles de productos y clientes
 @Service
 @RequiredArgsConstructor
 public class ReportesService {
 
-	static final Set<EstadoPedido> VENDIDOS = EnumSet.of(EstadoPedido.PAGADO, EstadoPedido.ENTREGADO,
-			EstadoPedido.DEVUELTO);
+	static final Set<EstadoPedido> VENDIDOS = EnumSet.of(EstadoPedido.PAGADO, EstadoPedido.LISTO,
+			EstadoPedido.ENTREGADO, EstadoPedido.DEVUELTO);
 	private static final Set<EstadoPedido> A_DEVOLVER = EnumSet.of(EstadoPedido.PAGO_A_DEVOLVER);
 	private static final Set<EstadoPedido> DEVUELTOS = EnumSet.of(EstadoPedido.PAGO_DEVUELTO);
 	// Todavía sin resolver, o pagados sin que hubiera venta: ni vendidos ni perdidos (RF-17)

@@ -5,11 +5,13 @@ import { UnidadVenta } from './producto';
 
 // Espejo de PedidoResponse, LineaPedidoResponse, RetiroResponse, CobroResponse y CancelacionResponse del
 // backend (HU-12, HU-13). ENTREGADO: el personal lo entregó (HU-17). ANULADO: una venta del mostrador anulada (HU-23).
-// PAGO_DEVUELTO: se devolvió el dinero de un «Pago a devolver» (HU-25). DEVUELTO: volvieron todos los productos (HU-26)
+// PAGO_DEVUELTO: se devolvió el dinero de un «Pago a devolver» (HU-25). DEVUELTO: volvieron todos los productos (HU-26).
+// LISTO: preparado, con el aviso enviado al Cliente (HU-28)
 
 export type EstadoDePedido =
 	| 'PENDIENTE_PAGO'
 	| 'PAGADO'
+	| 'LISTO'
 	| 'CANCELADO'
 	| 'VENCIDO'
 	| 'PAGO_A_DEVOLVER'
@@ -21,6 +23,7 @@ export type EstadoDePedido =
 export const NOMBRES_DE_ESTADO: Record<EstadoDePedido, string> = {
 	PENDIENTE_PAGO: 'Pendiente de pago',
 	PAGADO: 'Pagado',
+	LISTO: 'Listo para retirar',
 	CANCELADO: 'Cancelado',
 	VENCIDO: 'Vencido',
 	PAGO_A_DEVOLVER: 'Pago a devolver',
@@ -31,10 +34,11 @@ export const NOMBRES_DE_ESTADO: Record<EstadoDePedido, string> = {
 };
 
 // El color del chip de cada estado (HU-14 RF-3). «Entregado» neutro: el verde
-// queda para «Pagado», que es lo que el personal busca (HU-17)
+// queda para lo que falta entregar, que es lo que el personal busca (HU-17)
 export const TONO_DE_ESTADO: Record<EstadoDePedido, string> = {
 	PENDIENTE_PAGO: 'tono-aviso',
 	PAGADO: 'tono-exito',
+	LISTO: 'tono-exito',
 	PAGO_A_DEVOLVER: 'tono-aviso',
 	CANCELADO: 'tono-neutro',
 	VENCIDO: 'tono-neutro',
@@ -91,6 +95,10 @@ export interface Pedido {
 	devolucion: Devolucion | null;
 	// Las de productos ya entregados; vacía si no hubo (HU-26 RF-12)
 	devoluciones: DevolucionDeProductos[];
+	// Desde cuándo está listo; null si no se marcó (HU-28 RF-18)
+	listo: string | null;
+	// Solo mientras falta retirarlo (HU-28 RF-2)
+	codigoRetiro: string | null;
 }
 
 // Espejo de DevolucionProductosResponse: qué volvió y cuánto se devolvió. El motivo, el estado del producto y quién la

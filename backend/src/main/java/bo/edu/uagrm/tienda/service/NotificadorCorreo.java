@@ -13,4 +13,7 @@ public interface NotificadorCorreo {
 
 	// HU-21: el pago llegó y el pedido ya no se pudo reservar (HU-13 RF-9)
 	void enviarPagoADevolver(CorreoDelPedido pedido);
+
+	// HU-28: cuando el personal lo marca listo para retirar
+	void enviarPedidoListo(CorreoDelPedido pedido, String codigo);
 }

@@ -35,10 +35,14 @@ const FICHA: FichaDePedido = {
   devoluciones: [],
   devolverHasta: null,
   devolvible: false,
+  listo: null,
+  listoPor: null,
+  intentosDeCodigo: 5,
+  motivoSinCodigo: null,
 };
 
 const PAGINA = { contenido: [], pagina: 0, tamano: 10, totalElementos: 0, totalPaginas: 0 };
-const DE_ENTRADA: FiltrosDeDespacho = { estado: 'PAGADO', canal: 'TODOS', texto: '', pagina: 0 };
+const DE_ENTRADA: FiltrosDeDespacho = { estado: 'POR_ENTREGAR', canal: 'TODOS', texto: '', pagina: 0 };
 
 // HU-17: llamadas a /api/despacho/pedidos
 describe('DespachoService', () => {
@@ -53,7 +57,7 @@ describe('DespachoService', () => {
 
   afterEach(() => http.verify());
 
-  // HU-17 RF-1 a RF-3: «Pagado» es lo de entrada y no viaja; lo demás, solo si filtra
+  // HU-17 RF-1 a RF-3: «Por entregar» es lo de entrada y no viaja; lo demás, solo si filtra
   it('pide la lista solo con los filtros que filtran', () => {
     TestBed.runInInjectionContext(() => servicio.lista(signal(DE_ENTRADA)));
     TestBed.tick();
@@ -84,7 +88,7 @@ describe('DespachoService', () => {
 
   // HU-17 RF-6
   it('registra la entrega y devuelve la ficha', async () => {
-    const respuesta = servicio.entregar(12);
+    const respuesta = servicio.entregar(12, { codigo: '482135' });
     const pedido = http.expectOne('/api/despacho/pedidos/12/entrega');
     expect(pedido.request.method).toBe('POST');
     pedido.flush(FICHA);
@@ -94,12 +98,22 @@ describe('DespachoService', () => {
 
   // HU-17 RF-7: el rechazo llega con su código
   it('un rechazo de la entrega trae el código', async () => {
-    const respuesta = servicio.entregar(12);
+    const respuesta = servicio.entregar(12, { codigo: '482135' });
     http
       .expectOne('/api/despacho/pedidos/12/entrega')
       .flush({ status: 409, detail: 'x', codigo: 'PEDIDO_NO_ENTREGABLE' }, { status: 409, statusText: 'Conflict' });
 
     await expect(respuesta).rejects.toMatchObject({ status: 409, codigo: 'PEDIDO_NO_ENTREGABLE' });
+  });
+
+  // HU-28 RF-5
+  it('marca listo un pedido', async () => {
+    const respuesta = servicio.marcarListo(12);
+    const pedido = http.expectOne('/api/despacho/pedidos/12/listo');
+    expect(pedido.request.method).toBe('POST');
+    pedido.flush(FICHA);
+
+    expect(await respuesta).toEqual(FICHA);
   });
 
   // HU-25 RF-4

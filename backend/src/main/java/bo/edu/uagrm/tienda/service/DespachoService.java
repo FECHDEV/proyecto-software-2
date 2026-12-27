@@ -5,6 +5,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -22,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import bo.edu.uagrm.tienda.dto.DevolucionProductosRequest;
 import bo.edu.uagrm.tienda.dto.DevolucionRequest;
+import bo.edu.uagrm.tienda.dto.EntregaRequest;
 import bo.edu.uagrm.tienda.dto.PaginaResponse;
 import bo.edu.uagrm.tienda.dto.PedidoDespachoResponse;
 import bo.edu.uagrm.tienda.dto.PedidoDespachoResumenResponse;
@@ -39,10 +41,13 @@ import bo.edu.uagrm.tienda.entity.TipoMovimientoCaja;
 import bo.edu.uagrm.tienda.entity.Usuario;
 import bo.edu.uagrm.tienda.exception.CamposInvalidosException;
 import bo.edu.uagrm.tienda.exception.CamposInvalidosException.CampoInvalido;
+import bo.edu.uagrm.tienda.exception.CodigoBloqueadoException;
+import bo.edu.uagrm.tienda.exception.CodigoNoCoincideException;
 import bo.edu.uagrm.tienda.exception.DevolucionDesactualizadaException;
 import bo.edu.uagrm.tienda.exception.PedidoNoDevolvibleException;
 import bo.edu.uagrm.tienda.exception.PedidoNoEncontradoException;
 import bo.edu.uagrm.tienda.exception.PedidoNoEntregableException;
+import bo.edu.uagrm.tienda.exception.PedidoNoPreparableException;
 import bo.edu.uagrm.tienda.exception.ProductosNoDevolviblesException;
 import bo.edu.uagrm.tienda.repository.MovimientoStockRepository;
 import bo.edu.uagrm.tienda.repository.PedidoRepository;
@@ -52,7 +57,7 @@ import bo.edu.uagrm.tienda.repository.ProductoRepository;
 import bo.edu.uagrm.tienda.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
 
-// Los pedidos de todos los clientes, para el personal (HU-17): verlos, entregar los pagados y
+// Los pedidos de todos los clientes, para el personal (HU-17): verlos, marcarlos listos y entregarlos (HU-28), y
 // registrar la devolución de un «Pago a devolver» (HU-25) o de productos entregados (HU-26). Quién puede cada cosa lo decide SecurityConfig
 @Service
 @RequiredArgsConstructor
@@ -60,6 +65,8 @@ public class DespachoService {
 
 	static final int POR_PAGINA = 10;
 	static final String TODOS = "TODOS";
+	// Los que faltan entregar (HU-28 RF-14)
+	private static final Set<EstadoPedido> POR_ENTREGAR = EnumSet.of(EstadoPedido.PAGADO, EstadoPedido.LISTO);
 	private static final int LARGO_BUSQUEDA = 100;
 
 	private final PedidoRepository pedidoRepository;
@@ -67,14 +74,15 @@ public class DespachoService {
 	private final ProductoRepository productoRepository;
 	private final MovimientoStockRepository movimientoRepository;
 	private final CajaService cajaService;
+	private final NotificadorCorreo notificadorCorreo;
 	private final Clock clock;
 
-	// La lista (RF-1 a RF-3, RF-12). Sin estado o con uno que no existe, los pagados, el pagado hace más tiempo primero;
-	// TODOS, sin filtro. Del texto cuentan los primeros 100 caracteres, sin tildes ni mayúsculas; si son solo dígitos,
+	// La lista (RF-1 a RF-3, RF-12). Sin estado o con uno que no existe, los que faltan entregar, el pagado hace
+	// más tiempo primero (HU-28 RF-14); TODOS, sin filtro. Del texto cuentan los primeros 100 caracteres, sin tildes ni mayúsculas; si son solo dígitos,
 	// también busca ese número. No vence pedidos: eso lo hace la tarea de cada minuto
 	@Transactional(readOnly = true)
 	public PaginaResponse<PedidoDespachoResumenResponse> lista(String estado, String canal, String texto, int pagina) {
-		EstadoPedido filtro = TODOS.equals(estado) ? null : estadoOPagado(estado);
+		Set<EstadoPedido> filtro = estadosDe(estado);
 		// Sin canal o con uno que no existe, todos (HU-23 RF-16)
 		Canal deCanal = Canal.deTexto(canal);
 		// Sin los espacios de alrededor primero: no cuentan para el límite. Por caracteres completos: no parte un emoji
@@ -84,7 +92,7 @@ public class DespachoService {
 						LARGO_BUSQUEDA)));
 		String patron = Busquedas.patron(recortado, Producto::textoDeBusqueda);
 		Long numero = patron != null && recortado.strip().matches("\\d{1,18}") ? Long.valueOf(recortado.strip()) : null;
-		Sort orden = filtro == EstadoPedido.PAGADO ? Sort.by("pagado", "idPedido")
+		Sort orden = POR_ENTREGAR.containsAll(filtro) ? Sort.by("pagado", "idPedido")
 				: Sort.by(Sort.Direction.DESC, "confirmado", "idPedido");
 		Page<FilaDeDespacho> filas = pedidoRepository.despacho(filtro, deCanal, patron, numero,
 				PageRequest.of(Busquedas.paginaValida(pagina, POR_PAGINA), POR_PAGINA, orden));
@@ -97,9 +105,12 @@ public class DespachoService {
 				fila.canal()));
 	}
 
-	private static EstadoPedido estadoOPagado(String estado) {
+	private static Set<EstadoPedido> estadosDe(String estado) {
+		if (TODOS.equals(estado)) {
+			return EnumSet.allOf(EstadoPedido.class);
+		}
 		return Arrays.stream(EstadoPedido.values()).filter(valor -> valor.name().equals(estado)).findFirst()
-				.orElse(EstadoPedido.PAGADO);
+				.map(Set::of).orElse(POR_ENTREGAR);
 	}
 
 	@Transactional(readOnly = true)
@@ -108,14 +119,58 @@ public class DespachoService {
 				.orElseThrow(PedidoNoEncontradoException::new);
 	}
 
+	// HU-28 RF-5 a RF-7: el correo sale después de guardar y una sola vez, porque el segundo que llega ya no lo ve pagado
 	@Transactional(isolation = Isolation.READ_COMMITTED)
-	public PedidoDespachoResponse entregar(Long idPedido, Long idPersonal) {
+	public PedidoDespachoResponse marcarListo(Long idPedido, Long idPersonal) {
 		Pedido pedido = bloquear(idPedido);
-		if (pedido.getEstado() != EstadoPedido.PAGADO) {
+		if (!pedido.admiteMarcarListo()) {
+			throw new PedidoNoPreparableException();
+		}
+		pedido.marcarListo(usuarioRepository.getReferenceById(idPersonal), LocalDateTime.now(clock));
+		CorreoDelPedido correo = CorreoDelPedido.de(pedido, pedido.getUsuario());
+		String codigo = pedido.getCodigoRetiro();
+		TrasElCommit.ejecutar(() -> notificadorCorreo.enviarPedidoListo(correo, codigo));
+		return respuesta(pedido);
+	}
+
+	// Con el código de retiro o con el motivo de no tenerlo (HU-28 RF-9 a RF-13). Un código equivocado se rechaza, pero
+	// el intento queda guardado: por eso esa excepción no deshace la transacción
+	@Transactional(isolation = Isolation.READ_COMMITTED, noRollbackFor = CodigoNoCoincideException.class)
+	public PedidoDespachoResponse entregar(Long idPedido, Long idPersonal, EntregaRequest datos) {
+		Pedido pedido = bloquear(idPedido);
+		if (!pedido.admiteEntrega()) {
 			throw new PedidoNoEntregableException(); // RF-7: ya entregado, pendiente, cerrado o con pago a devolver
 		}
-		pedido.entregar(usuarioRepository.getReferenceById(idPersonal), LocalDateTime.now(clock));
+		Usuario personal = usuarioRepository.getReferenceById(idPersonal);
+		LocalDateTime ahora = LocalDateTime.now(clock);
+		if (pedido.esEnTienda()) { // una venta pagada tarde: no tiene código (HU-23 RF-11)
+			pedido.entregar(personal, ahora);
+			return respuesta(pedido);
+		}
+		String codigo = datos == null ? null : datos.codigo();
+		String motivo = datos == null ? null : datos.motivoSinCodigo();
+		if (codigo == null && motivo == null) {
+			throw campoInvalido("codigo", "es obligatorio si no se dice por qué se entrega sin él");
+		}
+		if (codigo != null && motivo != null) {
+			throw campoInvalido("motivoSinCodigo", "va solo si se entrega sin el código");
+		}
+		if (motivo != null) {
+			pedido.entregarSinCodigo(personal, motivo, ahora);
+			return respuesta(pedido);
+		}
+		if (pedido.intentosDeCodigo() <= 0) {
+			throw new CodigoBloqueadoException();
+		}
+		if (!pedido.probarCodigo(codigo)) {
+			throw new CodigoNoCoincideException(pedido.intentosDeCodigo());
+		}
+		pedido.entregar(personal, ahora);
 		return respuesta(pedido);
+	}
+
+	private static CamposInvalidosException campoInvalido(String campo, String mensaje) {
+		return new CamposInvalidosException(List.of(new CampoInvalido(campo, mensaje)));
 	}
 
 	// La devolución del dinero de un «Pago a devolver», ya hecha fuera del sistema (HU-25 RF-4). Sin correo ni stock

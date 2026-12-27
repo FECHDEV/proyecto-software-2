@@ -26,22 +26,25 @@ import { fechaCorta, horaCorta } from '../../shared/formato/fechas';
 import { cantidad, precio } from '../../shared/formato/precios';
 import { idDeLaUrl } from '../../shared/navegacion/id-de-la-url';
 import { DevolverProductos } from './devolver-productos';
+import { EntregarPedido } from './entregar-pedido';
 import { RegistrarDevolucion } from './registrar-devolucion';
 
 const YA_CAMBIO: ReadonlySet<string> = new Set([
+	'PEDIDO_NO_ENTREGABLE',
+	'PEDIDO_NO_PREPARABLE',
 	'PEDIDO_NO_DEVOLVIBLE',
 	'PRODUCTOS_NO_DEVOLVIBLES',
 	'DEVOLUCION_DESACTUALIZADA',
 ]);
 
 // La ficha de un pedido para el personal (HU-17 RF-4): lo pedido, quién lo
-// retira y la cuenta que lo pidió. Pagado, el Empleado y el Administrador
-// registran la entrega después de comparar el nombre con el documento (RF-5);
-// el Contador solo mira. Con un pago a devolver, el Administrador registra la
+// retira y la cuenta que lo pidió. Pagado, el Empleado y el Administrador lo
+// marcan listo y registran la entrega con el código de retiro (HU-28); el
+// Contador solo mira. Con un pago a devolver, el Administrador registra la
 // devolución (HU-25), y la de productos ya entregados (HU-26). Ocultar el botón es usabilidad: autoriza el backend
 @Component({
 	selector: 'app-despacho-pedido',
-	imports: [RouterLink, DialogoConfirmacion, RegistrarDevolucion, DevolverProductos],
+	imports: [RouterLink, DialogoConfirmacion, EntregarPedido, RegistrarDevolucion, DevolverProductos],
 	templateUrl: './despacho-pedido.page.html',
 	styleUrl: './despacho-pedido.page.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -73,7 +76,13 @@ export class DespachoPedidoPage {
 		const rol = this.sesion.rol();
 		return rol === 'EMPLEADO' || rol === 'ADMINISTRADOR';
 	});
-	protected readonly puedeEntregar = computed(() => this.puedeEntregarPorRol() && this.ficha()?.estado === 'PAGADO');
+	protected readonly puedeEntregar = computed(
+		() => this.puedeEntregarPorRol() && ['PAGADO', 'LISTO'].includes(this.ficha()?.estado ?? ''),
+	);
+	// HU-28 RF-4: solo en línea; una venta del mostrador se entrega y listo
+	protected readonly puedeMarcarListo = computed(
+		() => this.puedeEntregar() && this.ficha()?.estado === 'PAGADO' && this.ficha()?.canal === 'EN_LINEA',
+	);
 	// HU-25 RF-1: la devolución del dinero, solo el Administrador
 	protected readonly puedeDevolver = computed(
 		() => this.sesion.rol() === 'ADMINISTRADOR' && this.ficha()?.estado === 'PAGO_A_DEVOLVER',
@@ -82,7 +91,7 @@ export class DespachoPedidoPage {
 	protected readonly puedeDevolverProductos = computed(
 		() => this.sesion.rol() === 'ADMINISTRADOR' && this.ficha()?.devolvible === true,
 	);
-	protected readonly entregando = signal(false);
+	protected readonly guardando = signal(false);
 	// Se reinicia con otro pedido en la misma pantalla
 	protected readonly aviso = linkedSignal({ source: this.idPedido, computation: () => '' });
 
@@ -105,6 +114,12 @@ export class DespachoPedidoPage {
 		return `Entregado${cuando}${quien}.`;
 	}
 
+	// HU-28 RF-5
+	protected listo(ficha: FichaDePedido): string {
+		const cuando = ficha.listo === null ? '' : ` desde el ${this.fecha(ficha.listo)} a las ${this.hora(ficha.listo)}`;
+		return `Listo para retirar${cuando}. Lo marcó ${ficha.listoPor}.`;
+	}
+
 	// HU-25 RF-7: cuánto, cómo, cuándo y quién; vienen siempre con un pago devuelto
 	protected devolucion(ficha: FichaDePedido): string {
 		const medio = ficha.medioDevolucion === 'EFECTIVO' ? 'en efectivo' : 'por transferencia';
@@ -123,21 +138,25 @@ export class DespachoPedidoPage {
 
 	// El dinero de un «Pago a devolver» o los productos: las dos dejan la ficha al día y el foco en lo registrado
 	protected alDevolver(devuelta: FichaDePedido): void {
+		this.alGuardar(devuelta, '.devolucion');
+	}
+
+	private alGuardar(ficha: FichaDePedido, foco: string): void {
 		// Mientras tanto se abrió otro pedido: la respuesta ya no es de esta pantalla
-		if (this.idPedido() !== devuelta.idPedido) {
+		if (this.idPedido() !== ficha.idPedido) {
 			return;
 		}
 		this.aviso.set('');
-		this.recurso.value.set(devuelta);
-		this.enfocar('.devolucion');
+		this.recurso.value.set(ficha);
+		this.enfocar(foco);
 	}
 
-	protected alRechazarDevolucion({ idPedido, error }: { idPedido: number; error: ErrorApi }): void {
+	protected alRechazar({ idPedido, error }: { idPedido: number; error: ErrorApi }): void {
 		if (this.idPedido() !== idPedido) {
 			return;
 		}
 		this.aviso.set(mensajeDeError(error));
-		// Otro la registró antes, o pasó el plazo: se muestra como está ahora (HU-25 RF-5, HU-26 RF-8)
+		// Otro lo hizo antes, o pasó el plazo: se muestra como está ahora (HU-17 RF-7, HU-25 RF-5, HU-26 RF-8)
 		if (error.codigo !== undefined && YA_CAMBIO.has(error.codigo)) {
 			this.recurso.reload();
 		}
@@ -149,45 +168,57 @@ export class DespachoPedidoPage {
 		return linea.unidad === 'UNIDAD' ? '' : ` / ${linea.unidad.toLowerCase()}`;
 	}
 
-	protected async entregar(): Promise<void> {
-		const ficha = this.ficha();
-		if (ficha === undefined || this.entregando()) {
+	// HU-28 RF-4, RF-5
+	protected marcarListo(): Promise<void> {
+		return this.confirmarY(
+			{
+				titulo: '¿Marcarlo listo para retirar?',
+				mensaje: 'Le enviamos un correo al cliente con su código de retiro. No se puede deshacer.',
+				confirmar: 'Marcar listo',
+			},
+			(idPedido) => this.despacho.marcarListo(idPedido),
+		);
+	}
+
+	// Una venta del mostrador pagada tarde, que no tiene código (HU-23 RF-11). La de un pedido en línea, en EntregarPedido
+	protected entregarVenta(): Promise<void> {
+		return this.confirmarY(
+			{
+				titulo: '¿Registrar la entrega?',
+				mensaje: `Venta N.º ${this.ficha()?.idPedido}. La entrega no se puede deshacer.`,
+				confirmar: 'Entregar',
+			},
+			(idPedido) => this.despacho.entregar(idPedido, null),
+		);
+	}
+
+	private async confirmarY(
+		pregunta: { titulo: string; mensaje: string; confirmar: string },
+		guardar: (idPedido: number) => Promise<FichaDePedido>,
+	): Promise<void> {
+		const idPedido = this.ficha()?.idPedido;
+		if (idPedido === undefined || this.guardando() || !(await this.dialogo().abrir(pregunta))) {
 			return;
 		}
-		const confirmado = await this.dialogo().abrir({
-			titulo: '¿Registrar la entrega?',
-			mensaje:
-				`Pedido N.º ${ficha.idPedido} para ${ficha.nombreRetira}, teléfono ${ficha.telefonoRetira}. ` +
-				'Compare el nombre con el documento de quien lo retira: la entrega no se puede deshacer.',
-			confirmar: 'Entregar',
-		});
-		if (!confirmado) {
-			return;
-		}
-		this.aviso.set('');
-		this.entregando.set(true);
+		this.guardando.set(true);
 		try {
-			const entregada = await this.despacho.entregar(ficha.idPedido);
-			// Mientras tanto se abrió otro pedido: la respuesta ya no es de esta pantalla
-			if (this.idPedido() !== ficha.idPedido) {
-				return;
-			}
-			this.recurso.value.set(entregada);
-			// El botón ya no está: el foco va al resultado
-			this.enfocar('.entregado');
+			this.alEntregar(await guardar(idPedido));
 		} catch (rechazo: unknown) {
-			const error = comoError(rechazo);
-			if (this.idPedido() !== ficha.idPedido) {
-				return;
-			}
-			this.aviso.set(mensajeDeError(error));
-			// Otro lo entregó antes, o cambió de estado: se muestra como está ahora (RF-7)
-			if (error.codigo === 'PEDIDO_NO_ENTREGABLE') {
-				this.recurso.reload();
-			}
-			this.enfocar('.aviso');
+			this.alRechazar({ idPedido, error: comoError(rechazo) });
 		} finally {
-			this.entregando.set(false);
+			this.guardando.set(false);
+		}
+	}
+
+	// Listo o entregado: el botón ya no está, y el foco va a lo que se registró
+	protected alEntregar(ficha: FichaDePedido): void {
+		this.alGuardar(ficha, '.entregado');
+	}
+
+	protected alGastarIntento({ idPedido, quedan }: { idPedido: number; quedan: number }): void {
+		const ficha = this.ficha();
+		if (ficha?.idPedido === idPedido) {
+			this.recurso.value.set({ ...ficha, intentosDeCodigo: quedan });
 		}
 	}
 
