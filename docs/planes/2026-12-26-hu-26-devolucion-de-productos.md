@@ -55,7 +55,7 @@ pantallas y dinero.
 
 ## Resultado
 
-*26/12/2026.* Implementada; falta la prueba manual de Fabio. Suites completas:
+*26/12/2026.* Implementada; prueba manual confirmada por Fabio. Suites completas:
 992 pruebas en el backend y 1063 en el frontend, con lint y build sin avisos.
 
 | RF | Pruebas |
@@ -94,10 +94,10 @@ pantallas y dinero.
   Excel y el PDF decían «sin ventas antes» (con prueba); los productos y los
   clientes que compran no avisaban que no restan las devoluciones (con prueba);
   un `flush` de más; y la fórmula del subtotal repetida.
-- **Sin corregir, para decidir:** anular una venta del mostrador (HU-23) suma mal
-  el stock si el producto cambió de unidad ese mismo día. Los otros dos son
-  unificar más: guardar el movimiento del stock que vuelve, en tres servicios, y
-  los dos diálogos de devolución. Se dejan hasta que haya que tocarlos.
+- **Aparte, en el PR #160:** anular una venta del mostrador (HU-23) sumaba mal el
+  stock si el producto cambiaba de unidad. Quedan sin hacer dos ideas de unificar
+  más: guardar el movimiento del stock que vuelve, en tres servicios, y los dos
+  diálogos de devolución. Se dejan hasta que haya que tocarlos.
 - **Extremo a extremo:** no se corrió en local; lo corre el CI.
 - **Distinto de lo planeado:** no hubo TDD, las pruebas se escribieron después
   del código. El rechazo por cambio de unidad se agregó en la revisión.
