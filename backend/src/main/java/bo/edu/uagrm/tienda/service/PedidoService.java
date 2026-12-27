@@ -1,7 +1,6 @@
 package bo.edu.uagrm.tienda.service;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -77,9 +76,11 @@ public class PedidoService {
 	public static final Duration VIGENCIA = Duration.ofMinutes(30);
 	// Lo que el Cliente ve de una venta del mostrador a su nombre: solo ya pagada (HU-23 RF-17)
 	public static final Set<EstadoPedido> VISIBLES_EN_TIENDA = EnumSet.of(EstadoPedido.ENTREGADO, EstadoPedido.PAGADO,
-			EstadoPedido.PAGO_A_DEVOLVER, EstadoPedido.PAGO_DEVUELTO, EstadoPedido.ANULADO);
-	// Los que fueron una compra hecha: tienen comprobante (HU-14 RF-9)
-	private static final Set<EstadoPedido> CON_COMPROBANTE = EnumSet.of(EstadoPedido.PAGADO, EstadoPedido.ENTREGADO);
+			EstadoPedido.PAGO_A_DEVOLVER, EstadoPedido.PAGO_DEVUELTO, EstadoPedido.ANULADO,
+			EstadoPedido.DEVUELTO);
+	// Los que fueron una compra hecha: tienen comprobante (HU-14 RF-9), también si después volvió todo (HU-26 RF-13)
+	private static final Set<EstadoPedido> CON_COMPROBANTE = EnumSet.of(EstadoPedido.PAGADO, EstadoPedido.ENTREGADO,
+			EstadoPedido.DEVUELTO);
 	static final int POR_PAGINA = 10;
 
 	private final PedidoRepository pedidoRepository;
@@ -362,9 +363,7 @@ public class PedidoService {
 	private int liberar(Pedido pedido, EstadoPedido estadoFinal, LocalDateTime ahora) {
 		for (LineaPedido linea : pedido.lineasPorProducto()) {
 			Producto producto = bloquearProducto(linea.getIdProducto());
-			// El máximo con los decimales que admite la unidad: por unidad, 9 999 999
-			BigDecimal tope = InventarioService.STOCK_MAXIMO.setScale(producto.getUnidad().decimales(), RoundingMode.FLOOR);
-			BigDecimal nuevo = producto.getStock().add(linea.getCantidad()).min(tope);
+			BigDecimal nuevo = InventarioService.stockConLoQueVuelve(producto, linea.getCantidad());
 			BigDecimal devuelto = nuevo.subtract(producto.getStock());
 			if (devuelto.signum() > 0) {
 				producto.aplicarMovimiento(nuevo);

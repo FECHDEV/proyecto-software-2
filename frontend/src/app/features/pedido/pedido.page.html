@@ -88,6 +88,12 @@
         }
       </p>
     </section>
+  } @else if (pedido.estado === 'DEVUELTO') {
+    <!-- HU-26 RF-12: el detalle va en «Lo que devolvió» -->
+    <section class="cerrado" role="status" tabindex="-1">
+      <p>Devolvió todos los productos de este pedido.</p>
+      <a [routerLink]="['/mis-pedidos', pedido.idPedido, 'comprobante']">Ver comprobante</a>
+    </section>
   } @else if (pedido.estado === 'ANULADO') {
     <!-- HU-23 RF-17: una compra en el mostrador que la tienda anuló -->
     <section class="cerrado" role="status" tabindex="-1">
@@ -113,6 +119,30 @@
           {{ noVolvieron() === 1 ? '1 producto no volvió' : noVolvieron() + ' productos no volvieron' }} porque su
           carrito ya tiene 50.
         </p>
+      }
+    </section>
+  }
+
+  @if (pedido.devoluciones.length > 0) {
+    <!-- HU-26 RF-12 -->
+    <section class="devoluciones" aria-labelledby="titulo-devoluciones">
+      <h2 id="titulo-devoluciones">Lo que devolvió</h2>
+      @for (devolucion of pedido.devoluciones; track $index) {
+        <div class="devuelto">
+          <ul>
+            @for (linea of devolucion.lineas; track linea.idProducto) {
+              <li>{{ cantidad(linea.cantidad) }} {{ unidadPara(linea.unidad, linea.cantidad) }} de {{ linea.nombre }}</li>
+            }
+          </ul>
+          <p>
+            La tienda le devolvió {{ precio(devolucion.total) }}
+            {{ devolucion.medio === 'TRANSFERENCIA' ? 'por transferencia' : 'en efectivo' }} el
+            {{ fecha(devolucion.fecha) }}.
+            @if (devolucion.comprobante) {
+              Comprobante N.º&nbsp;<strong class="numero-comprobante">{{ devolucion.comprobante }}</strong>.
+            }
+          </p>
+        </div>
       }
     </section>
   }

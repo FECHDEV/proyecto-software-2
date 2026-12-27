@@ -6,7 +6,7 @@ import type { Canal } from './venta';
 // Espejo de InventarioResponse, MovimientoResponse y de los pedidos de InventarioController (HU-08)
 
 // RESERVA y LIBERACION los registra un pedido al confirmarse y al cancelarse o vencer (HU-12 RF-14)
-export type TipoMovimiento = 'ENTRADA' | 'AJUSTE' | 'RESERVA' | 'LIBERACION';
+export type TipoMovimiento = 'ENTRADA' | 'AJUSTE' | 'RESERVA' | 'LIBERACION' | 'DEVOLUCION';
 
 export type MotivoAjuste = 'CONTEO' | 'MERMA' | 'DEVOLUCION' | 'OTRO';
 
@@ -99,10 +99,15 @@ export function descripcionDeMovimiento(movimiento: Movimiento): string {
 					: `Liberación por venta en tienda N.º ${movimiento.idPedido}`;
 			}
 			return `Liberación por pedido N.º ${movimiento.idPedido}`;
+		case 'DEVOLUCION':
+			// Lo que el cliente devolvió en buen estado (HU-26 RF-6)
+			return movimiento.canal === 'TIENDA'
+				? `Devolución de venta N.º ${movimiento.idPedido}`
+				: `Devolución de pedido N.º ${movimiento.idPedido}`;
 	}
 }
 
-const VENDIDA_EN_TIENDA: ReadonlySet<EstadoDePedido> = new Set(['ENTREGADO', 'PAGADO', 'ANULADO', 'PAGO_A_DEVOLVER', 'PAGO_DEVUELTO']);
+const VENDIDA_EN_TIENDA: ReadonlySet<EstadoDePedido> = new Set(['ENTREGADO', 'PAGADO', 'ANULADO', 'PAGO_A_DEVOLVER', 'PAGO_DEVUELTO', 'DEVUELTO']);
 
 // Los filtros de la lista. null en categoría o estado es "todos"; la página
 // empieza en 0, como en el backend.

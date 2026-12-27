@@ -1,0 +1,23 @@
+// Cada devolución de productos (HU-26), en la página del Cliente y en la ficha del personal. Se incluye con @use
+.devuelto {
+	display: flex;
+	flex-direction: column;
+	gap: var(--app-espacio-1);
+	overflow-wrap: anywhere;
+
+	& + & {
+		padding-top: var(--app-espacio-3);
+		border-top: 1px solid var(--app-borde);
+	}
+
+	ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-weight: 600;
+	}
+
+	p {
+		margin: 0;
+	}
+}

@@ -192,6 +192,13 @@ Lo que revisa cada uno:
   contraseñas) y **pagos y dinero**, y cuando la historia abre una **superficie
   nueva** para datos que vienen de afuera: subida de archivos, exportaciones,
   cualquier endpoint público.
+- `ponytail-review` sobre los cambios de código de la historia (*26/12/2026*, lo
+  decidió Fabio): una vez, después de `/code-review`, con un subagente que solo
+  lee. Busca lo que sobra o está repetido y también errores en el código
+  conectado. Cada hallazgo se verifica; lo que venga de una historia anterior se
+  avisa y no se corrige de paso. Reemplaza a `/simplify`: en HU-26 encontró un
+  reporte que decía «sin ventas antes» con ventas y dos listas sin su aviso, que
+  las otras revisiones no vieron.
 - `web-design-guidelines` sobre los componentes, si la historia tiene frontend.
 - `review-animations` sobre las animaciones nuevas o cambiadas, si las hay.
   Solo se invoca a mano (`/review-animations`); un subagente sigue

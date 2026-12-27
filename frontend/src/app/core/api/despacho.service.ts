@@ -1,7 +1,14 @@
 import { HttpClient, httpResource, HttpResourceRef } from '@angular/common/http';
 import { inject, Injectable, Signal } from '@angular/core';
 
-import { consultaDeDespacho, DatosDeDevolucion, FichaDePedido, FiltrosDeDespacho, PedidoEnDespacho } from '../modelos/despacho';
+import {
+	consultaDeDespacho,
+	DatosDeDevolucion,
+	DatosDeDevolucionDeProductos,
+	FichaDePedido,
+	FiltrosDeDespacho,
+	PedidoEnDespacho,
+} from '../modelos/despacho';
 import { Pagina } from '../modelos/pagina';
 import { escribir } from './escribir';
 
@@ -34,5 +41,10 @@ export class DespachoService {
 	// Solo el Administrador (HU-25 RF-6)
 	devolver(idPedido: number, datos: DatosDeDevolucion): Promise<FichaDePedido> {
 		return escribir(this.http.post<FichaDePedido>(`${DESPACHO}/${idPedido}/devolucion`, datos));
+	}
+
+	// Solo el Administrador (HU-26 RF-9)
+	devolverProductos(idPedido: number, datos: DatosDeDevolucionDeProductos): Promise<FichaDePedido> {
+		return escribir(this.http.post<FichaDePedido>(`${DESPACHO}/${idPedido}/devoluciones`, datos));
 	}
 }

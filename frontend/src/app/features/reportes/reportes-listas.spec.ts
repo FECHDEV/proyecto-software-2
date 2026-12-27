@@ -82,6 +82,8 @@ describe('Listas de los reportes', () => {
     boton('Siguiente').click();
     expect(cambios).toEqual([{ orden: 'MENOS' }, { pagina: 1 }]);
     expect(texto()).toContain('Página 1 de 3');
+    // HU-26 RF-14
+    expect(texto()).toContain('sin restar las devoluciones de productos');
   });
 
   // HU-18 RF-13: los días, la última venta (o «Nunca») y el inmovilizado a precio marcado
@@ -152,6 +154,8 @@ describe('Listas de los reportes', () => {
     expect(fila[4]).toBe('01/10/2026 a 21/10/2026');
     expect(fila[5]).toBe('Cada 10 días');
     expect(texto()).toContain('Solo clientes con cuenta');
+    // HU-26 RF-14
+    expect(texto()).toContain('sin restar las devoluciones de productos');
   });
 
   it('RF-24: una sola compra, el mismo día, los dos canales y un decimal', async () => {

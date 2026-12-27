@@ -184,6 +184,10 @@ export interface Totales {
 	// Los ya devueltos, aparte (HU-25 RF-10)
 	devueltosCantidad: number;
 	devueltosImporte: number;
+	// HU-26 RF-14: ingresos y margen ya restan las devoluciones de productos; vendido es lo de antes de restar
+	vendido: number;
+	devolucionesCantidad: number;
+	devolucionesImporte: number;
 	// HU-24 RF-19: con la regla de venta de siempre
 	descontado: number;
 	vendidoConDescuento: number;

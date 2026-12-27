@@ -13,9 +13,10 @@ import lombok.extern.slf4j.Slf4j;
 // la dejó Hibernate entonces, y ddl-auto=update agrega columnas pero no cambia las que ya existen:
 // - antes de HU-17, pedido.estado era un enum de MySQL, que no admite ENTREGADO: pasa a varchar;
 // - después de HU-17, una base nueva tiene un check con los estados de entonces, que no admite ANULADO (HU-23) o
-//   PAGO_DEVUELTO (HU-25): se quita;
+//   PAGO_DEVUELTO (HU-25) o DEVUELTO (HU-26): se quita;
 // - antes de HU-23, el cliente y los datos de retiro eran obligatorios, y una venta del mostrador puede no tenerlos;
-// - los pedidos de antes de HU-23 no tienen canal: son todos en línea.
+// - los pedidos de antes de HU-23 no tienen canal: son todos en línea;
+// - antes de HU-26, movimiento_stock.tipo era un enum de MySQL, que no admite DEVOLUCION: pasa a varchar.
 // En H2 y en una base nueva los pasos 1 a 3 no encuentran nada. Corre con los beans ya creados (el esquema de Hibernate
 // ya está al día) y antes de que arranquen el servidor web y las tareas programadas; si un cambio falla, la API no
 // arranca
@@ -35,9 +36,13 @@ public class PedidoAlArrancar implements SmartInitializingSingleton {
 	}
 
 	public void ajustar() {
-		if (columna("estado", "data_type").stream().anyMatch("enum"::equalsIgnoreCase)) {
+		if (columna("pedido", "estado", "data_type").stream().anyMatch("enum"::equalsIgnoreCase)) {
 			jdbc.execute("alter table pedido modify estado varchar(15) not null");
 			log.info("La columna pedido.estado pasó de enum a varchar(15)");
+		}
+		if (columna("movimiento_stock", "tipo", "data_type").stream().anyMatch("enum"::equalsIgnoreCase)) {
+			jdbc.execute("alter table movimiento_stock modify tipo varchar(10) not null");
+			log.info("La columna movimiento_stock.tipo pasó de enum a varchar(10)");
 		}
 		// El nombre del check sale de information_schema, nunca de afuera
 		for (String check : jdbc.queryForList("""
@@ -45,14 +50,14 @@ public class PedidoAlArrancar implements SmartInitializingSingleton {
 				join information_schema.check_constraints cc
 				  on cc.constraint_schema = tc.constraint_schema and cc.constraint_name = tc.constraint_name
 				where tc.table_schema = database() and tc.table_name = 'pedido' and tc.constraint_type = 'CHECK'
-				  and cc.check_clause like '%PENDIENTE_PAGO%' and cc.check_clause not like '%PAGO_DEVUELTO%'""",
+				  and cc.check_clause like '%PENDIENTE_PAGO%' and cc.check_clause not like '%''DEVUELTO%'""",
 				String.class)) {
 			jdbc.execute("alter table pedido drop check `" + check.replace("`", "``") + "`");
 			log.info("Se quitó el check {} de pedido, que no admitía los estados de ahora", check);
 		}
 		for (String nombre : OPCIONALES_DESDE_HU_23) {
-			if (columna(nombre, "is_nullable").contains("NO")) {
-				String tipo = columna(nombre, "column_type").getFirst();
+			if (columna("pedido", nombre, "is_nullable").contains("NO")) {
+				String tipo = columna("pedido", nombre, "column_type").getFirst();
 				jdbc.execute("alter table pedido modify " + nombre + " " + tipo + " null");
 				log.info("La columna pedido.{} pasó a admitir nulos", nombre);
 			}
@@ -63,11 +68,11 @@ public class PedidoAlArrancar implements SmartInitializingSingleton {
 		}
 	}
 
-	// Un dato de una columna de pedido en MySQL; en H2 no encuentra la tabla en minúsculas y devuelve vacío. Los
+	// Un dato de una columna en MySQL; en H2 no encuentra la tabla en minúsculas y devuelve vacío. Los
 	// nombres son constantes de esta clase
-	private List<String> columna(String nombre, String dato) {
+	private List<String> columna(String tabla, String nombre, String dato) {
 		return jdbc.queryForList("select " + dato + """
 				 from information_schema.columns
-				where table_schema = database() and table_name = 'pedido' and column_name = ?""", String.class, nombre);
+				where table_schema = database() and table_name = ? and column_name = ?""", String.class, tabla, nombre);
 	}
 }

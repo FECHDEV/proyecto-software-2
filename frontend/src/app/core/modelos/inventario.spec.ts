@@ -55,10 +55,19 @@ describe('descripcionDeMovimiento', () => {
         'Reserva por venta en tienda N.º 31',
       );
     }
-    for (const estadoPedido of ['PAGADO', 'ANULADO', 'PAGO_A_DEVOLVER', 'PAGO_DEVUELTO'] as const) {
+    for (const estadoPedido of ['PAGADO', 'ANULADO', 'PAGO_A_DEVOLVER', 'PAGO_DEVUELTO', 'DEVUELTO'] as const) {
       expect(descripcionDeMovimiento(movimiento({ ...deVenta, tipo: 'RESERVA', estadoPedido }))).toBe(
         'Venta en tienda N.º 31',
       );
     }
+    // HU-26 RF-6
+    expect(descripcionDeMovimiento(movimiento({ ...deVenta, tipo: 'DEVOLUCION', estadoPedido: 'ENTREGADO' }))).toBe(
+      'Devolución de venta N.º 31',
+    );
+    expect(
+      descripcionDeMovimiento(
+        movimiento({ ...deVenta, canal: 'EN_LINEA', tipo: 'DEVOLUCION', estadoPedido: 'DEVUELTO' }),
+      ),
+    ).toBe('Devolución de pedido N.º 31');
   });
 });

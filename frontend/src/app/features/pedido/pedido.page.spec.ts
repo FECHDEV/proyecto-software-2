@@ -31,6 +31,7 @@ const PENDIENTE: Pedido = {
   entregado: null,
   canal: 'EN_LINEA',
   devolucion: null,
+  devoluciones: [],
 };
 
 // Con el QR generado (HU-13), como lo devuelve el simulador
@@ -523,6 +524,30 @@ describe('PedidoPage', () => {
   });
 
   // HU-25 RF-9
+  it('muestra los productos devueltos y, con todo devuelto, no dice que lo canceló', async () => {
+    // HU-26 RF-12
+    const devoluciones: Pedido['devoluciones'] = [
+      {
+        fecha: '2026-10-21T16:40:00',
+        medio: 'TRANSFERENCIA',
+        comprobante: '778812',
+        total: 85.5,
+        lineas: [{ idProducto: 7, nombre: 'Martillo', unidad: 'UNIDAD', cantidad: 1, importe: 85.5 }],
+      },
+    ];
+    for (const estado of ['ENTREGADO', 'DEVUELTO'] as const) {
+      await abrir('/mis-pedidos/12', (falso) =>
+        falso.recurso.value.set({ ...PENDIENTE, estado, segundosParaPagar: 0, cobro: null, devoluciones }),
+      );
+      const seccion = (pantalla().querySelector('.devoluciones')?.textContent ?? '').replace(/\s+/g, ' ');
+      expect(seccion).toContain('1 unidad de Martillo');
+      expect(seccion).toContain('La tienda le devolvió Bs 85,50 por transferencia el 21/10/2026.');
+      expect(seccion).toContain('778812');
+      expect(pantalla().textContent).not.toContain('Canceló el pedido');
+    }
+    expect(pantalla().textContent).toContain('Devolvió todos los productos de este pedido.');
+  });
+
   it('pago devuelto dice cuánto, cuándo, cómo y el comprobante', async () => {
     const devuelto: Pedido = {
       ...PENDIENTE,

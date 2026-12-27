@@ -6,7 +6,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { vi } from 'vitest';
 
 import { DespachoService } from '../../core/api/despacho.service';
-import { DatosDeDevolucion, FichaDePedido } from '../../core/modelos/despacho';
+import { DatosDeDevolucion, DatosDeDevolucionDeProductos, FichaDePedido } from '../../core/modelos/despacho';
 import { Sesion } from '../../core/modelos/sesion';
 import { Rol } from '../../core/modelos/usuario';
 import { SesionService } from '../../core/sesion/sesion.service';
@@ -40,6 +40,9 @@ const PAGADO: FichaDePedido = {
   medioDevolucion: null,
   comprobanteDevolucion: null,
   notaDevolucion: null,
+  devoluciones: [],
+  devolverHasta: null,
+  devolvible: false,
 };
 
 const ENTREGADO: FichaDePedido = {
@@ -59,6 +62,26 @@ const DEVUELTO: FichaDePedido = {
   medioDevolucion: 'TRANSFERENCIA',
   comprobanteDevolucion: '778812',
   notaDevolucion: 'Cuenta de su esposa',
+};
+
+const DEVOLVIBLE: FichaDePedido = { ...ENTREGADO, devolverHasta: '2026-10-28', devolvible: true };
+
+const CON_DEVOLUCION: FichaDePedido = {
+  ...DEVOLVIBLE,
+  devoluciones: [
+    {
+      fecha: '2026-10-23T09:15:00',
+      registradaPor: 'Rosa Vaca',
+      motivo: 'No le servía',
+      medio: 'TRANSFERENCIA',
+      comprobante: '778812',
+      total: 91.5,
+      lineas: [
+        { idProducto: 7, nombre: 'Martillo', unidad: 'UNIDAD', cantidad: 1, importe: 85.5, vuelveALaVenta: true },
+        { idProducto: 9, nombre: 'Cable', unidad: 'METRO', cantidad: 0.5, importe: 6, vuelveALaVenta: false },
+      ],
+    },
+  ],
 };
 
 function sesionCon(rol: Rol): Sesion {
@@ -91,6 +114,9 @@ class DespachoFalso {
     },
   };
   readonly entregar = vi.fn((_id: number): Promise<FichaDePedido> => Promise.resolve(ENTREGADO));
+  readonly devolverProductos = vi.fn(
+    (_id: number, _datos: DatosDeDevolucionDeProductos): Promise<FichaDePedido> => Promise.resolve(CON_DEVOLUCION),
+  );
   readonly devolver = vi.fn((_id: number, _datos: DatosDeDevolucion): Promise<FichaDePedido> => Promise.resolve(DEVUELTO));
   ficha(id: Signal<number | null>) {
     this.id = id;
@@ -495,5 +521,208 @@ describe('DespachoPedidoPage', () => {
 
     expect(texto()).toContain('Pedido N.º 13');
     expect(texto()).not.toContain('Pago devuelto');
+  });
+
+  // --- HU-26: los productos que vuelven ---
+
+  const botonProductos = () => pantalla().querySelector<HTMLButtonElement>('app-devolver-productos button.abrir');
+  const productos = () => pantalla().querySelector<HTMLDialogElement>('app-devolver-productos dialog')!;
+  const dato = (id: string) => productos().querySelector<HTMLInputElement>(`#productos-${id}`);
+  const textoDeProductos = () => (productos().textContent ?? '').replace(/\s+/g, ' ');
+
+  async function abrirProductos(
+    ficha: FichaDePedido = DEVOLVIBLE,
+    configurar: (falso: DespachoFalso) => void = () => {},
+  ): Promise<void> {
+    await abrir('/pedidos/12', 'ADMINISTRADOR', (falso) => {
+      falso.recurso.value.set(ficha);
+      configurar(falso);
+    });
+    botonProductos()!.click();
+    await esperar();
+  }
+
+  async function poner(id: string, valor: string): Promise<void> {
+    dato(id)!.value = valor;
+    dato(id)!.dispatchEvent(new Event('input'));
+    await harness.fixture.whenStable();
+  }
+
+  async function marcar(id: string): Promise<void> {
+    dato(id)!.click();
+    await harness.fixture.whenStable();
+  }
+
+  async function registrarProductos(): Promise<void> {
+    productos().querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    await esperar();
+  }
+
+  async function unMartillo(): Promise<void> {
+    await poner('cantidad-7', '1');
+    await marcar('destino-7');
+    await poner('motivo', 'No le servía');
+    await marcar('medio');
+  }
+
+  // HU-26 RF-1, RF-9
+  it('Devolver productos la ve solo el Administrador y solo en plazo', async () => {
+    for (const rol of ['EMPLEADO', 'CONTADOR'] as const) {
+      await abrir('/pedidos/12', rol, (falso) => falso.recurso.value.set(DEVOLVIBLE));
+      expect(botonProductos()).toBeNull();
+    }
+    await abrir('/pedidos/12', 'ADMINISTRADOR', (falso) =>
+      falso.recurso.value.set({ ...DEVOLVIBLE, devolvible: false }),
+    );
+    expect(botonProductos()).toBeNull();
+    await abrir('/pedidos/12', 'ADMINISTRADOR', (falso) => falso.recurso.value.set(DEVOLVIBLE));
+    expect(botonProductos()?.textContent?.trim()).toBe('Devolver productos');
+    expect(texto()).toContain('Se aceptan hasta el 28/10/2026.');
+  });
+
+  // HU-26 RF-2, RF-4, RF-11: solo viaja lo que vuelve, y la ficha muestra lo registrado
+  it('registra los productos elegidos con su destino y muestra la devolución', async () => {
+    await abrirProductos();
+    expect(textoDeProductos()).toContain('No se puede deshacer');
+    await poner('cantidad-7', '1');
+    await marcar('destino-7');
+    await poner('cantidad-9', '0,5');
+    await marcar('destino-9-DANADO');
+    expect(textoDeProductos()).toContain('A devolver Bs 91,50');
+    await poner('motivo', ' No le servía ');
+    await marcar('medio-TRANSFERENCIA');
+    await poner('comprobante', ' 778812 ');
+    await registrarProductos();
+
+    expect(despacho.devolverProductos).toHaveBeenCalledWith(12, {
+      devolucionesVistas: 0,
+      lineas: [
+        { idProducto: 7, cantidad: 1, vuelveALaVenta: true },
+        { idProducto: 9, cantidad: 0.5, vuelveALaVenta: false },
+      ],
+      motivo: 'No le servía',
+      medio: 'TRANSFERENCIA',
+      comprobante: '778812',
+    });
+    expect(productos().open).toBe(false);
+    expect(texto()).toContain('1 unidad de Martillo: Bs 85,50, volvió a la venta');
+    expect(texto()).toContain('Cable: Bs 6,00, dañado');
+    expect(texto()).toContain('Se devolvieron Bs 91,50 por transferencia el 23/10/2026 a las 09:15. La registró Rosa Vaca.');
+    expect(texto()).toContain('Motivo: No le servía');
+    expect(document.activeElement?.classList.contains('devolucion')).toBe(true);
+  });
+
+  // HU-26 RF-3
+  it('sin productos, sin destino o sin motivo no envía y lleva el foco a lo que falta', async () => {
+    await abrirProductos();
+    await registrarProductos();
+    expect(textoDeProductos()).toContain('Escriba cuánto vuelve de al menos un producto.');
+    expect(textoDeProductos()).toContain('Escriba por qué se devuelve.');
+    expect(textoDeProductos()).toContain('Elija cómo se devolvió el dinero.');
+    expect(document.activeElement).toBe(dato('cantidad-7'));
+    // Encima del campo enfocado: debajo de una lista larga no se vería (web-design-guidelines)
+    const todo = textoDeProductos()!;
+    expect(todo.indexOf('de al menos un producto')).toBeLessThan(todo.indexOf('Cantidad que vuelve'));
+
+    await poner('cantidad-7', '1');
+    await registrarProductos();
+    expect(textoDeProductos()).toContain('Elija si vuelve a la venta o está dañado.');
+    expect(document.activeElement).toBe(dato('destino-7'));
+
+    await marcar('destino-7');
+    await registrarProductos();
+    expect(document.activeElement).toBe(dato('motivo'));
+    expect(despacho.devolverProductos).not.toHaveBeenCalled();
+  });
+
+  // HU-26 RF-3: con una devolución anterior, el tope es lo que queda y no lo comprado
+  it('la cantidad no pasa de lo que queda ni admite decimales en unidades', async () => {
+    await abrirProductos(CON_DEVOLUCION);
+    expect(textoDeProductos()).toContain('De 1 unidad, a Bs 85,50.');
+    expect(textoDeProductos()).toContain('De 3 metros, a Bs 12,00.');
+    for (const [valor, mensaje] of [
+      ['2', 'Queda 1 por devolver.'],
+      ['0,5', 'Este producto se cuenta en números enteros.'],
+      ['0', 'La cantidad tiene que ser mayor que 0.'],
+      ['uno', 'Escriba la cantidad con números, por ejemplo 12,5.'],
+    ]) {
+      await poner('cantidad-7', valor);
+      await registrarProductos();
+      expect(textoDeProductos()).toContain(mensaje);
+    }
+    expect(despacho.devolverProductos).not.toHaveBeenCalled();
+  });
+
+  // HU-26 RF-5: 0,33 y 0,33 de 1 kg a Bs 9,99 son 3,30 y 3,29; lo que queda completa los 9,99
+  it('el importe sale de lo acumulado, como en el servidor', async () => {
+    const clavos = { ...PAGADO.lineas[1], idProducto: 5, nombre: 'Clavos', precio: 9.99, cantidad: 1, subtotal: 9.99 };
+    const antes = { ...CON_DEVOLUCION.devoluciones[0], total: 3.3 };
+    await abrirProductos({
+      ...DEVOLVIBLE,
+      lineas: [clavos],
+      devoluciones: [{ ...antes, lineas: [{ ...antes.lineas[1], idProducto: 5, cantidad: 0.33, importe: 3.3 }] }],
+    });
+    await poner('cantidad-5', '0,33');
+    expect(textoDeProductos()).toContain('A devolver Bs 3,29');
+    await poner('cantidad-5', '0,67');
+    expect(textoDeProductos()).toContain('A devolver Bs 6,69');
+  });
+
+  // HU-26 RF-8: cuántas había al abrir viaja con la petición, y si cambió se dice y se pide la ficha otra vez
+  it('si hubo otra devolución lo dice y vuelve a pedir la ficha', async () => {
+    await abrirProductos(CON_DEVOLUCION, (falso) =>
+      falso.devolverProductos.mockRejectedValue({ status: 409, detail: 'x', codigo: 'DEVOLUCION_DESACTUALIZADA' }),
+    );
+    await unMartillo();
+    await registrarProductos();
+
+    expect(despacho.devolverProductos.mock.calls[0][1].devolucionesVistas).toBe(1);
+    expect(productos().open).toBe(false);
+    expect(texto()).toContain('Se registró otra devolución de este pedido.');
+    expect(despacho.recurso.reload).toHaveBeenCalled();
+    expect(document.activeElement?.classList.contains('aviso')).toBe(true);
+  });
+
+  // HU-26 RF-3: lo que rechaza el servidor sobre los productos se ve en el diálogo
+  it('un producto rechazado por el servidor se ve en el diálogo', async () => {
+    await abrirProductos(DEVOLVIBLE, (falso) =>
+      falso.devolverProductos.mockRejectedValue({
+        status: 400,
+        detail: 'x',
+        codigo: 'DATOS_INVALIDOS',
+        errores: [{ campo: 'lineas', mensaje: 'una cantidad pasa de lo que queda por devolver' }],
+      }),
+    );
+    await unMartillo();
+    await registrarProductos();
+    expect(productos().open).toBe(true);
+    expect(textoDeProductos()).toContain('Revise los productos: una cantidad pasa de lo que queda por devolver.');
+  });
+
+  // HU-26: un doble clic no registra dos, y no se cierra mientras se envía
+  it('mientras se registra no se envía otra vez ni se cierra', async () => {
+    let responder: (ficha: FichaDePedido) => void = () => {};
+    await abrirProductos(DEVOLVIBLE, (falso) =>
+      falso.devolverProductos.mockReturnValue(new Promise((resolver) => (responder = resolver))),
+    );
+    await unMartillo();
+    await registrarProductos();
+    await registrarProductos();
+    productos().querySelector<HTMLButtonElement>('.secundario')!.click();
+    expect(productos().open).toBe(true);
+    expect(despacho.devolverProductos).toHaveBeenCalledTimes(1);
+    responder(CON_DEVOLUCION);
+    await esperar();
+    expect(productos().open).toBe(false);
+  });
+
+  // HU-26 RF-7, RF-11
+  it('con todo devuelto dice «Devuelto» y conserva la entrega', async () => {
+    await abrir('/pedidos/12', 'CONTADOR', (falso) =>
+      falso.recurso.value.set({ ...CON_DEVOLUCION, estado: 'DEVUELTO', devolverHasta: null, devolvible: false }),
+    );
+    expect(pantalla().querySelector('.estado')?.textContent?.trim()).toBe('Devuelto');
+    expect(texto()).toContain('Entregado el 21/10/2026');
+    expect(texto()).toContain('Motivo: No le servía');
   });
 });

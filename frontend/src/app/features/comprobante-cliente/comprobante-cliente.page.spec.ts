@@ -20,6 +20,7 @@ const EN_LINEA: Comprobante = {
   medio: null,
   recibido: null,
   cambio: null,
+  devuelto: null,
 };
 
 const EN_EFECTIVO: Comprobante = {

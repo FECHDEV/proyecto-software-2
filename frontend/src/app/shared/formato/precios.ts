@@ -40,6 +40,14 @@ export function problemaDelPrecio(texto: string, nombre: 'precio' | 'costo' = 'p
 	return `Escriba el ${nombre} con números, por ejemplo 420,50.`;
 }
 
+// Precio × cantidad en centavos, como el servidor (LineaPedido): el medio centavo hacia arriba (HALF_UP). Con enteros,
+// porque 4,50 × 0,69 = 3,105 da 3,1049999… en decimales de JavaScript y bajaba a 3,10. Los dos tienen hasta dos
+// decimales, y el producto entra holgado en un entero exacto
+export function enCentavos(valor: number, cuantos: number): number {
+	const diezMilesimos = Math.round(valor * 100) * Math.round(cuantos * 100);
+	return Math.floor((diezMilesimos + 50) / 100);
+}
+
 // Cantidades: separa los miles como se leen en Bolivia («5.000»)
 const CANTIDAD = new Intl.NumberFormat('es-BO');
 

@@ -97,6 +97,8 @@ class ExportadorPdfTest {
 		String todo = String.join("\n", paginas(exportador.exportar(ReporteDePrueba.conVentas())));
 
 		assertThat(todo).contains("Pagos devueltos (importe)", "Bs 65,00"); // HU-25 RF-10
+		// HU-26 RF-14
+		assertThat(todo).contains("Devoluciones de productos (importe)", "Bs 45,00", "ya restan las devoluciones");
 		assertThat(todo).contains("Descontado", "Bs 30,00", "Vendido con descuento", "Bs 170,00",
 				"Pedidos con descuento");
 	}

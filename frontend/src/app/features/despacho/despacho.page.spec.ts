@@ -115,6 +115,7 @@ describe('DespachoPage', () => {
       'Pendiente de pago',
       'Pago a devolver',
       'Pago devuelto',
+      'Devuelto',
       'Cancelado',
       'Vencido',
       'Anulado',

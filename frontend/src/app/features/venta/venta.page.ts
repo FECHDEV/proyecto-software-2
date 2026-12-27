@@ -29,7 +29,7 @@ import {
 	Venta,
 } from '../../core/modelos/venta';
 import { cantidadConPaso, leerCantidad, problemaDeCantidad } from '../../shared/formato/cantidades';
-import { cantidad, precio } from '../../shared/formato/precios';
+import { cantidad, enCentavos, precio } from '../../shared/formato/precios';
 import { DialogoConfirmacion, PedidoDeConfirmacion } from '../../shared/dialogo-confirmacion/dialogo-confirmacion';
 import { Precio } from '../../shared/precio/precio';
 import { PasoDeCantidad } from '../../shared/paso-de-cantidad/paso-de-cantidad';
@@ -447,9 +447,10 @@ export class VentaPage implements ConCambiosSinGuardar {
 		}
 	}
 
-	// Cobrada, al comprobante; cancelada o vencida, de vuelta a armar con las mismas líneas
+	// Cobrada, al comprobante, también si ya volvió todo (HU-26); cancelada o vencida, de vuelta a armar con las mismas
+	// líneas
 	private alCambiar(venta: Venta): void {
-		if (venta.estado === 'ENTREGADO' || venta.estado === 'PAGADO') {
+		if (['ENTREGADO', 'PAGADO', 'DEVUELTO'].includes(venta.estado)) {
 			this.cobrada.set(true);
 			this.conQr.set(null);
 			void this.router.navigate(['/ventas', venta.idPedido]);
@@ -499,20 +500,16 @@ function decimales(linea: LineaEnVenta): number {
 }
 
 function subtotal(linea: LineaEnVenta): number | null {
-	const enCentavos = centavos(linea);
-	return enCentavos === null ? null : enCentavos / 100;
+	const total = centavos(linea);
+	return total === null ? null : total / 100;
 }
 
-// Como el servidor (LineaPedido): precio × cantidad redondeado a centavos, el medio centavo hacia arriba (HALF_UP).
-// Con enteros, porque 4,50 × 0,69 = 3,105 da 3,1049999… en decimales de JavaScript y bajaba a 3,10. El precio y la
-// cantidad tienen hasta dos decimales, y el producto entra holgado en un entero exacto
 function centavos(linea: LineaEnVenta): number | null {
 	const pedida = leerCantidad(linea.texto);
 	if (pedida === null) {
 		return null;
 	}
-	const diezMilesimos = Math.round(linea.producto.precio * 100) * Math.round(pedida * 100);
-	return Math.floor((diezMilesimos + 50) / 100);
+	return enCentavos(linea.producto.precio, pedida);
 }
 
 // Lo recibido como lo escribe quien cobra: «100», «100,50» o «100.5». null si no tiene esa forma; el tope de

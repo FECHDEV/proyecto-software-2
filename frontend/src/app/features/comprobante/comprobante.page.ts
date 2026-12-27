@@ -60,7 +60,7 @@ export class ComprobantePage {
 	});
 	// RF-34: se imprime una venta hecha; una que espera el pago, cancelada, vencida o para devolver, no
 	protected readonly imprimible = computed(() =>
-		['ENTREGADO', 'PAGADO', 'ANULADO'].includes(this.venta()?.estado ?? ''),
+		['ENTREGADO', 'PAGADO', 'ANULADO', 'DEVUELTO'].includes(this.venta()?.estado ?? ''),
 	);
 	// RF-15: lo que muestra el ticket. «Entregado» no lleva chip: es la venta hecha
 	protected readonly ticket = computed((): DatosDelTicket | null => {
@@ -83,7 +83,7 @@ export class ComprobantePage {
 			lineas: lineasDelTicket(venta.lineas),
 			total: precio(venta.total),
 			ahorro: ahorroDelTicket(venta.lineas),
-			pagos: pagosDelTicket(venta.medio, venta.recibido, venta.cambio),
+			pagos: pagosDelTicket(venta.medio, venta.recibido, venta.cambio, venta.devuelto),
 			anulacion: venta.anulado
 				? `Anulada el ${fechaYHora(venta.anulado)} por ${venta.anuladoPor}: ${venta.motivoAnulacion}`
 				: null,

@@ -28,6 +28,7 @@ import bo.edu.uagrm.tienda.dto.reportes.ClienteQueCompra;
 import bo.edu.uagrm.tienda.dto.reportes.CompraFila;
 import bo.edu.uagrm.tienda.dto.reportes.CompradorFila;
 import bo.edu.uagrm.tienda.dto.reportes.DescuentosFila;
+import bo.edu.uagrm.tienda.dto.reportes.DevolucionesFila;
 import bo.edu.uagrm.tienda.dto.reportes.EstadoFila;
 import bo.edu.uagrm.tienda.dto.reportes.LineasFila;
 import bo.edu.uagrm.tienda.dto.reportes.MedioDelResumen;
@@ -63,13 +64,15 @@ import bo.edu.uagrm.tienda.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
 
 // Los reportes del Contador y el Administrador (HU-18), de solo lectura y sin bloqueos: un reporte no necesita la foto
-// exacta de un instante. Venta es un pedido Pagado o Entregado, en la fecha del pago (RF-4). Las listas se ordenan y se
+// exacta de un instante. Venta es un pedido Pagado o Entregado, en la fecha del pago (RF-4), aunque después
+// volviera todo: lo devuelto se resta en la fecha de la devolución (HU-26 RF-14). Las listas se ordenan y se
 // paginan acá, de a 10: una tienda de un local tiene cientos o pocos miles de productos y clientes
 @Service
 @RequiredArgsConstructor
 public class ReportesService {
 
-	static final Set<EstadoPedido> VENDIDOS = EnumSet.of(EstadoPedido.PAGADO, EstadoPedido.ENTREGADO);
+	static final Set<EstadoPedido> VENDIDOS = EnumSet.of(EstadoPedido.PAGADO, EstadoPedido.ENTREGADO,
+			EstadoPedido.DEVUELTO);
 	private static final Set<EstadoPedido> A_DEVOLVER = EnumSet.of(EstadoPedido.PAGO_A_DEVOLVER);
 	private static final Set<EstadoPedido> DEVUELTOS = EnumSet.of(EstadoPedido.PAGO_DEVUELTO);
 	// Todavía sin resolver, o pagados sin que hubiera venta: ni vendidos ni perdidos (RF-17)
@@ -309,12 +312,17 @@ public class ReportesService {
 
 	// RF-6 a RF-8
 	private Totales totales(Periodo periodo, TipoCliente tipo, Canal canal, List<VentaFila> ventas) {
-		BigDecimal ingresos = sumar(ventas, VentaFila::total);
+		BigDecimal vendido = sumar(ventas, VentaFila::total);
+		DevolucionesFila devoluciones = reportesRepository.devoluciones(periodo.inicio(), periodo.fin(), tipo, canal);
 		List<LineasFila> lineas = reportesRepository.lineasPorProducto(VENDIDOS, periodo.inicio(), periodo.fin(), tipo,
 				canal);
 		BigDecimal sinCosto = sumar(lineas, LineasFila::sinCosto);
 		BigDecimal conCosto = sumar(lineas, LineasFila::importe).subtract(sinCosto);
-		BigDecimal margen = margen(sumar(lineas, LineasFila::margen), conCosto);
+		BigDecimal devueltoConCosto = devoluciones.importe().subtract(devoluciones.sinCosto());
+		// Sin nada con costo, ni vendido ni devuelto, no hay margen que mostrar (RF-8)
+		BigDecimal margen = conCosto.signum() == 0 && devueltoConCosto.signum() == 0 ? null
+				: sumar(lineas, LineasFila::margen).subtract(devoluciones.margen()).setScale(2, RoundingMode.HALF_UP);
+		BigDecimal conCostoNeto = conCosto.subtract(devueltoConCosto);
 		List<VentaFila> aDevolver = reportesRepository.pagados(A_DEVOLVER, periodo.inicio(), periodo.fin(), tipo,
 				canal);
 		// HU-25 RF-10: los ya devueltos, aparte
@@ -322,11 +330,13 @@ public class ReportesService {
 				canal);
 		DescuentosFila descuentos = reportesRepository.descuentos(VENDIDOS, periodo.inicio(), periodo.fin(), tipo,
 				canal);
-		return new Totales(ingresos, ventas.size(), promedio(ingresos, ventas.size()), margen,
-				margen == null ? null : porcentaje(margen, conCosto), sinCosto, aDevolver.size(),
+		return new Totales(vendido.subtract(devoluciones.importe()).setScale(2), ventas.size(),
+				promedio(vendido, ventas.size()), margen,
+				margen == null || conCostoNeto.signum() <= 0 ? null : porcentaje(margen, conCostoNeto), sinCosto, aDevolver.size(),
 				sumar(aDevolver, VentaFila::total), devueltos.size(), sumar(devueltos, VentaFila::total),
 				descuentos.descontado().setScale(2),
-				descuentos.vendido().setScale(2), descuentos.pedidos());
+				descuentos.vendido().setScale(2), descuentos.pedidos(), vendido,
+				devoluciones.cantidad(), devoluciones.importe().setScale(2));
 	}
 
 	// Todos los días (o meses) del período, también los que no vendieron (RF-9)

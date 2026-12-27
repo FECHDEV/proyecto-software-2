@@ -158,7 +158,17 @@ final class SeccionesDelReporte {
 		Totales anterior = ventas.anterior();
 		List<List<Celda>> filas = List.of(
 				List.of(Celda.texto("Ingresos"), new Dinero(actual.ingresos()), new Dinero(anterior.ingresos()),
-						diferencia(actual.ingresos(), anterior.ingresos(), "sin ventas antes", true)),
+						diferencia(actual.ingresos(), anterior.ingresos(), "sin ventas antes",
+								anterior.pedidos() == 0 && anterior.devolucionesCantidad() == 0)),
+				// HU-26 RF-14: de dónde salen los ingresos
+				List.of(Celda.texto("Vendido"), new Dinero(actual.vendido()), new Dinero(anterior.vendido()),
+						diferencia(actual.vendido(), anterior.vendido(), "sin ventas antes", true)),
+				List.of(Celda.texto("Devoluciones de productos (cantidad)"), new Numero(actual.devolucionesCantidad()),
+						new Numero(anterior.devolucionesCantidad()), Celda.texto("")),
+				List.of(Celda.texto("Devoluciones de productos (importe)"), new Dinero(actual.devolucionesImporte()),
+						new Dinero(anterior.devolucionesImporte()),
+						diferencia(actual.devolucionesImporte(), anterior.devolucionesImporte(),
+								"sin devoluciones antes", true)),
 				List.of(Celda.texto("Pedidos vendidos"), new Numero(actual.pedidos()), new Numero(anterior.pedidos()),
 						diferencia(BigDecimal.valueOf(actual.pedidos()), BigDecimal.valueOf(anterior.pedidos()),
 								"sin ventas antes", true)),
@@ -196,7 +206,14 @@ final class SeccionesDelReporte {
 						new Numero(anterior.pedidosConDescuento()),
 						diferencia(BigDecimal.valueOf(actual.pedidosConDescuento()),
 								BigDecimal.valueOf(anterior.pedidosConDescuento()), "sin descuentos antes", true)));
-		return new Seccion("Cifras del período", sinVentas ? List.of(sinVentasTexto) : List.of(),
+		List<String> notas = new ArrayList<>();
+		if (sinVentas) {
+			notas.add(sinVentasTexto);
+		}
+		if (actual.devolucionesCantidad() > 0) {
+			notas.add("Los ingresos y el margen ya restan las devoluciones; las demás tablas muestran lo vendido.");
+		}
+		return new Seccion("Cifras del período", notas,
 				List.of("Cifra", "Este período", "Período anterior", "Diferencia"), filas, "");
 	}
 

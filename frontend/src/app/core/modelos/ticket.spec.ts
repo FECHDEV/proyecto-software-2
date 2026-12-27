@@ -1,3 +1,4 @@
+import { precio } from '../../shared/formato/precios';
 import { LineaDePedido } from './pedido';
 import { ahorroDelTicket, fechaYHora, lineasDelTicket, pagosDelTicket } from './ticket';
 
@@ -65,7 +66,7 @@ describe('ticket', () => {
   });
 
   it('pagosDelTicket: en efectivo, el medio, lo recibido y el cambio, en ese orden', () => {
-    const pagos = pagosDelTicket('EFECTIVO', 200, 29).map(({ etiqueta, valor }) => [etiqueta, sinEspaciosDuros(valor)]);
+    const pagos = pagosDelTicket('EFECTIVO', 200, 29, null).map(({ etiqueta, valor }) => [etiqueta, sinEspaciosDuros(valor)]);
 
     expect(pagos).toEqual([
       ['Pago', 'Efectivo'],
@@ -75,11 +76,16 @@ describe('ticket', () => {
   });
 
   it('pagosDelTicket: con QR, solo el medio', () => {
-    expect(pagosDelTicket('QR', null, null)).toEqual([{ etiqueta: 'Pago', valor: 'QR' }]);
+    expect(pagosDelTicket('QR', null, null, null)).toEqual([{ etiqueta: 'Pago', valor: 'QR' }]);
   });
 
   // HU-14 RF-10: en línea la tienda no sabe con qué se pagó en el sistema de pago
   it('pagosDelTicket: sin medio dice «En línea»', () => {
-    expect(pagosDelTicket(null, null, null)).toEqual([{ etiqueta: 'Pago', valor: 'En línea' }]);
+    expect(pagosDelTicket(null, null, null, null)).toEqual([{ etiqueta: 'Pago', valor: 'En línea' }]);
+  });
+
+  // HU-26 RF-13: el total sigue siendo el de la compra, y lo devuelto va después
+  it('dice cuánto se devolvió', () => {
+    expect(pagosDelTicket('EFECTIVO', null, null, 85.5).at(-1)).toEqual({ etiqueta: 'Devuelto', valor: precio(85.5) });
   });
 });

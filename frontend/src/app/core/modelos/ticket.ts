@@ -46,6 +46,7 @@ export function pagosDelTicket(
 	medio: MedioPago | null,
 	recibido: number | null,
 	cambio: number | null,
+	devuelto: number | null,
 ): DatosDelTicket['pagos'] {
 	const pagos = [{ etiqueta: 'Pago', valor: medio === null ? NOMBRES_DE_CANAL.EN_LINEA : NOMBRES_DE_MEDIO[medio] }];
 	if (recibido !== null) {
@@ -53,6 +54,10 @@ export function pagosDelTicket(
 	}
 	if (cambio !== null) {
 		pagos.push({ etiqueta: 'Cambio', valor: precio(cambio) });
+	}
+	// HU-26 RF-13: el total sigue siendo el de la compra
+	if (devuelto !== null) {
+		pagos.push({ etiqueta: 'Devuelto', valor: precio(devuelto) });
 	}
 	return pagos;
 }

@@ -2,6 +2,7 @@ package bo.edu.uagrm.tienda.entity;
 
 import java.math.BigDecimal;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -44,6 +45,9 @@ import lombok.NoArgsConstructor;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Pedido {
+
+	// HU-26 RF-1: días de calendario desde la entrega en que se aceptan productos devueltos
+	public static final int DIAS_PARA_DEVOLVER = 7;
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -153,6 +157,11 @@ public class Pedido {
 	@OrderBy("idLinea")
 	private List<LineaPedido> lineas = new ArrayList<>();
 
+	// Los productos que volvieron después de entregado (HU-26)
+	@OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL)
+	@OrderBy("idDevolucion")
+	private List<Devolucion> devoluciones = new ArrayList<>();
+
 	// Los datos de retiro ya validados (RF-6); se guardan sin los espacios de alrededor
 	public static Pedido confirmar(Usuario usuario, String nombreRetira, String telefonoRetira, String nota,
 			LocalDateTime confirmado, LocalDateTime vence) {
@@ -251,7 +260,8 @@ public class Pedido {
 	// HU-23 RF-19, RF-20: solo una venta del mostrador en efectivo y entregada. Que sea del mismo día y que anule un
 	// Administrador lo revisa VentaTiendaService
 	public void anular(Usuario quien, String motivo, LocalDateTime fecha) {
-		if (canal != Canal.TIENDA || medioPago != MedioPago.EFECTIVO || estado != EstadoPedido.ENTREGADO) {
+		if (canal != Canal.TIENDA || medioPago != MedioPago.EFECTIVO || estado != EstadoPedido.ENTREGADO
+				|| !devoluciones.isEmpty()) { // con una devolución, el stock y el dinero ya volvieron en parte (HU-26 RF-10)
 			throw new IllegalStateException("El pedido " + idPedido + " no se puede anular");
 		}
 		estado = EstadoPedido.ANULADO;
@@ -276,6 +286,62 @@ public class Pedido {
 		devueltoPor = Objects.requireNonNull(quien);
 		devuelto = Objects.requireNonNull(fecha);
 		estado = EstadoPedido.PAGO_DEVUELTO;
+	}
+
+	// Lo que vuelve de una línea del pedido (HU-26 RF-2)
+	public record LineaQueVuelve(LineaPedido linea, BigDecimal cantidad, boolean vuelveALaVenta) {
+	}
+
+	// Hasta cuándo se aceptan productos; nulo si no está entregado (HU-26 RF-1)
+	public LocalDate devolverHasta() {
+		return estado != EstadoPedido.ENTREGADO ? null : entregado.toLocalDate().plusDays(DIAS_PARA_DEVOLVER);
+	}
+
+	// Entregado y en plazo. Con todo devuelto ya no está «Entregado», así que siempre queda algo
+	public boolean admiteDevolucion(LocalDate hoy) {
+		return estado == EstadoPedido.ENTREGADO && !hoy.isAfter(devolverHasta());
+	}
+
+	public BigDecimal porDevolver(LineaPedido linea) {
+		return linea.getCantidad().subtract(devueltoDe(linea));
+	}
+
+	// Lo que se devolvió por productos; nulo si no hubo devoluciones (HU-26 RF-13)
+	public BigDecimal totalDevuelto() {
+		return devoluciones.isEmpty() ? null
+				: devoluciones.stream().map(Devolucion::getTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+	}
+
+	// HU-26 RF-4, RF-5, RF-7: anota lo que volvió y lo que la tienda ya devolvió; no mueve el stock ni el dinero. El
+	// importe sale del acumulado de cada línea, así las partes suman el subtotal exacto. Las cantidades, el plazo y las
+	// líneas repetidas los revisa DespachoService antes, con el pedido bloqueado
+	public Devolucion devolverProductos(Usuario quien, List<LineaQueVuelve> vuelven, String motivo,
+			MedioDevolucion medio, String comprobante, LocalDateTime fecha) {
+		if (!admiteDevolucion(fecha.toLocalDate()) || vuelven.isEmpty()) {
+			throw new IllegalStateException("El pedido " + idPedido + " no admite devolver productos");
+		}
+		Devolucion devolucion = new Devolucion(this, quien, motivo, medio, comprobante, fecha);
+		for (LineaQueVuelve vuelve : vuelven) {
+			LineaPedido linea = vuelve.linea();
+			if (vuelve.cantidad().signum() <= 0 || vuelve.cantidad().compareTo(porDevolver(linea)) > 0) {
+				throw new IllegalStateException("Cantidad a devolver inválida en el pedido " + idPedido);
+			}
+			BigDecimal antes = devueltoDe(linea);
+			devolucion.agregar(linea, vuelve.cantidad(), vuelve.vuelveALaVenta(),
+					linea.importeDe(antes.add(vuelve.cantidad())).subtract(linea.importeDe(antes)));
+		}
+		devoluciones.add(devolucion);
+		if (lineas.stream().allMatch(linea -> porDevolver(linea).signum() == 0)) {
+			estado = EstadoPedido.DEVUELTO;
+		}
+		return devolucion;
+	}
+
+	// Por producto: un pedido no repite productos
+	private BigDecimal devueltoDe(LineaPedido linea) {
+		return devoluciones.stream().flatMap(devolucion -> devolucion.getLineas().stream())
+				.filter(devuelta -> devuelta.getLinea().getIdProducto().equals(linea.getIdProducto()))
+				.map(LineaDevolucion::getCantidad).reduce(BigDecimal.ZERO, BigDecimal::add);
 	}
 
 	// HU-23 RF-5: el vuelto del efectivo; nulo con QR

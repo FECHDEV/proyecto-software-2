@@ -9,7 +9,7 @@ import {
 	signal,
 	viewChild,
 } from '@angular/core';
-import { form, FormField, hidden, required, schema, SchemaPath, submit, validate } from '@angular/forms/signals';
+import { form, FormField, schema, submit } from '@angular/forms/signals';
 
 import { DespachoService } from '../../core/api/despacho.service';
 import { mensajeDelCampo } from '../../core/api/mensajes-error';
@@ -18,7 +18,8 @@ import { comoError, ErrorApi } from '../../core/modelos/error-api';
 import { MedioDeDevolucion } from '../../core/modelos/pedido';
 import { precio } from '../../shared/formato/precios';
 import { enfocarCampo, primerCampoConError, primerCampoRechazado } from '../../shared/formularios/primer-campo-con-error';
-import { sinEspaciosSolos } from '../../shared/formularios/reglas-de-campo';
+import { hastaCaracteres } from '../../shared/formularios/reglas-de-campo';
+import { reglasDelDinero } from './reglas-del-dinero';
 
 interface DatosDelFormulario {
 	medio: MedioDeDevolucion | '';
@@ -28,23 +29,11 @@ interface DatosDelFormulario {
 
 const VACIO: DatosDelFormulario = { medio: '', comprobante: '', nota: '' };
 const CAMPOS = ['medio', 'comprobante', 'nota'] as const;
-const FALTA_EL_COMPROBANTE = 'Escriba el número de comprobante de la transferencia.';
 
-// Sin maxLength: pone el atributo maxlength, que recorta lo pegado sin avisar, y un comprobante cortado quedaría así
-// para siempre. Los espacios de alrededor no cuentan, como en el backend (revisión de código)
-function hasta(ruta: SchemaPath<string>, maximo: number, message: string): void {
-	validate(ruta, ({ value }) => (value().trim().length > maximo ? { kind: 'largo', message } : null));
-}
-
-// Las mismas reglas que DevolucionRequest y DespachoService (RF-3); el backend sigue decidiendo. En efectivo, el
-// comprobante no se pide ni cuenta
+// Las mismas reglas que DevolucionRequest y DespachoService (RF-3); el backend sigue decidiendo
 const ESQUEMA = schema<DatosDelFormulario>((ruta) => {
-	required(ruta.medio, { message: 'Elija cómo se devolvió el dinero.' });
-	hidden(ruta.comprobante, ({ valueOf }) => valueOf(ruta.medio) !== 'TRANSFERENCIA');
-	required(ruta.comprobante, { message: FALTA_EL_COMPROBANTE });
-	sinEspaciosSolos(ruta.comprobante, FALTA_EL_COMPROBANTE);
-	hasta(ruta.comprobante, 60, 'El comprobante admite hasta 60 caracteres.');
-	hasta(ruta.nota, 200, 'La nota admite hasta 200 caracteres.');
+	reglasDelDinero(ruta.medio, ruta.comprobante);
+	hastaCaracteres(ruta.nota, 200, 'La nota admite hasta 200 caracteres.');
 });
 
 // Registrar que la tienda ya devolvió el dinero de un «Pago a devolver» (HU-25 RF-2 a RF-5). El sistema no mueve el

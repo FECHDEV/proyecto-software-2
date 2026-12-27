@@ -35,6 +35,7 @@ const EN_EFECTIVO: Venta = {
   anuladoPor: null,
   motivoAnulacion: null,
   anulable: true,
+  devuelto: null,
 };
 
 const ANULADA: Venta = {
@@ -173,6 +174,15 @@ describe('ComprobantePage', () => {
     expect(fila('Pago')).toBe('Efectivo');
     expect(fila('Recibido')).toBe('Bs 100,00');
     expect(fila('Cambio')).toBe('Bs 3,75');
+  });
+
+  // HU-26 RF-13: con todo devuelto se sigue imprimiendo, y dice cuánto se devolvió
+  it('una venta devuelta conserva su comprobante', async () => {
+    await abrir('/ventas/31', 'EMPLEADO', { ...EN_EFECTIVO, estado: 'DEVUELTO', anulable: false, devuelto: 96.25 });
+
+    expect(ticket()).toContain('Devuelto');
+    expect(fila('Devuelto')).toBe('Bs 96,25');
+    expect([...document.querySelectorAll('button')].some((b) => b.textContent?.includes('Imprimir'))).toBe(true);
   });
 
   // HU-23 RF-18, RF-19: pide el motivo, y la venta queda «Anulado» con quién y por qué
