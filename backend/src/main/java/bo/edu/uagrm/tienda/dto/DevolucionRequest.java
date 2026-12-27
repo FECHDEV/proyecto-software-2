@@ -18,7 +18,10 @@ public record DevolucionRequest(
 		String comprobante,
 
 		@Size(max = 200, message = "admite hasta 200 caracteres")
-		String nota) {
+		String nota,
+
+		// Solo en efectivo: de qué caja salió; nula, de ninguna (HU-27 RF-6)
+		Long idCaja) {
 
 	public DevolucionRequest {
 		comprobante = limpio(comprobante);

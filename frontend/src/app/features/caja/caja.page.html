@@ -1,0 +1,115 @@
+<h1>Caja</h1>
+
+@if (vende()) {
+  @if (errorPropia()) {
+    <div class="tarjeta-error">
+      <p class="aviso" role="alert">{{ errorPropia() }}</p>
+      <button type="button" class="secundario" (click)="recursoPropia.reload()">Reintentar</button>
+    </div>
+  } @else if (propia(); as mia) {
+    @if (mia.caja; as caja) {
+      <app-ficha-de-caja [caja]="caja" (cambio)="alCambiar($event)" (desactualizada)="alDesactualizarse($event)" />
+    } @else {
+      <section class="apertura" aria-labelledby="titulo-abrir">
+        <h2 id="titulo-abrir">Abrir su caja</h2>
+        <p>Cuente el efectivo con el que empieza. Sin una caja abierta no se puede cobrar en efectivo.</p>
+        @if (errorAlAbrir()) {
+          <p class="aviso" role="alert">{{ errorAlAbrir() }}</p>
+        }
+        <form (submit)="abrir($event)" novalidate>
+          <div class="campo">
+            <label for="monto-inicial">Monto inicial (Bs)</label>
+            <input
+              id="monto-inicial"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              [value]="montoInicial()"
+              [attr.aria-invalid]="errorDelMonto() ? 'true' : null"
+              [attr.aria-describedby]="errorDelMonto() ? 'error-inicial' : null"
+              (input)="montoInicial.set($any($event.target).value)"
+            />
+            @if (errorDelMonto()) {
+              <p class="error" id="error-inicial" role="alert">{{ errorDelMonto() }}</p>
+            }
+          </div>
+          <button type="submit" class="principal" [attr.aria-disabled]="abriendo() ? 'true' : null">
+            Abrir la caja
+          </button>
+        </form>
+      </section>
+    }
+  } @else {
+    <p class="cargando" role="status">Cargando su caja…</p>
+  }
+}
+
+<section class="lista" aria-labelledby="titulo-lista">
+  <h2 id="titulo-lista">{{ !vende() ? 'Cierres' : verTodas() ? 'Todas las cajas' : 'Sus cajas' }}</h2>
+  @if (errorDeCarga()) {
+    <div class="tarjeta-error">
+      <p class="aviso" role="alert">{{ errorDeCarga() }}</p>
+      <button type="button" class="secundario" (click)="recurso.reload()">Reintentar</button>
+    </div>
+  } @else if (pagina(); as pagina) {
+    @if (pagina.contenido.length === 0) {
+      <p class="vacio">Todavía no hay cajas para mostrar.</p>
+    } @else {
+      <div class="contenedor-tabla">
+        <table>
+          <caption class="solo-lectores">Cajas, las abiertas primero</caption>
+          <thead>
+            <tr>
+              <th scope="col">Caja</th>
+              <th scope="col">De</th>
+              <th scope="col">Abierta</th>
+              <th scope="col">Cerrada</th>
+              <th scope="col">Contado</th>
+              <th scope="col">Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (caja of pagina.contenido; track caja.idCaja) {
+              @let estado = estadoDe(caja);
+              <tr>
+                <th scope="row" data-etiqueta="Caja">
+                  <a [routerLink]="['/caja', caja.idCaja]">N.º&nbsp;{{ caja.idCaja }}</a>
+                </th>
+                <td class="de" data-etiqueta="De">{{ caja.cajero }}</td>
+                <td class="numero" data-etiqueta="Abierta">{{ cuando(caja.abierta) }}</td>
+                <td class="numero" data-etiqueta="Cerrada">{{ caja.cerrada === null ? '—' : cuando(caja.cerrada) }}</td>
+                <td class="numero" data-etiqueta="Contado">{{ caja.contado === null ? '—' : precio(caja.contado) }}</td>
+                <td data-etiqueta="Estado">
+                  <span class="estado" [class]="'tono-' + estado.tono">{{ estado.texto }}</span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (pagina.totalPaginas > 1) {
+        <nav class="paginacion" aria-label="Páginas de la lista">
+          <button
+            type="button"
+            class="secundario"
+            [attr.aria-disabled]="pagina.pagina === 0 || recurso.isLoading() ? 'true' : null"
+            (click)="irAPagina(pagina.pagina - 1)"
+          >
+            Anterior
+          </button>
+          <p class="numero">Página {{ pagina.pagina + 1 }} de {{ pagina.totalPaginas }}</p>
+          <button
+            type="button"
+            class="secundario"
+            [attr.aria-disabled]="pagina.pagina + 1 >= pagina.totalPaginas || recurso.isLoading() ? 'true' : null"
+            (click)="irAPagina(pagina.pagina + 1)"
+          >
+            Siguiente
+          </button>
+        </nav>
+      }
+    }
+  } @else {
+    <p class="cargando" role="status">Cargando las cajas…</p>
+  }
+</section>

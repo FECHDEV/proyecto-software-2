@@ -1,0 +1,29 @@
+// El estado de una caja en la ficha y en la lista
+.estado {
+	display: inline-block;
+	margin: 0;
+	padding: var(--app-espacio-1) var(--app-espacio-3);
+	font-size: 14px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+.tono-aviso {
+	background: var(--app-aviso-fondo);
+	color: var(--app-aviso);
+}
+
+.tono-exito {
+	background: var(--app-exito-fondo);
+	color: var(--app-exito);
+}
+
+.tono-error {
+	background: var(--app-error-fondo);
+	color: var(--app-error);
+}
+
+.tono-neutro {
+	background: var(--app-superficie-alta);
+	color: var(--app-texto);
+}

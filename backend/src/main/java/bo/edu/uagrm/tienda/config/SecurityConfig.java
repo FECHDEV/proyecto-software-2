@@ -77,6 +77,13 @@ public class SecurityConfig {
 						.hasAnyRole("EMPLEADO", "ADMINISTRADOR", "CONTADOR")
 						.requestMatchers(HttpMethod.POST, "/api/ventas/*/anulacion").hasRole("ADMINISTRADOR")
 						.requestMatchers("/api/ventas/**").hasAnyRole("EMPLEADO", "ADMINISTRADOR")
+						// La caja (HU-27 RF-16): el personal ve las que le tocan (CajaService); el Contador no abre,
+						// anota ni cierra. Las abiertas, para elegir de cuál sale una devolución, solo el Administrador
+						.requestMatchers(HttpMethod.GET, "/api/cajas/abiertas").hasRole("ADMINISTRADOR")
+						.requestMatchers(HttpMethod.GET, "/api/cajas/mia").hasAnyRole("EMPLEADO", "ADMINISTRADOR")
+						.requestMatchers(HttpMethod.GET, "/api/cajas/**")
+						.hasAnyRole("EMPLEADO", "ADMINISTRADOR", "CONTADOR")
+						.requestMatchers("/api/cajas/**").hasAnyRole("EMPLEADO", "ADMINISTRADOR")
 						// Los reportes, para el Contador y el Administrador; el Empleado no (HU-18 RF-1)
 						.requestMatchers("/api/reportes/**").hasAnyRole("CONTADOR", "ADMINISTRADOR")
 						// El carrito es solo del Cliente: el personal no compra (HU-11 RF-7)

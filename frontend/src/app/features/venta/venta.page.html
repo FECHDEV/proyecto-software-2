@@ -127,36 +127,42 @@
           (simular)="simular($event)"
         />
       } @else {
-        <form class="efectivo" (submit)="$event.preventDefault(); cobrarEnEfectivo()">
-          <div class="campo">
-            <label for="recibido">Recibido en efectivo (Bs)</label>
-            <input
-              id="recibido"
-              type="text"
-              inputmode="decimal"
-              autocomplete="off"
-              [value]="recibido()"
-              [attr.aria-invalid]="errorDeRecibido() ? 'true' : null"
-              [attr.aria-describedby]="errorDeRecibido() ? 'error-recibido' : 'cambio'"
-              (input)="recibido.set($any($event.target).value)"
-            />
-          </div>
-          @if (errorDeRecibido()) {
-            <p class="error-campo" id="error-recibido" role="alert">{{ errorDeRecibido() }}</p>
-          }
-          <p class="cambio" id="cambio" aria-live="polite">
-            @if (cambio() !== null && cambio()! >= 0) {
-              Cambio <strong>{{ precio(cambio()!) }}</strong>
+        <!-- HU-27 RF-3 -->
+        @if (sinCaja()) {
+          <p class="sin-caja">{{ sinCaja() }}</p>
+          <a class="secundario a-caja" routerLink="/caja">Ir a Caja</a>
+        } @else {
+          <form class="efectivo" (submit)="$event.preventDefault(); cobrarEnEfectivo()">
+            <div class="campo">
+              <label for="recibido">Recibido en efectivo (Bs)</label>
+              <input
+                id="recibido"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                [value]="recibido()"
+                [attr.aria-invalid]="errorDeRecibido() ? 'true' : null"
+                [attr.aria-describedby]="errorDeRecibido() ? 'error-recibido' : 'cambio'"
+                (input)="recibido.set($any($event.target).value)"
+              />
+            </div>
+            @if (errorDeRecibido()) {
+              <p class="error-campo" id="error-recibido" role="alert">{{ errorDeRecibido() }}</p>
             }
-          </p>
-          <button
-            type="submit"
-            class="principal"
-            [attr.aria-disabled]="puedeCobrar() ? null : 'true'"
-          >
-            <span>Cobrar en efectivo</span>
-          </button>
-        </form>
+            <p class="cambio" id="cambio" aria-live="polite">
+              @if (cambio() !== null && cambio()! >= 0) {
+                Cambio <strong>{{ precio(cambio()!) }}</strong>
+              }
+            </p>
+            <button
+              type="submit"
+              class="principal"
+              [attr.aria-disabled]="puedeCobrar() ? null : 'true'"
+            >
+              <span>Cobrar en efectivo</span>
+            </button>
+          </form>
+        }
         <button
           type="button"
           class="secundario con-qr"

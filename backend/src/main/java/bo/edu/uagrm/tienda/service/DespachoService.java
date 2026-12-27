@@ -25,7 +25,9 @@ import bo.edu.uagrm.tienda.dto.DevolucionRequest;
 import bo.edu.uagrm.tienda.dto.PaginaResponse;
 import bo.edu.uagrm.tienda.dto.PedidoDespachoResponse;
 import bo.edu.uagrm.tienda.dto.PedidoDespachoResumenResponse;
+import bo.edu.uagrm.tienda.entity.Caja;
 import bo.edu.uagrm.tienda.entity.Canal;
+import bo.edu.uagrm.tienda.entity.Devolucion;
 import bo.edu.uagrm.tienda.entity.EstadoPedido;
 import bo.edu.uagrm.tienda.entity.LineaPedido;
 import bo.edu.uagrm.tienda.entity.MedioDevolucion;
@@ -33,6 +35,7 @@ import bo.edu.uagrm.tienda.entity.MovimientoStock;
 import bo.edu.uagrm.tienda.entity.Pedido;
 import bo.edu.uagrm.tienda.entity.Pedido.LineaQueVuelve;
 import bo.edu.uagrm.tienda.entity.Producto;
+import bo.edu.uagrm.tienda.entity.TipoMovimientoCaja;
 import bo.edu.uagrm.tienda.entity.Usuario;
 import bo.edu.uagrm.tienda.exception.CamposInvalidosException;
 import bo.edu.uagrm.tienda.exception.CamposInvalidosException.CampoInvalido;
@@ -63,6 +66,7 @@ public class DespachoService {
 	private final UsuarioRepository usuarioRepository;
 	private final ProductoRepository productoRepository;
 	private final MovimientoStockRepository movimientoRepository;
+	private final CajaService cajaService;
 	private final Clock clock;
 
 	// La lista (RF-1 a RF-3, RF-12). Sin estado o con uno que no existe, los pagados, el pagado hace más tiempo primero;
@@ -122,8 +126,13 @@ public class DespachoService {
 		if (pedido.getEstado() != EstadoPedido.PAGO_A_DEVOLVER) {
 			throw new PedidoNoDevolvibleException(); // HU-25 RF-5: otro estado, o ya devuelto
 		}
-		pedido.devolverPago(usuarioRepository.getReferenceById(idAdministrador), datos.medio(), datos.comprobante(),
-				datos.nota(), LocalDateTime.now(clock));
+		LocalDateTime ahora = LocalDateTime.now(clock);
+		Usuario administrador = usuarioRepository.getReferenceById(idAdministrador);
+		pedido.devolverPago(administrador, datos.medio(), datos.comprobante(), datos.nota(), ahora);
+		Caja caja = cajaDe(datos.medio(), datos.idCaja(), ahora);
+		if (caja != null) {
+			caja.anotar(TipoMovimientoCaja.DEVOLUCION, pedido.getTotal(), pedido, administrador, ahora);
+		}
 		return respuesta(pedido);
 	}
 
@@ -144,8 +153,13 @@ public class DespachoService {
 		}
 		List<LineaQueVuelve> vuelven = lineasQueVuelven(pedido, datos.lineas());
 		Usuario administrador = usuarioRepository.getReferenceById(idAdministrador);
+		Caja caja = cajaDe(datos.medio(), datos.idCaja(), ahora); // antes de bloquear los productos
 		sumarAlStock(pedido, vuelven, administrador, ahora);
-		pedido.devolverProductos(administrador, vuelven, datos.motivo(), datos.medio(), datos.comprobante(), ahora);
+		Devolucion devolucion = pedido.devolverProductos(administrador, vuelven, datos.motivo(), datos.medio(),
+				datos.comprobante(), ahora);
+		if (caja != null) {
+			caja.anotar(TipoMovimientoCaja.DEVOLUCION, devolucion.getTotal(), pedido, administrador, ahora);
+		}
 		return respuesta(pedido);
 	}
 
@@ -193,6 +207,12 @@ public class DespachoService {
 								MovimientoStock.devolucion(producto, suma, nuevo, pedido, ahora, administrador));
 					}
 				});
+	}
+
+	// HU-27 RF-6, RF-7: la caja de la que salió el efectivo, bloqueada; nula si no salió de ninguna o fue transferencia
+	private Caja cajaDe(MedioDevolucion medio, Long idCaja, LocalDateTime ahora) {
+		return medio != MedioDevolucion.EFECTIVO || idCaja == null ? null
+				: cajaService.paraDevolver(idCaja, ahora.toLocalDate());
 	}
 
 	private static void revisarComprobante(MedioDevolucion medio, String comprobante) {

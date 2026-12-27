@@ -85,6 +85,10 @@ de asumir.
   Administrador, por producto y cantidad, hasta 7 días después de la entrega y
   por lo cobrado. En cada producto se elige si vuelve a la venta. El pedido
   queda «Devuelto» solo si volvió todo.
+- **Caja** (*27/12/2026*, HU-27): cada Empleado abre y cierra la suya, y sin
+  caja abierta no se vende en efectivo. Quien cuenta no ve lo esperado hasta
+  cerrar. Al devolver o anular en efectivo, el Administrador elige de qué caja
+  salió el dinero.
 
 ### Correos
 - Recuperación de contraseña.

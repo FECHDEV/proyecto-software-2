@@ -1,6 +1,6 @@
 import { expect, Page, test } from '@playwright/test';
 
-import { administrador, clienteNuevo, iniciarSesion, registrar, revisarAccesibilidad } from './apoyo';
+import { abrirCajaSiHaceFalta, administrador, clienteNuevo, iniciarSesion, registrar, revisarAccesibilidad } from './apoyo';
 
 // En un celular (proyecto «celular» de playwright.config.ts): la tienda entra en el ancho y se puede comprar
 async function sinScrollHorizontal(page: Page): Promise<void> {
@@ -39,6 +39,10 @@ test('desde el celular se registra y agrega al carrito', async ({ page }) => {
 test('desde el celular se vende en el mostrador', async ({ page }) => {
   const { correo, contrasena } = administrador();
   await iniciarSesion(page, correo, contrasena);
+
+  await abrirCajaSiHaceFalta(page);
+  await sinScrollHorizontal(page);
+  await revisarAccesibilidad(page);
 
   await page.goto('/ventas/nueva');
   await page.getByLabel('Buscar producto').fill('martillo');

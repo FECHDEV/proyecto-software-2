@@ -161,6 +161,16 @@ describe('PanelPage', () => {
     }
   });
 
+  // HU-27 RF-17
+  it('la tarjeta Caja para el personal y no para el Cliente', () => {
+    for (const rol of ['EMPLEADO', 'ADMINISTRADOR', 'CONTADOR'] as const) {
+      sesion.iniciar(sesionCon(rol));
+      expect(crear().querySelector('a[href="/caja"]')?.textContent).toContain('Caja');
+    }
+    sesion.iniciar(sesionCon('CLIENTE'));
+    expect(crear().querySelector('a[href="/caja"]')).toBeNull();
+  });
+
   // HU-07 RF-1
   it('el administrador tiene el acceso a productos', () => {
     sesion.iniciar(sesionCon('ADMINISTRADOR'));

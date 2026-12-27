@@ -4,7 +4,9 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { vi } from 'vitest';
 
+import { CajasService } from '../../core/api/cajas.service';
 import { VentasService } from '../../core/api/ventas.service';
+import { MiCaja } from '../../core/modelos/caja';
 import { ErrorApi } from '../../core/modelos/error-api';
 import { Comprador, CompradoresEncontrados, PrecioDeHoy, ProductoParaVenta, SolicitudDeVenta, Venta } from '../../core/modelos/venta';
 import { VentaPage } from './venta.page';
@@ -94,12 +96,47 @@ class VentasFalso {
   }
 }
 
+const CON_CAJA: MiCaja = {
+  caja: {
+    idCaja: 5,
+    cajero: 'Eva Rojas',
+    propia: true,
+    abierta: '2026-12-27T08:05:00',
+    montoInicial: 100,
+    sirveHoy: true,
+    cerrada: null,
+    cerradaPor: null,
+    contado: null,
+    diferencia: null,
+    nota: null,
+    totales: null,
+    movimientos: [],
+  },
+};
+
+class CajasFalso {
+  readonly recurso = {
+    value: signal<MiCaja | undefined>(undefined),
+    error: signal<unknown>(undefined),
+    reload: vi.fn(() => true),
+    hasValue(): boolean {
+      return this.value() !== undefined;
+    },
+  };
+  mia() {
+    return this.recurso;
+  }
+}
+
 // HU-23: «Nueva venta», armar la venta del mostrador y cobrarla
 describe('VentaPage', () => {
   let harness: RouterTestingHarness;
   let ventas: VentasFalso;
+  let cajas: CajasFalso;
 
-  async function abrir(): Promise<void> {
+  async function abrir(miCaja: MiCaja = CON_CAJA): Promise<void> {
+    cajas = new CajasFalso();
+    cajas.recurso.value.set(miCaja);
     TestBed.resetTestingModule();
     ventas = new VentasFalso();
     TestBed.configureTestingModule({
@@ -109,6 +146,7 @@ describe('VentaPage', () => {
           { path: 'ventas/:id', children: [] },
         ]),
         { provide: VentasService, useValue: ventas },
+        { provide: CajasService, useValue: cajas },
       ],
     });
     harness = await RouterTestingHarness.create();
@@ -150,6 +188,34 @@ describe('VentaPage', () => {
     boton(texto).click();
     await harness.fixture.whenStable();
   }
+
+  // HU-27 RF-3: sin caja, o con una de otro día, no se cobra en efectivo; con QR sí
+  it('sin una caja de hoy lleva a abrirla y deja el QR', async () => {
+    await abrir({ caja: null });
+    await tocarProducto('Martillo');
+    expect(pantalla().querySelector('#recibido')).toBeNull();
+    expect(pantalla().querySelector('.sin-caja')?.textContent).toContain('primero abra su caja');
+    expect(pantalla().querySelector('.a-caja')?.getAttribute('href')).toBe('/caja');
+    expect(boton('Cobrar con QR')).toBeDefined();
+
+    await abrir({ caja: { ...CON_CAJA.caja!, sirveHoy: false } });
+    await tocarProducto('Martillo');
+    expect(pantalla().querySelector('#recibido')).toBeNull();
+    expect(pantalla().querySelector('.sin-caja')?.textContent).toContain('de otro día');
+  });
+
+  // HU-27 RF-3: la cerraron mientras armaba la venta
+  it('si el servidor dice que no hay caja, la vuelve a mirar', async () => {
+    await abrir();
+    ventas.registrar.mockRejectedValue({ status: 409, detail: 'x', codigo: 'CAJA_SIN_ABRIR' });
+    await tocarProducto('Martillo');
+    await escribirRecibido('100');
+    await tocar('Cobrar en efectivo');
+
+    expect(pantalla().textContent).toContain('primero abra su caja');
+    expect(cajas.recurso.reload).toHaveBeenCalled();
+    expect(lineas()).toHaveLength(1);
+  });
 
   // HU-23 RF-2: el mismo producto suma uno a su línea; otro, una línea nueva
   it('agregaYSumaUnaLineaPorProducto', async () => {

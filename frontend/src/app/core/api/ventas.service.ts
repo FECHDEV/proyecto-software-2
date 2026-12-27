@@ -58,9 +58,9 @@ export class VentasService {
 		return escribir(this.http.post<Venta>(`${VENTAS}/${idPedido}/cancelacion`, null));
 	}
 
-	// RF-18, RF-19: el motivo va sin los espacios de alrededor
-	anular(idPedido: number, motivo: string): Promise<Venta> {
-		return escribir(this.http.post<Venta>(`${VENTAS}/${idPedido}/anulacion`, { motivo: motivo.trim() }));
+	// RF-18, RF-19: el motivo va sin los espacios de alrededor. idCaja: de cuál salió el dinero (HU-27 RF-6)
+	anular(idPedido: number, motivo: string, idCaja: number | null): Promise<Venta> {
+		return escribir(this.http.post<Venta>(`${VENTAS}/${idPedido}/anulacion`, { motivo: motivo.trim(), idCaja }));
 	}
 
 	// RF-14: el precio de hoy de un producto, para volver a mostrar la venta si cambió mientras se armaba; con su

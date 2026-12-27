@@ -104,7 +104,7 @@ describe('DespachoService', () => {
 
   // HU-25 RF-4
   it('registra la devolución con sus datos', async () => {
-    const datos = { medio: 'TRANSFERENCIA', comprobante: '778812', nota: null } as const;
+    const datos = { medio: 'TRANSFERENCIA', comprobante: '778812', idCaja: null, nota: null } as const;
     const respuesta = servicio.devolver(12, datos);
     const pedido = http.expectOne('/api/despacho/pedidos/12/devolucion');
     expect(pedido.request.method).toBe('POST');
@@ -122,6 +122,7 @@ describe('DespachoService', () => {
       motivo: 'No le servía',
       medio: 'EFECTIVO',
       comprobante: null,
+      idCaja: 5,
     } as const;
     const respuesta = servicio.devolverProductos(12, { ...datos, lineas: [...datos.lineas] });
     const pedido = http.expectOne('/api/despacho/pedidos/12/devoluciones');

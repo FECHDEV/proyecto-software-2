@@ -30,6 +30,7 @@ import bo.edu.uagrm.tienda.dto.LineaVentaRequest;
 import bo.edu.uagrm.tienda.dto.ProductoVentaResponse;
 import bo.edu.uagrm.tienda.dto.VentaRequest;
 import bo.edu.uagrm.tienda.dto.VentaResponse;
+import bo.edu.uagrm.tienda.entity.Caja;
 import bo.edu.uagrm.tienda.entity.Cobro;
 import bo.edu.uagrm.tienda.entity.EstadoCuenta;
 import bo.edu.uagrm.tienda.entity.EstadoPedido;
@@ -40,6 +41,7 @@ import bo.edu.uagrm.tienda.entity.Pedido;
 import bo.edu.uagrm.tienda.entity.PrecioDeVenta;
 import bo.edu.uagrm.tienda.entity.Producto;
 import bo.edu.uagrm.tienda.entity.Rol;
+import bo.edu.uagrm.tienda.entity.TipoMovimientoCaja;
 import bo.edu.uagrm.tienda.entity.Usuario;
 import bo.edu.uagrm.tienda.exception.CamposInvalidosException;
 import bo.edu.uagrm.tienda.exception.CamposInvalidosException.CampoInvalido;
@@ -65,7 +67,7 @@ import bo.edu.uagrm.tienda.service.pago.SistemaDePagoNoDisponibleException;
 import lombok.extern.slf4j.Slf4j;
 
 // La venta del mostrador (HU-23; decisiones.md → Venta en tienda). Es un pedido de canal TIENDA, y se bloquea en este
-// orden: la venta, después su cobro y después los productos por id ascendente. Nunca al cliente: una venta del mostrador
+// orden: la venta, después su cobro, después la caja (HU-27) y después los productos por id ascendente. Nunca al cliente: una venta del mostrador
 // no toca su carrito ni su pedido en línea, y lo de en línea solo bloquea pedidos en línea, así que nadie espera en
 // círculo. Ninguna llamada al sistema de pago se hace con filas bloqueadas ni con una transacción abierta. READ_COMMITTED,
 // como todo lo que puede vencer un pedido (decisiones.md → Pagos). Quién puede cada cosa lo decide SecurityConfig
@@ -86,6 +88,7 @@ public class VentaTiendaService {
 	private final MovimientoStockRepository movimientoRepository;
 	private final CobroRepository cobroRepository;
 	private final PedidoService pedidoService;
+	private final CajaService cajaService;
 	private final ConciliacionDePagos conciliacionDePagos;
 	private final PreciosDeVenta preciosDeVenta;
 	private final IPago iPago;
@@ -96,7 +99,8 @@ public class VentaTiendaService {
 
 	public VentaTiendaService(PedidoRepository pedidoRepository, ProductoRepository productoRepository,
 			UsuarioRepository usuarioRepository, MovimientoStockRepository movimientoRepository,
-			CobroRepository cobroRepository, PedidoService pedidoService, ConciliacionDePagos conciliacionDePagos,
+			CobroRepository cobroRepository, PedidoService pedidoService, CajaService cajaService,
+			ConciliacionDePagos conciliacionDePagos,
 			PreciosDeVenta preciosDeVenta, IPago iPago, Clock clock, @Value("${tienda.correo.marca}") String marca,
 			@Value("${tienda.pago.proveedor:simulador}") String proveedor,
 			PlatformTransactionManager transactionManager) {
@@ -106,6 +110,7 @@ public class VentaTiendaService {
 		this.movimientoRepository = movimientoRepository;
 		this.cobroRepository = cobroRepository;
 		this.pedidoService = pedidoService;
+		this.cajaService = cajaService;
 		this.conciliacionDePagos = conciliacionDePagos;
 		this.preciosDeVenta = preciosDeVenta;
 		this.iPago = iPago;
@@ -211,6 +216,9 @@ public class VentaTiendaService {
 						.orElseThrow(() -> campoInvalido("idCliente", "no es una cuenta de Cliente activa"));
 		Pedido pedido = pedidoRepository.save(
 				Pedido.enTienda(comprador, vendedor, venta.medio(), venta.recibido(), ahora, VIGENCIA));
+		// HU-27 RF-3: después del comprador y antes de los productos, el mismo orden que una devolución en efectivo
+		Caja caja = venta.medio() == MedioPago.EFECTIVO ? cajaService.paraVender(idVendedor, ahora.toLocalDate())
+				: null;
 		Map<Long, Producto> productos = new TreeMap<>();
 		venta.lineas().stream().map(LineaVentaRequest::idProducto).sorted()
 				.forEach(id -> productos.put(id, productoRepository.findConBloqueoByIdProducto(id)
@@ -242,6 +250,7 @@ public class VentaTiendaService {
 		if (venta.medio() == MedioPago.EFECTIVO) {
 			// RF-6: lo confirma quien recibió el dinero (CLAUDE.md → Pago)
 			pedido.cobrarEnTienda(ahora);
+			caja.anotar(TipoMovimientoCaja.VENTA, pedido.getTotal(), pedido, vendedor, ahora); // HU-27 RF-4
 		}
 		return pedido;
 	}
@@ -307,13 +316,18 @@ public class VentaTiendaService {
 	// RF-18 a RF-20: solo en efectivo, entregada y del mismo día; el reloj es el de Bolivia (ClockConfig). El stock
 	// vuelve a nombre del Administrador. Que anule un Administrador lo decide SecurityConfig
 	@Transactional(isolation = Isolation.READ_COMMITTED)
-	public VentaResponse anular(Long idPedido, Long idAdministrador, String motivo) {
+	public VentaResponse anular(Long idPedido, Long idAdministrador, String motivo, Long idCaja) {
 		Pedido venta = bloquearVenta(idPedido);
 		LocalDateTime ahora = LocalDateTime.now(clock);
 		if (!anulable(venta, ahora)) {
 			throw new VentaNoAnulableException();
 		}
 		Usuario administrador = usuarioRepository.getReferenceById(idAdministrador);
+		// HU-27 RF-6: antes de bloquear los productos
+		if (idCaja != null) {
+			cajaService.paraDevolver(idCaja, ahora.toLocalDate()).anotar(TipoMovimientoCaja.ANULACION,
+					venta.getTotal(), venta, administrador, ahora);
+		}
 		devolverElStock(venta, ahora, administrador);
 		// Con los productos ya bloqueados; el rechazo deshace lo sumado. No va en devolverElStock: una venta que vence
 		// tiene que poder cerrarse

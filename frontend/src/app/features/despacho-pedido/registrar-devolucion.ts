@@ -11,28 +11,31 @@ import {
 } from '@angular/core';
 import { form, FormField, schema, submit } from '@angular/forms/signals';
 
+import { CajasService } from '../../core/api/cajas.service';
 import { DespachoService } from '../../core/api/despacho.service';
 import { mensajeDelCampo } from '../../core/api/mensajes-error';
 import { DatosDeDevolucion, FichaDePedido, NOMBRES_DE_MEDIO_DE_DEVOLUCION } from '../../core/modelos/despacho';
 import { comoError, ErrorApi } from '../../core/modelos/error-api';
 import { MedioDeDevolucion } from '../../core/modelos/pedido';
+import { CajaDeSalida, idDeCaja } from '../../shared/caja-de-salida/caja-de-salida';
 import { precio } from '../../shared/formato/precios';
 import { enfocarCampo, primerCampoConError, primerCampoRechazado } from '../../shared/formularios/primer-campo-con-error';
 import { hastaCaracteres } from '../../shared/formularios/reglas-de-campo';
-import { reglasDelDinero } from './reglas-del-dinero';
+import { comoErrorDeCaja, reglasDelDinero } from './reglas-del-dinero';
 
 interface DatosDelFormulario {
 	medio: MedioDeDevolucion | '';
 	comprobante: string;
+	caja: string;
 	nota: string;
 }
 
-const VACIO: DatosDelFormulario = { medio: '', comprobante: '', nota: '' };
-const CAMPOS = ['medio', 'comprobante', 'nota'] as const;
+const VACIO: DatosDelFormulario = { medio: '', comprobante: '', caja: '', nota: '' };
+const CAMPOS = ['medio', 'comprobante', 'caja', 'nota'] as const;
 
 // Las mismas reglas que DevolucionRequest y DespachoService (RF-3); el backend sigue decidiendo
 const ESQUEMA = schema<DatosDelFormulario>((ruta) => {
-	reglasDelDinero(ruta.medio, ruta.comprobante);
+	reglasDelDinero(ruta.medio, ruta.comprobante, ruta.caja);
 	hastaCaracteres(ruta.nota, 200, 'La nota admite hasta 200 caracteres.');
 });
 
@@ -40,7 +43,7 @@ const ESQUEMA = schema<DatosDelFormulario>((ruta) => {
 // dinero: lo anota. Lo abre la ficha del pedido, solo para el Administrador
 @Component({
 	selector: 'app-registrar-devolucion',
-	imports: [FormField],
+	imports: [CajaDeSalida, FormField],
 	templateUrl: './registrar-devolucion.html',
 	styleUrl: './registrar-devolucion.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -60,6 +63,8 @@ export class RegistrarDevolucion {
 	protected readonly enviando = signal(false);
 	private readonly rechazo = signal<ErrorApi | null>(null);
 	private destruido = false;
+	// HU-27 RF-6: el diálogo es solo del Administrador
+	protected readonly cajas = inject(CajasService).abiertas(signal(true));
 
 	protected readonly medios = ['TRANSFERENCIA', 'EFECTIVO'] as const;
 	protected readonly nombresDeMedio = NOMBRES_DE_MEDIO_DE_DEVOLUCION;
@@ -74,6 +79,7 @@ export class RegistrarDevolucion {
 			this.formulario().reset(VACIO);
 			this.rechazo.set(null);
 		}
+		this.cajas.reload(); // pudo abrirse o cerrarse alguna
 		this.dialogo().nativeElement.showModal();
 	}
 
@@ -114,19 +120,21 @@ export class RegistrarDevolucion {
 				primerCampoConError(CAMPOS, {
 					medio: this.formulario.medio().invalid(),
 					comprobante: this.formulario.comprobante().invalid(),
+					caja: this.formulario.caja().invalid(),
 					nota: this.formulario.nota().invalid(),
 				}),
 			);
 		}
 	}
 
-	private async enviar(idPedido: number, { medio, comprobante, nota }: DatosDelFormulario): Promise<void> {
+	private async enviar(idPedido: number, { medio, comprobante, caja, nota }: DatosDelFormulario): Promise<void> {
 		if (medio === '') {
 			return;
 		}
 		const datos: DatosDeDevolucion = {
 			medio,
 			comprobante: medio === 'TRANSFERENCIA' ? comprobante.trim() : null,
+			idCaja: medio === 'EFECTIVO' ? idDeCaja(caja) : null,
 			nota: nota.trim() || null,
 		};
 		try {
@@ -140,10 +148,14 @@ export class RegistrarDevolucion {
 			if (this.destruido) {
 				return;
 			}
-			const error = comoError(rechazo);
+			const error = comoErrorDeCaja(comoError(rechazo));
 			const campo = primerCampoRechazado(CAMPOS, error.errores);
 			if (campo !== null) {
 				this.rechazo.set(error);
+				if (campo === 'caja') {
+					this.formulario.caja().reset('');
+					this.cajas.reload();
+				}
 				// Un segundo Escape lo cierra aunque se lo impida: el error se tiene que ver
 				if (!this.dialogo().nativeElement.open) {
 					this.dialogo().nativeElement.showModal();

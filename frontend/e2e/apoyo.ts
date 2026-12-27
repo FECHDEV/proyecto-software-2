@@ -113,3 +113,17 @@ export async function revisarAccesibilidad(page: Page): Promise<void> {
   });
   expect(problemas, `accesibilidad de ${page.url()}`).toEqual([]);
 }
+
+// Sin una caja abierta no se cobra en efectivo (HU-27 RF-3). Las pruebas del mostrador comparten la cuenta y la base:
+// si otra ya la dejó abierta, sirve esa
+export async function abrirCajaSiHaceFalta(page: Page): Promise<void> {
+  await page.goto('/caja');
+  const cerrar = page.getByRole('button', { name: 'Cerrar la caja' });
+  const abrir = page.getByRole('button', { name: 'Abrir la caja' });
+  await expect(cerrar.or(abrir)).toBeVisible();
+  if (await abrir.isVisible()) {
+    await page.getByLabel('Monto inicial (Bs)').fill('100');
+    await abrir.click();
+    await expect(cerrar).toBeVisible();
+  }
+}

@@ -23,6 +23,7 @@ import com.jayway.jsonpath.JsonPath;
 
 import bo.edu.uagrm.tienda.entity.Rol;
 import bo.edu.uagrm.tienda.entity.Usuario;
+import bo.edu.uagrm.tienda.repository.CajaRepository;
 import bo.edu.uagrm.tienda.repository.CategoriaRepository;
 import bo.edu.uagrm.tienda.repository.CobroRepository;
 import bo.edu.uagrm.tienda.repository.LineaCarritoRepository;
@@ -44,6 +45,9 @@ class CompradorPorNombreIntegracionTest {
 	private static final String CLIENTES = "/api/ventas/clientes";
 	// Todas las cuentas de esta prueba terminan así, para borrarlas al final
 	private static final String DOMINIO = ".hu23n@mail.com";
+
+	@Autowired
+	private CajaRepository cajaRepository;
 
 	@Autowired
 	private MockMvcTester mvc;
@@ -82,10 +86,13 @@ class CompradorPorNombreIntegracionTest {
 		limpiar();
 		admin = token(ADMIN, CLAVE_ADMIN);
 		empleado = personal("Eulalio", "Vendedor", "eulalio", Rol.EMPLEADO);
+		// HU-27 RF-3: para cobrar en efectivo
+		assertThat(post("/api/cajas", empleado, "{\"montoInicial\":0}")).hasStatus(HttpStatus.CREATED);
 	}
 
 	@AfterEach
 	void limpiar() {
+		cajaRepository.deleteAll();
 		lineaRepository.deleteAll();
 		movimientoRepository.deleteAll();
 		cobroRepository.deleteAll();

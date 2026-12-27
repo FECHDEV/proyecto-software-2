@@ -13,6 +13,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 
+import { CajasService } from '../../core/api/cajas.service';
 import { mensajeDeError } from '../../core/api/mensajes-error';
 import { VentasService } from '../../core/api/ventas.service';
 import { MARCA } from '../../core/marca';
@@ -22,6 +23,7 @@ import { ahorroDelTicket, fechaYHora, lineasDelTicket, pagosDelTicket } from '..
 import { Venta } from '../../core/modelos/venta';
 import { puedeEntrar } from '../../core/sesion/modulos';
 import { SesionService } from '../../core/sesion/sesion.service';
+import { CajaDeSalida, idDeCaja } from '../../shared/caja-de-salida/caja-de-salida';
 import { precio } from '../../shared/formato/precios';
 import { DatosDelTicket, Ticket } from '../../shared/ticket/ticket';
 
@@ -34,7 +36,7 @@ const MAXIMO_MOTIVO = 200;
 // Administrador anula desde acá la venta en efectivo del día, con un motivo
 @Component({
 	selector: 'app-comprobante',
-	imports: [RouterLink, Ticket],
+	imports: [CajaDeSalida, RouterLink, Ticket],
 	templateUrl: './comprobante.page.html',
 	styleUrl: './comprobante.page.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -109,6 +111,10 @@ export class ComprobantePage {
 	protected readonly errorDelMotivo = signal('');
 	protected readonly anulando = signal(false);
 	protected readonly errorDeAnulacion = signal('');
+	// HU-27 RF-6: de qué caja salió el dinero
+	protected readonly cajas = inject(CajasService).abiertas(this.esAdministrador);
+	protected readonly caja = signal('');
+	protected readonly errorDeCaja = signal('');
 
 	protected imprimir(): void {
 		window.print();
@@ -119,6 +125,9 @@ export class ComprobantePage {
 		this.motivo.set('');
 		this.errorDelMotivo.set('');
 		this.errorDeAnulacion.set('');
+		this.caja.set('');
+		this.errorDeCaja.set('');
+		this.cajas.reload(); // pudo abrirse o cerrarse alguna
 		this.dialogo()?.nativeElement.showModal();
 	}
 
@@ -141,14 +150,27 @@ export class ComprobantePage {
 			this.errorDelMotivo.set(`El motivo admite hasta ${MAXIMO_MOTIVO} caracteres.`);
 			return;
 		}
+		// HU-27 RF-6
+		if (this.caja() === '') {
+			this.errorDeCaja.set('Elija de qué caja salió el dinero.');
+			return;
+		}
 		this.anulando.set(true);
 		try {
-			this.anulada.set(await this.ventas.anular(venta.idPedido, motivo));
+			this.anulada.set(await this.ventas.anular(venta.idPedido, motivo, idDeCaja(this.caja())));
 			this.cerrarDialogo();
 			// «Anular venta» ya no está: el foco va al título, que ahora dice «Anulado», y no se pierde en la página
 			afterNextRender(() => document.getElementById('titulo-ticket')?.focus(), { injector: this.injector });
 		} catch (rechazo: unknown) {
-			this.errorDeAnulacion.set(mensajeDeError(comoError(rechazo)));
+			const error = comoError(rechazo);
+			// HU-27 RF-7: se cerró mientras tanto; se elige otra sin perder el motivo
+			if (error.codigo === 'CAJA_NO_DISPONIBLE') {
+				this.caja.set('');
+				this.errorDeCaja.set(mensajeDeError(error));
+				this.cajas.reload();
+				return;
+			}
+			this.errorDeAnulacion.set(mensajeDeError(error));
 			this.cerrarDialogo();
 			this.recurso.reload();
 		} finally {

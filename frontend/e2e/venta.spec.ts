@@ -1,6 +1,6 @@
 import { expect, Page, test } from '@playwright/test';
 
-import { administrador, iniciarSesion, revisarAccesibilidad, vigilarPoliticaDeContenido } from './apoyo';
+import { abrirCajaSiHaceFalta, administrador, iniciarSesion, revisarAccesibilidad, vigilarPoliticaDeContenido } from './apoyo';
 
 // HU-23: la venta del mostrador, en orden y con una sola sesión del Administrador (que también vende): arma la venta
 // de un consumidor final, cobra en efectivo, ve el comprobante, la encuentra en «Pedidos» con su canal y la anula
@@ -26,6 +26,19 @@ test.afterEach(() => {
 
 test.afterAll(async () => {
   await page.context().close();
+});
+
+// HU-27 RF-1, RF-3
+test('sin caja abierta no cobra en efectivo, y la abre', async () => {
+  await page.goto('/ventas/nueva');
+  await expect(page.getByText('Para cobrar en efectivo, primero abra su caja.')).toBeVisible();
+  await expect(page.getByLabel('Recibido en efectivo (Bs)')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Ir a Caja' }).click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Abrir su caja' })).toBeVisible();
+  await revisarAccesibilidad(page);
+
+  await abrirCajaSiHaceFalta(page);
+  await revisarAccesibilidad(page);
 });
 
 test('arma la venta con el disponible de cada producto', async () => {
@@ -83,6 +96,7 @@ test('el Administrador la anula con un motivo y el stock vuelve', async () => {
   await revisarAccesibilidad(page);
 
   await dialogo.getByLabel('Motivo').fill('Producto equivocado');
+  await dialogo.getByLabel('De qué caja salió el dinero').selectOption({ label: 'No salió de una caja' });
   await dialogo.getByRole('button', { name: 'Anular venta' }).click();
 
   await expect(page.locator('.ticket .estado')).toHaveText('Anulado');
@@ -94,4 +108,29 @@ test('el Administrador la anula con un motivo y el stock vuelve', async () => {
   await expect(page.locator('button.resultado').filter({ hasText: 'Martillo de uña' }).locator('.disponible')).toHaveText(
     disponibleAntes,
   );
+});
+
+// HU-27 RF-5, RF-10, RF-11: la venta quedó en la caja y su anulación no salió de ella: 100 + 171 − 50 = 221
+test('anota un retiro y cierra la caja con lo contado', async () => {
+  await page.goto('/caja');
+  await page.getByLabel('Sale de la caja').check();
+  await page.getByLabel('Monto (Bs)').fill('50');
+  await page.getByLabel('Motivo').fill('Depósito en el banco');
+  await page.getByRole('button', { name: 'Anotar' }).click();
+  await expect(page.getByText('Se anotó el retiro.')).toBeVisible();
+  await expect(page.locator('dl')).toContainText('221,00');
+
+  const cerrar = async (contado: string) => {
+    await page.getByLabel('Efectivo contado (Bs)').fill(contado);
+    await page.locator('form').getByRole('button', { name: 'Cerrar la caja' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Cerrar la caja' }).click();
+  };
+  await cerrar('220');
+  await expect(page.getByText('Lo contado no coincide con lo esperado.')).toBeVisible();
+  await revisarAccesibilidad(page);
+
+  await cerrar('221');
+  await expect(page).toHaveURL(/\/caja\/\d+$/);
+  await expect(page.locator('.estado')).toHaveText('Cuadra');
+  await revisarAccesibilidad(page);
 });

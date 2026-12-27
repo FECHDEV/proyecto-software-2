@@ -46,6 +46,15 @@
       </div>
     }
 
+    @if (!formulario.caja().hidden()) {
+      <app-caja-de-salida
+        campo="devolucion-caja"
+        [cajas]="cajas"
+        [error]="mensajeDe('caja')"
+        [formField]="formulario.caja"
+      />
+    }
+
     <div class="campo">
       <label for="devolucion-nota">Nota (opcional)</label>
       <textarea

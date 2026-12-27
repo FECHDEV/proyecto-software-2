@@ -17,7 +17,7 @@ solo las secciones que tocan la tarea. Al agregar una decisión, sumarla al
 - **[Seguridad](#seguridad)**: [`Usuario` es una sola clase con `rol` enumerado](#usuario-es-una-sola-clase-con-rol-enumerado) · [Autenticación por JWT stateless](#autenticación-por-jwt-stateless) · [Contraseñas con BCrypt](#contraseñas-con-bcrypt) · [Administrador inicial al arrancar](#administrador-inicial-al-arrancar) · [Registro](#registro) · [Inicio de sesión](#inicio-de-sesión) · [Recuperación de contraseña](#recuperación-de-contraseña) · [Verificación del correo](#verificación-del-correo) · [Datos personales](#datos-personales) · [Gestión de usuarios](#gestión-de-usuarios) · [Política de contenido](#política-de-contenido)
 - **[Notificaciones](#notificaciones)**: [Envío de correo detrás de `NotificadorCorreo`](#envío-de-correo-detrás-de-notificadorcorreo) · [Gmail por SMTP, sin servidor de correo propio](#gmail-por-smtp-sin-servidor-de-correo-propio) · [Correos del pedido](#correos-del-pedido)
 - **[Sistema de diseño (frontend)](#sistema-de-diseño-frontend)**: [La aplicación es un producto, no un trabajo académico](#la-aplicación-es-un-producto-no-un-trabajo-académico) · [Lo visual vive en `DESIGN.md`](#lo-visual-vive-en-designmd) · [Decisiones técnicas del frontend](#decisiones-técnicas-del-frontend) · [ESLint](#eslint)
-- **[Decisiones del proyecto](#decisiones-del-proyecto)**: [Tienda propia, no marketplace](#tienda-propia-no-marketplace) · [Roles de la tienda](#roles-de-la-tienda) · [Pago con Libélula, sin facturación SIAT](#pago-con-libélula-sin-facturación-siat) · [Rediseño del frontend dentro del flujo](#rediseño-del-frontend-dentro-del-flujo) · [Rubro: ferretería, con vista 3D](#rubro-ferretería-con-vista-3d) · [Visor 3D y modelos](#visor-3d-y-modelos) · [Categorías del catálogo](#categorías-del-catálogo) · [Productos](#productos) · [Inventario](#inventario) · [Catálogo público](#catálogo-público) · [Detalle del producto](#detalle-del-producto) · [Carrito](#carrito) · [Pedidos](#pedidos) · [Pagos](#pagos) · [Reportes](#reportes) · [Exportar reportes](#exportar-reportes) · [Catálogo de demostración](#catálogo-de-demostración) · [Fotos achicadas](#fotos-achicadas) · [Venta en tienda](#venta-en-tienda) · [Descuentos](#descuentos) · [Devolución del dinero](#devolución-del-dinero) · [Devolución de productos](#devolución-de-productos)
+- **[Decisiones del proyecto](#decisiones-del-proyecto)**: [Tienda propia, no marketplace](#tienda-propia-no-marketplace) · [Roles de la tienda](#roles-de-la-tienda) · [Pago con Libélula, sin facturación SIAT](#pago-con-libélula-sin-facturación-siat) · [Rediseño del frontend dentro del flujo](#rediseño-del-frontend-dentro-del-flujo) · [Rubro: ferretería, con vista 3D](#rubro-ferretería-con-vista-3d) · [Visor 3D y modelos](#visor-3d-y-modelos) · [Categorías del catálogo](#categorías-del-catálogo) · [Productos](#productos) · [Inventario](#inventario) · [Catálogo público](#catálogo-público) · [Detalle del producto](#detalle-del-producto) · [Carrito](#carrito) · [Pedidos](#pedidos) · [Pagos](#pagos) · [Reportes](#reportes) · [Exportar reportes](#exportar-reportes) · [Catálogo de demostración](#catálogo-de-demostración) · [Fotos achicadas](#fotos-achicadas) · [Venta en tienda](#venta-en-tienda) · [Descuentos](#descuentos) · [Devolución del dinero](#devolución-del-dinero) · [Devolución de productos](#devolución-de-productos) · [Cierre de caja](#cierre-de-caja)
 
 ---
 
@@ -1632,7 +1632,8 @@ cuenta en los reportes junto con las en línea.
   anulación, la «Liberación por pedido», a nombre de quien vendió o anuló; la
   pantalla los nombra «Venta en tienda» y «Anulación de venta».
 - **Sin cierre de caja** en esta historia: el efectivo del día se ve en los
-  reportes; el arqueo, en otra historia si hay tiempo.
+  reportes; el arqueo, en otra historia si hay tiempo. *27/12/2026:* hecho en
+  HU-27 (ver «Cierre de caja»).
 - **Lo que no cambia:** precio de hoy, sin rebajas (los descuentos siguen
   fuera, ver «Reportes»); solo productos activos; el stock nunca queda
   negativo, y si el sistema dice que no alcanza pero está en el estante, se
@@ -1820,3 +1821,29 @@ productos ya entregados, en línea o del mostrador. **Cambia lo decidido en
 
 **Motivo:** un reporte ya entregado no tiene que cambiar por algo que pasó un
 mes después, y sin registro el stock y los ingresos no eran los reales.
+
+### Cierre de caja
+
+*27/12/2026, HU-27, decisiones de Fabio.* Cada Empleado tiene su caja. **Cambia
+lo decidido en «Venta en tienda»**, donde el arqueo quedaba fuera.
+
+- **Una por Empleado,** una abierta a la vez; el Administrador tiene la suya si
+  vende. El Contador solo ve los cierres.
+- **Sin caja abierta hoy no se vende en efectivo.** Con QR, sí.
+- **Suman** el monto inicial, las ventas y los ingresos; **restan** los retiros,
+  las anulaciones y las devoluciones en efectivo.
+- **Primero se cuenta:** el Empleado no ve lo esperado hasta cerrar. Si no
+  coincide, el sistema lo dice sin el monto y pide una nota. El Administrador lo
+  ve siempre.
+- **Al anular o devolver en efectivo,** el Administrador elige la caja abierta de
+  la que salió el dinero, o ninguna.
+- **Una caja de otro día** solo se puede cerrar: su dueño o el Administrador.
+- **Nada se corrige:** un movimiento se compensa con el contrario, y un cierre
+  queda como está.
+- **Orden de bloqueo:** la caja va después del cliente y del pedido, y antes de
+  los productos. **Siempre por su clave:** buscándola y bloqueándola por el
+  índice de su dueño, que el cierre cambia, MySQL terminaba en un interbloqueo
+  entre vender y cerrar (H2 no lo muestra).
+
+**Motivo:** con una caja por persona, cada diferencia tiene un responsable. Si
+quien cuenta ve antes lo esperado, anota ese número y el conteo no prueba nada.

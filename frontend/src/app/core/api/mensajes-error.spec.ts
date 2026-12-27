@@ -57,6 +57,14 @@ describe('mensajeDeError', () => {
     ['VENTA_NO_ENCONTRADA', 'venta'],
     ['VENTA_NO_ANULABLE', 'anular'],
     ['VENTA_CON_OTRA_UNIDAD', 'stock contado en esa unidad'],
+    // HU-27
+    ['CAJA_YA_ABIERTA', 'caja abierta'],
+    ['CAJA_SIN_ABRIR', 'abra su caja'],
+    ['CAJA_SIN_CERRAR', 'otro día'],
+    ['CAJA_CERRADA', 'cerró'],
+    ['CAJA_NO_DISPONIBLE', 'elija otra'],
+    ['CAJA_NO_COINCIDE', 'no coincide'],
+    ['CAJA_NO_ENCONTRADA', 'caja'],
   ])('traduce %s', (codigo, motivo) => {
     const mensaje = mensajeDeError(error(codigo));
 

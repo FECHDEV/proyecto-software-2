@@ -1,0 +1,99 @@
+@use '../../../styles/lista';
+@use './tonos';
+
+:host {
+	display: flex;
+	flex-direction: column;
+	gap: var(--app-espacio-6);
+}
+
+h1,
+h2,
+p {
+	margin: 0;
+}
+
+h2 {
+	font-size: 22px;
+}
+
+.apertura {
+	display: flex;
+	flex-direction: column;
+	gap: var(--app-espacio-4);
+	max-width: 560px;
+	padding: var(--app-espacio-6);
+	border: 1px solid var(--app-borde);
+	border-radius: var(--app-radio);
+	background: var(--app-superficie);
+
+	.campo {
+		width: min(100%, 260px);
+	}
+
+	form {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--app-espacio-4);
+	}
+
+	input[aria-invalid='true'] {
+		border: 2px solid var(--app-error);
+	}
+
+	.error {
+		color: var(--app-error);
+		font-size: 14px;
+	}
+}
+
+.principal {
+	min-height: var(--app-area-tocable);
+	padding: 0 var(--app-espacio-6);
+	border: 0;
+	background: var(--app-ambar);
+	color: var(--app-sobre-ambar);
+	font-family: var(--app-familia-titulos);
+	font-size: 20px;
+	font-weight: 800;
+	text-transform: uppercase;
+	cursor: pointer;
+	transition: background-color var(--app-transicion);
+
+	&[aria-disabled='true'] {
+		opacity: 0.6;
+		cursor: progress;
+	}
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.principal:hover:not([aria-disabled='true']) {
+		background: var(--app-ambar-fuerte);
+	}
+}
+
+.lista {
+	display: flex;
+	flex-direction: column;
+	gap: var(--app-espacio-4);
+}
+
+tbody th a {
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--app-area-tocable);
+	color: var(--app-acento-texto);
+	font-weight: 600;
+}
+
+.de {
+	overflow-wrap: anywhere;
+}
+
+// En el celular la etiqueta queda a la altura del enlace, que mide lo que el área tocable
+@media (max-width: 640px) {
+	tbody th {
+		align-items: center;
+	}
+}

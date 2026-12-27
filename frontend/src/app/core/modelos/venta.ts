@@ -21,8 +21,6 @@ export const NOMBRES_DE_MEDIO: Record<MedioPago, string> = {
 
 // Como el carrito (HU-11): hasta 999 por línea y 50 líneas (RF-2)
 export const MAXIMO_LINEAS_DE_VENTA = 50;
-// En efectivo, lo recibido (RF-13)
-export const MAXIMO_RECIBIDO = 999_999.99;
 
 // Un resultado de la búsqueda de «Nueva venta» (RF-1, RF-3): el precio de hoy y el disponible
 export interface ProductoParaVenta {

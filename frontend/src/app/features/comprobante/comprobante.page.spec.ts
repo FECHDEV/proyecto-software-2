@@ -5,7 +5,9 @@ import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { vi } from 'vitest';
 
+import { CajasService } from '../../core/api/cajas.service';
 import { VentasService } from '../../core/api/ventas.service';
+import { CajaAbierta } from '../../core/modelos/caja';
 import { Sesion } from '../../core/modelos/sesion';
 import { Rol } from '../../core/modelos/usuario';
 import { Venta } from '../../core/modelos/venta';
@@ -76,9 +78,23 @@ class VentasFalso {
       return this.value() !== undefined;
     },
   };
-  readonly anular = vi.fn((_id: number, _motivo: string): Promise<Venta> => Promise.resolve(ANULADA));
+  readonly anular = vi.fn((_id: number, _motivo: string, _idCaja: number | null): Promise<Venta> => Promise.resolve(ANULADA));
   venta(id: Signal<number | null>) {
     this.id = id;
+    return this.recurso;
+  }
+}
+
+class CajasFalso {
+  readonly recurso = {
+    value: signal<CajaAbierta[] | undefined>([{ idCaja: 5, cajero: 'Eva Rojas', abierta: '2026-12-27T08:05:00' }]),
+    error: signal<unknown>(undefined),
+    reload: vi.fn(() => true),
+    hasValue(): boolean {
+      return this.value() !== undefined;
+    },
+  };
+  abiertas() {
     return this.recurso;
   }
 }
@@ -102,6 +118,7 @@ describe('ComprobantePage', () => {
           { path: 'pedidos/:id', children: [] },
         ]),
         { provide: VentasService, useValue: ventas },
+        { provide: CajasService, useValue: new CajasFalso() },
       ],
     });
     TestBed.inject(SesionService).iniciar(sesionCon(rol));
@@ -207,13 +224,43 @@ describe('ComprobantePage', () => {
     motivo.dispatchEvent(new Event('input'));
     pantalla().querySelector<HTMLFormElement>('dialog form')!.dispatchEvent(new Event('submit'));
     await harness.fixture.whenStable();
+    // HU-27 RF-6: tampoco sin decir de qué caja salió el dinero
+    expect(pantalla().querySelector('#caja-error')?.textContent).toContain('de qué caja salió');
+    expect(ventas.anular).not.toHaveBeenCalled();
 
-    expect(ventas.anular).toHaveBeenCalledWith(31, 'Producto equivocado');
+    const caja = pantalla().querySelector<HTMLSelectElement>('#caja')!;
+    caja.value = '5';
+    caja.dispatchEvent(new Event('change'));
+    pantalla().querySelector<HTMLFormElement>('dialog form')!.dispatchEvent(new Event('submit'));
+    await harness.fixture.whenStable();
+
+    expect(ventas.anular).toHaveBeenCalledWith(31, 'Producto equivocado', 5);
     expect(ticket()).toContain('Anulado');
     expect(ticket()).toContain('Anulada el 05/11/2026 10:30 por Fabio Cruz: Producto equivocado');
     expect(boton('Anular venta')).toBeUndefined();
     // Sin el botón, el foco va al título del ticket y no se pierde (revisión de interfaz)
     expect(document.activeElement?.id).toBe('titulo-ticket');
+  });
+
+  // HU-27 RF-7: la cerraron mientras tanto; se elige otra sin perder el motivo
+  it('si la caja elegida se cerró, se elige otra en el mismo diálogo', async () => {
+    await abrir();
+    ventas.anular.mockRejectedValue({ status: 409, detail: 'x', codigo: 'CAJA_NO_DISPONIBLE' });
+    boton('Anular venta')!.click();
+    const motivo = pantalla().querySelector<HTMLTextAreaElement>('#motivo')!;
+    motivo.value = 'Equivocado';
+    motivo.dispatchEvent(new Event('input'));
+    const caja = pantalla().querySelector<HTMLSelectElement>('#caja')!;
+    caja.value = '5';
+    caja.dispatchEvent(new Event('change'));
+    await harness.fixture.whenStable();
+    pantalla().querySelector<HTMLFormElement>('dialog form')!.dispatchEvent(new Event('submit'));
+    await harness.fixture.whenStable();
+
+    expect(pantalla().querySelector('dialog')!.open).toBe(true);
+    expect(pantalla().querySelector('#caja-error')?.textContent).toContain('ya se cerró');
+    expect(caja.value).toBe('');
+    expect(motivo.value).toBe('Equivocado');
   });
 
   // HU-23 RF-20: el Empleado no ve «Anular venta», ni el Administrador en una que ya no se puede
