@@ -21,6 +21,7 @@ import { LucideCircleCheck, LucideClock, LucideMapPin, LucideStore } from '@luci
 import { mensajeDeError } from '../../core/api/mensajes-error';
 import { CarritoService } from '../../core/api/carrito.service';
 import { PedidosService } from '../../core/api/pedidos.service';
+import { MOTIVOS_DE_RECOMPRA, Recompra } from '../../core/modelos/carrito';
 import { comoError, comoErrorApi } from '../../core/modelos/error-api';
 import { EstadoDePedido, LineaDePedido, NOMBRES_DE_ESTADO, Pedido } from '../../core/modelos/pedido';
 import { unidadPara } from '../../core/modelos/producto';
@@ -91,6 +92,20 @@ export class PedidoPage {
 	// Se reinician con otro pedido en la misma pantalla
 	protected readonly aviso = linkedSignal({ source: this.idPedido, computation: () => '' });
 	protected readonly noVolvieron = linkedSignal({ source: this.idPedido, computation: () => 0 });
+
+	// --- Volver a comprar (HU-29) ---
+
+	// Una compra hecha: la que tiene comprobante (RF-1)
+	protected readonly seVuelveAComprar = computed(() =>
+		['PAGADO', 'LISTO', 'ENTREGADO', 'DEVUELTO'].includes(this.pedido()?.estado ?? ''),
+	);
+	protected readonly agregando = linkedSignal({ source: this.idPedido, computation: () => false });
+	// Con resultado, el botón ya no está: otro toque sumaría todo otra vez
+	protected readonly recompra = linkedSignal<number | null, Recompra | null>({
+		source: this.idPedido,
+		computation: () => null,
+	});
+	protected readonly motivosDeRecompra = MOTIVOS_DE_RECOMPRA;
 
 	protected readonly nombresDeEstado = NOMBRES_DE_ESTADO;
 	protected readonly precio = precio;
@@ -200,6 +215,33 @@ export class PedidoPage {
 			this.enfocar('.aviso');
 		} finally {
 			this.cancelando.set(false);
+		}
+	}
+
+	protected async volverAComprar(): Promise<void> {
+		const idPedido = this.idPedido();
+		if (idPedido === null || this.agregando()) {
+			return;
+		}
+		this.aviso.set('');
+		this.agregando.set(true);
+		try {
+			const recompra = await this.carrito.volverAComprar(idPedido);
+			if (this.idPedido() === idPedido) {
+				this.recompra.set(recompra);
+				this.enfocar('.recompra');
+			}
+		} catch (rechazo: unknown) {
+			const error = comoError(rechazo);
+			if (this.idPedido() === idPedido) {
+				this.aviso.set(mensajeDeError(error));
+				this.enfocar('.aviso');
+			}
+		} finally {
+			// Con otro pedido abierto, «Agregando…» ya no es de esta pantalla
+			if (this.idPedido() === idPedido) {
+				this.agregando.set(false);
+			}
 		}
 	}
 

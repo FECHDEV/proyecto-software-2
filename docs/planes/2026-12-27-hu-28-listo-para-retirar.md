@@ -49,7 +49,7 @@ hay un código que no se tiene que poder leer ni adivinar.
 
 ## Resultado
 
-*27/12/2026.* Implementada; **falta la prueba manual de Fabio**. Suites
+*27/12/2026.* Implementada y probada a mano por Fabio. Suites
 completas: 1040 pruebas en el backend y 1108 en el frontend, con lint y build
 sin avisos.
 

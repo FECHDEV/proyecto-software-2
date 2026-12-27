@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 import bo.edu.uagrm.tienda.dto.CantidadRequest;
 import bo.edu.uagrm.tienda.dto.CarritoResponse;
 import bo.edu.uagrm.tienda.dto.LineaCarritoRequest;
+import bo.edu.uagrm.tienda.dto.RecompraResponse;
 import bo.edu.uagrm.tienda.service.CarritoService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +36,12 @@ public class CarritoController {
 	public CarritoResponse agregar(@AuthenticationPrincipal Long idUsuario,
 			@Valid @RequestBody LineaCarritoRequest solicitud) {
 		return carritoService.agregar(idUsuario, solicitud);
+	}
+
+	// «Volver a comprar» (HU-29)
+	@PostMapping("/pedidos/{idPedido:\\d{1,18}}")
+	public RecompraResponse volverAComprar(@AuthenticationPrincipal Long idUsuario, @PathVariable Long idPedido) {
+		return carritoService.volverAComprar(idUsuario, idPedido);
 	}
 
 	@PutMapping("/lineas/{idProducto}")

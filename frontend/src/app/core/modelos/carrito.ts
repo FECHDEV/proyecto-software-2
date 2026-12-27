@@ -40,8 +40,26 @@ export interface Carrito {
 	correoVerificado: boolean;
 }
 
+// Espejo de RecompraResponse (HU-29): los productos que no entraron, o no enteros
+export type MotivoDeRecompra = 'NO_DISPONIBLE' | 'AGOTADO' | 'CAMBIO_DE_UNIDAD' | 'CARRITO_LLENO' | 'TOPE';
+
+export interface Recompra {
+	carrito: Carrito;
+	agregados: number;
+	avisos: { nombre: string; motivo: MotivoDeRecompra }[];
+}
+
 // La cantidad por línea (HU-11 RF-3); los decimales dependen de la unidad
 export const CANTIDAD_MAXIMA_EN_CARRITO = 999;
+
+// Lo que sigue al nombre del producto (HU-29 RF-6)
+export const MOTIVOS_DE_RECOMPRA: Record<MotivoDeRecompra, string> = {
+	NO_DISPONIBLE: 'ya no se vende.',
+	AGOTADO: 'está agotado.',
+	CAMBIO_DE_UNIDAD: 'ahora se vende por otra unidad.',
+	CARRITO_LLENO: 'no entró, su carrito ya tiene 50 productos.',
+	TOPE: `quedó en ${CANTIDAD_MAXIMA_EN_CARRITO}, el máximo por producto.`,
+};
 
 // Lo que dejan − y + en el detalle y en el carrito (RF-15). null si el botón no hace nada
 export function cantidadConPasoEnCarrito(actual: number, paso: 1 | -1, unidad: UnidadVenta): number | null {
