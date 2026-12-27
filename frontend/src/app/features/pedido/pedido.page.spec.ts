@@ -69,12 +69,15 @@ class PedidosFalso {
 describe('PedidoPage', () => {
   let harness: RouterTestingHarness;
   let pedidos: PedidosFalso;
-  let carrito: { carrito: { reload: ReturnType<typeof vi.fn> } };
+  let carrito: { carrito: { reload: ReturnType<typeof vi.fn> }; volverAComprar: ReturnType<typeof vi.fn> };
 
   async function abrir(url = '/mis-pedidos/12', configurar: (falso: PedidosFalso) => void = () => {}): Promise<void> {
     TestBed.resetTestingModule();
     pedidos = new PedidosFalso();
-    carrito = { carrito: { reload: vi.fn(() => true) } };
+    carrito = {
+      carrito: { reload: vi.fn(() => true) },
+      volverAComprar: vi.fn(() => Promise.resolve({ carrito: {}, agregados: 2, avisos: [] })),
+    };
     pedidos.recurso.value.set(PENDIENTE);
     configurar(pedidos);
     TestBed.configureTestingModule({
@@ -458,6 +461,88 @@ describe('PedidoPage', () => {
     );
 
     expect(texto()).not.toContain('código de retiro');
+  });
+
+  // HU-29 RF-1
+  it('ofrece Volver a comprar solo en una compra hecha', async () => {
+    const compras = ['PAGADO', 'LISTO', 'ENTREGADO', 'DEVUELTO'];
+    for (const estado of [...compras, 'PENDIENTE_PAGO', 'VENCIDO', 'CANCELADO', 'PAGO_A_DEVOLVER', 'PAGO_DEVUELTO', 'ANULADO']) {
+      await abrir('/mis-pedidos/12', (falso) => falso.recurso.value.set({ ...PENDIENTE, estado: estado as Pedido['estado'] }));
+      expect(boton('Volver a comprar') !== undefined, estado).toBe(compras.includes(estado));
+    }
+  });
+
+  const ENTREGADO: Pedido = { ...PENDIENTE, segundosParaPagar: 0, estado: 'ENTREGADO', entregado: '2026-10-19T16:00:00' };
+
+  // HU-29 RF-2, RF-6: el resultado toma el lugar del botón y recibe el foco
+  it('volver a comprar dice cuántos agregó y nombra lo que no entró', async () => {
+    await abrir('/mis-pedidos/12', (falso) => falso.recurso.value.set(ENTREGADO));
+    carrito.volverAComprar.mockResolvedValueOnce({
+      carrito: {},
+      agregados: 1,
+      avisos: [
+        { nombre: 'Cable', motivo: 'AGOTADO' },
+        { nombre: 'Martillo', motivo: 'TOPE' },
+      ],
+    });
+
+    await tocar('Volver a comprar');
+
+    expect(carrito.volverAComprar).toHaveBeenCalledExactlyOnceWith(12);
+    expect(texto()).toContain('Se agregó 1 producto a su carrito.');
+    expect(texto()).toContain('Cable: está agotado.');
+    expect(texto()).toContain('Martillo: quedó en 999, el máximo por producto.');
+    expect(boton('Volver a comprar')).toBeUndefined();
+    const resultado = pantalla().querySelector('.recompra');
+    expect(resultado?.querySelector('a')?.getAttribute('href')).toBe('/carrito');
+    expect(document.activeElement).toBe(resultado);
+  });
+
+  // HU-29 RF-7
+  it('si no se agregó nada, lo dice', async () => {
+    await abrir('/mis-pedidos/12', (falso) => falso.recurso.value.set(ENTREGADO));
+    carrito.volverAComprar.mockResolvedValueOnce({
+      carrito: {},
+      agregados: 0,
+      avisos: [{ nombre: 'Cable', motivo: 'CAMBIO_DE_UNIDAD' }],
+    });
+
+    await tocar('Volver a comprar');
+
+    expect(texto()).toContain('No se agregó ningún producto a su carrito.');
+    expect(texto()).toContain('Cable: ahora se vende por otra unidad.');
+  });
+
+  // HU-29 (casos límite): dos toques no suman dos veces, y un rechazo deja el botón
+  it('un segundo toque no repite, y el error se muestra', async () => {
+    await abrir('/mis-pedidos/12', (falso) => falso.recurso.value.set(ENTREGADO));
+    let rechazar: (error: unknown) => void = () => {};
+    carrito.volverAComprar.mockImplementationOnce(() => new Promise((_, no) => (rechazar = no)));
+
+    await tocar('Volver a comprar');
+    await tocar('Agregando…');
+    expect(carrito.volverAComprar).toHaveBeenCalledTimes(1);
+
+    rechazar({ status: 404, codigo: 'PEDIDO_NO_ENCONTRADO', detail: '' });
+    await harness.fixture.whenStable();
+    expect(pantalla().querySelector('.aviso')?.textContent).toContain('No encontramos ese pedido');
+    expect(boton('Volver a comprar')).toBeDefined();
+  });
+
+  // HU-29: la respuesta que llega cuando ya se mira otro pedido no es de esta pantalla
+  it('la respuesta de otro pedido no se muestra', async () => {
+    await abrir('/mis-pedidos/12', (falso) => falso.recurso.value.set(ENTREGADO));
+    let responder: (recompra: unknown) => void = () => {};
+    carrito.volverAComprar.mockImplementationOnce(() => new Promise((si) => (responder = si)));
+    await tocar('Volver a comprar');
+
+    pedidos.recurso.value.set({ ...ENTREGADO, idPedido: 13 });
+    await harness.navigateByUrl('/mis-pedidos/13');
+    responder({ carrito: {}, agregados: 2, avisos: [] });
+    await harness.fixture.whenStable();
+
+    expect(pantalla().querySelector('.recompra')).toBeNull();
+    expect(boton('Volver a comprar')).toBeDefined();
   });
 
   // HU-13 RF-6

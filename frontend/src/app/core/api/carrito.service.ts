@@ -1,7 +1,8 @@
 import { HttpClient, httpResource } from '@angular/common/http';
 import { computed, inject, Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
 
-import { Carrito } from '../modelos/carrito';
+import { Carrito, Recompra } from '../modelos/carrito';
 import { SesionService } from '../sesion/sesion.service';
 import { escribir } from './escribir';
 
@@ -51,11 +52,20 @@ export class CarritoService {
 		return this.guardar(this.http.delete<Carrito>(CARRITO));
 	}
 
-	private guardar(pedido: Parameters<typeof escribir<Carrito>>[0]): Promise<Carrito> {
-		const aplicar = async (): Promise<Carrito> => {
-			const carrito = await escribir(pedido);
-			this.carrito.set(carrito);
-			return carrito;
+	// Lo de un pedido, sumado a lo que haya (HU-29)
+	volverAComprar(idPedido: number): Promise<Recompra> {
+		return this.enOrden(this.http.post<Recompra>(`${CARRITO}/pedidos/${idPedido}`, null), ({ carrito }) => carrito);
+	}
+
+	private guardar(pedido: Observable<Carrito>): Promise<Carrito> {
+		return this.enOrden(pedido, (carrito) => carrito);
+	}
+
+	private enOrden<T>(pedido: Observable<T>, carritoDe: (respuesta: T) => Carrito): Promise<T> {
+		const aplicar = async (): Promise<T> => {
+			const respuesta = await escribir(pedido);
+			this.carrito.set(carritoDe(respuesta));
+			return respuesta;
 		};
 		const escritura = this.enCurso === null ? aplicar() : this.enCurso.then(aplicar, aplicar);
 		this.enCurso = escritura;

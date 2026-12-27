@@ -6,7 +6,6 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.EnumSet;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -176,9 +175,15 @@ public class PedidoService {
 	// no bloquea ni vence, y un pedido pendiente no tiene comprobante
 	@Transactional(readOnly = true)
 	public ComprobanteResponse comprobante(Long idUsuario, Long idPedido) {
+		return ComprobanteResponse.from(compraHecha(idUsuario, idPedido));
+	}
+
+	// La que tiene comprobante y se puede volver a comprar (HU-29 RF-1). Lo que no es suyo o no fue una compra responde
+	// igual que lo que no existe
+	@Transactional(readOnly = true)
+	public Pedido compraHecha(Long idUsuario, Long idPedido) {
 		return pedidoRepository.visibleParaElCliente(idPedido, idUsuario, VISIBLES_EN_TIENDA)
 				.filter(pedido -> CON_COMPROBANTE.contains(pedido.getEstado()))
-				.map(ComprobanteResponse::from)
 				.orElseThrow(PedidoNoEncontradoException::new);
 	}
 
@@ -382,10 +387,7 @@ public class PedidoService {
 	// las que faltan no vuelven (RF-11, RF-16). Un producto que ya no se vende vuelve igual y el carrito lo marca
 	private int devolverAlCarrito(Pedido pedido, LocalDateTime ahora) {
 		// El carrito se lee una vez: con el cliente bloqueado, nadie más lo cambia
-		Map<Long, LineaCarrito> carrito = new HashMap<>();
-		lineaCarritoRepository.findByUsuario_IdUsuarioOrderByFechaAgregadaAscIdLineaAsc(
-				pedido.getUsuario().getIdUsuario())
-				.forEach(linea -> carrito.put(linea.getProducto().getIdProducto(), linea));
+		Map<Long, LineaCarrito> carrito = lineaCarritoRepository.porProducto(pedido.getUsuario().getIdUsuario());
 		int noVolvieron = 0;
 		for (LineaPedido linea : pedido.getLineas()) {
 			LineaCarrito existente = carrito.get(linea.getIdProducto());
@@ -410,10 +412,7 @@ public class PedidoService {
 	// una línea que no es la que recibió lo devuelto: esa ya se quitó (revisión total). Con el cliente bloqueado, nadie
 	// más cambia el carrito
 	private void restarDelCarrito(Pedido pedido) {
-		Map<Long, LineaCarrito> carrito = new HashMap<>();
-		lineaCarritoRepository.findByUsuario_IdUsuarioOrderByFechaAgregadaAscIdLineaAsc(
-				pedido.getUsuario().getIdUsuario())
-				.forEach(linea -> carrito.put(linea.getProducto().getIdProducto(), linea));
+		Map<Long, LineaCarrito> carrito = lineaCarritoRepository.porProducto(pedido.getUsuario().getIdUsuario());
 		for (LineaPedido linea : pedido.getLineas()) {
 			LineaCarrito existente = carrito.get(linea.getIdProducto());
 			if (existente == null || linea.getCantidadDevuelta() == null

@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -17,8 +18,13 @@ import bo.edu.uagrm.tienda.dto.CarritoResponse;
 import bo.edu.uagrm.tienda.dto.EstadoLineaCarrito;
 import bo.edu.uagrm.tienda.dto.LineaCarritoRequest;
 import bo.edu.uagrm.tienda.dto.LineaCarritoResponse;
+import bo.edu.uagrm.tienda.dto.RecompraResponse;
+import bo.edu.uagrm.tienda.dto.RecompraResponse.Aviso;
+import bo.edu.uagrm.tienda.dto.RecompraResponse.Motivo;
 import bo.edu.uagrm.tienda.dto.validacion.CantidadDeCarrito;
 import bo.edu.uagrm.tienda.entity.LineaCarrito;
+import bo.edu.uagrm.tienda.entity.LineaPedido;
+import bo.edu.uagrm.tienda.entity.Pedido;
 import bo.edu.uagrm.tienda.entity.PrecioDeVenta;
 import bo.edu.uagrm.tienda.entity.Producto;
 import bo.edu.uagrm.tienda.entity.UnidadVenta;
@@ -90,6 +96,53 @@ public class CarritoService {
 			lineaRepository.save(LineaCarrito.crear(cliente, producto, cantidad, LocalDateTime.now(clock)));
 		}
 		return armar(idUsuario);
+	}
+
+	// Lo del pedido se suma a lo que haya, con los topes del carrito (HU-29). Lo que hoy no se puede comprar no entra, y
+	// cada caso vuelve con su motivo. Que el stock no alcance no se dice acá, como en agregar (RF-11)
+	@Transactional
+	public RecompraResponse volverAComprar(Long idUsuario, Long idPedido) {
+		// Antes de leer el carrito: ver agregar
+		Usuario cliente = bloquear(idUsuario);
+		Pedido pedido = pedidoService.compraHecha(idUsuario, idPedido);
+		Map<Long, LineaCarrito> carrito = lineaRepository.porProducto(idUsuario);
+		LocalDateTime ahora = LocalDateTime.now(clock);
+		List<Aviso> avisos = new ArrayList<>();
+		int agregados = 0;
+		for (LineaPedido linea : pedido.getLineas()) {
+			LineaCarrito existente = carrito.get(linea.getIdProducto());
+			Motivo motivo = motivoParaNoAgregar(linea);
+			if (motivo == null && existente == null && carrito.size() >= MAXIMO_LINEAS) {
+				motivo = Motivo.CARRITO_LLENO;
+			}
+			if (motivo != null) {
+				avisos.add(new Aviso(linea.getNombre(), motivo));
+			} else if (existente == null) {
+				carrito.put(linea.getIdProducto(), lineaRepository
+						.save(LineaCarrito.crear(cliente, linea.getProducto(), linea.getCantidad(), ahora)));
+				agregados++;
+			} else {
+				BigDecimal suma = existente.getCantidad().add(linea.getCantidad());
+				if (suma.compareTo(MAXIMO_CANTIDAD) > 0) {
+					avisos.add(new Aviso(linea.getNombre(), Motivo.TOPE));
+				}
+				if (existente.getCantidad().compareTo(MAXIMO_CANTIDAD) < 0) {
+					existente.cambiar(suma.min(MAXIMO_CANTIDAD));
+					agregados++;
+				}
+			}
+		}
+		return new RecompraResponse(armar(idUsuario), agregados, avisos);
+	}
+
+	// Con otra unidad, la cantidad de entonces ya no dice lo mismo: 3 rollos no son 3 metros (RF-3)
+	private static Motivo motivoParaNoAgregar(LineaPedido linea) {
+		return switch (estado(linea.getProducto(), linea.getCantidad())) {
+			case NO_DISPONIBLE -> Motivo.NO_DISPONIBLE;
+			case AGOTADO -> Motivo.AGOTADO;
+			case CANTIDAD_INVALIDA -> Motivo.CAMBIO_DE_UNIDAD;
+			case DISPONIBLE -> linea.getUnidad() == linea.getProducto().getUnidad() ? null : Motivo.CAMBIO_DE_UNIDAD;
+		};
 	}
 
 	// Se puede cambiar aunque el producto ya no esté disponible: así se corrige una cantidad que la unidad dejó de

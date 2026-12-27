@@ -218,6 +218,39 @@
       </section>
       }
 
+      @if (recompra(); as recompra) {
+        <!-- HU-29 RF-6, RF-7 -->
+        <section class="cerrado recompra" role="status" tabindex="-1">
+          <p>
+            @if (recompra.agregados === 0) {
+              No se agregó ningún producto a su carrito.
+            } @else if (recompra.agregados === 1) {
+              Se agregó 1 producto a su carrito.
+            } @else {
+              Se agregaron {{ recompra.agregados }} productos a su carrito.
+            }
+          </p>
+          @if (recompra.avisos.length > 0) {
+            <ul>
+              @for (aviso of recompra.avisos; track $index) {
+                <li>{{ aviso.nombre }}: {{ motivosDeRecompra[aviso.motivo] }}</li>
+              }
+            </ul>
+          }
+          <a routerLink="/carrito">Ir al carrito</a>
+        </section>
+      } @else if (seVuelveAComprar()) {
+        <!-- HU-29 RF-1 -->
+        <button
+          type="button"
+          class="secundario"
+          [attr.aria-disabled]="agregando() ? 'true' : null"
+          (click)="volverAComprar()"
+        >
+          {{ agregando() ? 'Agregando…' : 'Volver a comprar' }}
+        </button>
+      }
+
       @if (pedido.estado === 'PENDIENTE_PAGO') {
         <button
           type="button"

@@ -139,6 +139,12 @@ h2 svg {
 	text-underline-offset: 3px;
 }
 
+.recompra ul {
+	margin: 0;
+	padding-left: var(--app-espacio-4);
+	overflow-wrap: anywhere;
+}
+
 .columnas {
 	display: grid;
 	gap: var(--app-espacio-6);

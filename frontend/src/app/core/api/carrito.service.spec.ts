@@ -220,6 +220,22 @@ describe('CarritoService', () => {
     await expect(quitado).resolves.toEqual(VACIO);
   });
 
+  // HU-29 RF-6: el carrito que devuelve queda en el recurso
+  it('volver a comprar deja el carrito nuevo', async () => {
+    const carrito = servicio();
+    cuenta.set(usuario(1, 'CLIENTE'));
+    TestBed.tick();
+    http.expectOne('/api/carrito').flush(VACIO);
+
+    const recompra = carrito.volverAComprar(12);
+    http
+      .expectOne({ method: 'POST', url: '/api/carrito/pedidos/12' })
+      .flush({ carrito: CON_MARTILLO, agregados: 1, avisos: [] });
+
+    await expect(recompra).resolves.toMatchObject({ agregados: 1 });
+    expect(carrito.carrito.value()).toEqual(CON_MARTILLO);
+  });
+
   // Revisión de HU-11 (/code-review): sin carrito cargado no se sabe cuántos hay
   it('si el carrito no cargó, la cantidad es desconocida', async () => {
     const carrito = servicio();

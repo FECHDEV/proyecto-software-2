@@ -168,3 +168,14 @@ test('el Cliente ve su pedido entregado', async () => {
   await expect(page.getByText(/Lo retiraron/)).toBeVisible();
   await revisarAccesibilidad(page);
 });
+
+test('vuelve a comprar el pedido y lo encuentra en el carrito', async () => {
+  await page.getByRole('button', { name: 'Volver a comprar' }).click();
+  await expect(page.getByText('Se agregó 1 producto a su carrito.')).toBeVisible();
+  await revisarAccesibilidad(page);
+
+  await page.getByRole('link', { name: 'Ir al carrito' }).click();
+
+  await expect(page.locator('.lineas .linea')).toHaveCount(1);
+  await expect(page.locator('.total')).toContainText('171,00');
+});
