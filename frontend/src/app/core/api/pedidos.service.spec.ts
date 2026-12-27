@@ -30,6 +30,8 @@ const PEDIDO: Pedido = {
   canal: 'EN_LINEA',
   devolucion: null,
   devoluciones: [],
+  listo: null,
+  codigoRetiro: null,
 };
 
 const VACIO: Carrito = { lineas: [], total: 0, cantidadLineas: 0, idPedidoPendiente: null, correoVerificado: true };

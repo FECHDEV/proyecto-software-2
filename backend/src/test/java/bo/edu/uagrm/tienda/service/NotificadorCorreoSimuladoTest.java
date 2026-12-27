@@ -44,4 +44,15 @@ class NotificadorCorreoSimuladoTest {
 		assertThat(salida.getOut()).contains("Pedido pagado N.º 12", "Pago a devolver N.º 12", "ana@mail.com",
 				"215.50").doesNotContain("70012345");
 	}
+
+	// HU-28 RF-3: el código no va al log
+	@Test
+	void elPedidoListoQuedaEnElLogSinElCodigo(CapturedOutput salida) {
+		CorreoDelPedido pedido = new CorreoDelPedido("ana@mail.com", "Ana", 12L, LocalDateTime.of(2026, 12, 27, 14, 5),
+				List.of(), new BigDecimal("215.50"), "Ana Pérez", "70012345");
+
+		new NotificadorCorreoSimulado().enviarPedidoListo(pedido, "048213");
+
+		assertThat(salida.getOut()).contains("Pedido listo para retirar N.º 12").doesNotContain("048213");
+	}
 }

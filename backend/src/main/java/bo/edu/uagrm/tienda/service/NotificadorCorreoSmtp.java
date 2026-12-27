@@ -105,7 +105,6 @@ public class NotificadorCorreoSmtp implements NotificadorCorreo {
 		String marca = propiedades.marca();
 		String fecha = pedido.fechaPago().format(FECHA_HORA);
 		String total = FormatoBolivia.dinero(pedido.total());
-		List<Dato> retiro = datosDeRetiro(pedido);
 
 		StringBuilder texto = new StringBuilder("""
 				Hola, %s:
@@ -125,14 +124,11 @@ public class NotificadorCorreoSmtp implements NotificadorCorreo {
 		}
 		texto.append("\nTotal: %s\n\n".formatted(total));
 		StringBuilder datosHtml = new StringBuilder();
-		for (Dato dato : retiro) {
-			texto.append("%s: %s\n".formatted(dato.etiqueta(), dato.valor()));
-			datosHtml.append("<p style=\"margin:4px 0\"><strong>%s:</strong> %s</p>\n".formatted(dato.etiqueta(),
-					escapar(dato.valor())));
-		}
+		escribirRetiro(pedido, texto, datosHtml);
 		texto.append("""
 
-				Al retirarlo, dé el número del pedido; quien retira muestra su documento.
+				Al retirarlo, dé el número del pedido y su código de retiro, que está en la página de su pedido; si no lo \
+				tiene, quien retira muestra su documento.
 
 				Ver mi pedido: %s
 				""".formatted(enlace));
@@ -145,12 +141,48 @@ public class NotificadorCorreoSmtp implements NotificadorCorreo {
 				<td style="padding:12px 0 0 12px;text-align:right;font-weight:bold;white-space:nowrap">%s</td></tr>
 				</table>
 				<div style="margin-top:20px">%s</div>
-				<p style="color:#5d636b">Al retirarlo, dé el número del pedido; quien retira muestra su documento.</p>
+				<p style="color:#5d636b">Al retirarlo, dé el número del pedido y su código de retiro, que está en la página de \
+				su pedido; si no lo tiene, quien retira muestra su documento.</p>
 				%s
 				""".formatted(escapar(pedido.nombre()), pedido.numero(), escapar(marca), fecha, filas, total,
 				datosHtml, boton("Ver mi pedido", enlace));
 		enviar("pedido pagado", pedido.correo(), "Pedido N.º %d pagado en %s".formatted(pedido.numero(), marca),
 				texto.toString(), html);
+	}
+
+	// HU-28 RF-6: el código, cómo se retira y el enlace a su pedido
+	@Async
+	@Override
+	public void enviarPedidoListo(CorreoDelPedido pedido, String codigo) {
+		String enlace = propiedades.urlDelSitio() + "/mis-pedidos/" + pedido.numero();
+		String marca = propiedades.marca();
+		StringBuilder datosTexto = new StringBuilder();
+		StringBuilder datosHtml = new StringBuilder();
+		escribirRetiro(pedido, datosTexto, datosHtml);
+		String texto = """
+				Hola, %s:
+
+				Su pedido N.º %d en %s está listo para retirar.
+
+				Código de retiro: %s
+
+				%s
+				Dígalo al retirar el pedido: no lo comparta con quien no va a retirarlo.
+
+				Ver mi pedido: %s
+				""".formatted(pedido.nombre(), pedido.numero(), marca, codigo, datosTexto, enlace);
+		String html = """
+				<p>Hola, %s:</p>
+				<p>Su pedido <strong>N.º %d</strong> en %s está listo para retirar.</p>
+				<p style="margin:20px 0 4px">Código de retiro</p>
+				<p style="margin:0;font-size:32px;font-weight:bold;letter-spacing:0.15em">%s</p>
+				<div style="margin-top:20px">%s</div>
+				<p style="color:#5d636b">Dígalo al retirar el pedido: no lo comparta con quien no va a retirarlo.</p>
+				%s
+				""".formatted(escapar(pedido.nombre()), pedido.numero(), escapar(marca), codigo, datosHtml,
+				boton("Ver mi pedido", enlace));
+		enviar("pedido listo para retirar", pedido.correo(),
+				"Pedido N.º %d listo para retirar en %s".formatted(pedido.numero(), marca), texto, html);
 	}
 
 	// HU-21 RF-4: la devolución se hace fuera del sistema; la tienda llama al teléfono del pedido
@@ -194,6 +226,15 @@ public class NotificadorCorreoSmtp implements NotificadorCorreo {
 			datos.add(new Dato("Horario", retiro.horario()));
 		}
 		return datos;
+	}
+
+	// En el texto plano y en el HTML
+	private void escribirRetiro(CorreoDelPedido pedido, StringBuilder texto, StringBuilder html) {
+		for (Dato dato : datosDeRetiro(pedido)) {
+			texto.append("%s: %s\n".formatted(dato.etiqueta(), dato.valor()));
+			html.append("<p style=\"margin:4px 0\"><strong>%s:</strong> %s</p>\n".formatted(dato.etiqueta(),
+					escapar(dato.valor())));
+		}
 	}
 
 	// Solo los caracteres especiales del HTML: el correo va en UTF-8 y «peña» se lee igual en el código (HU-21 RF-8).

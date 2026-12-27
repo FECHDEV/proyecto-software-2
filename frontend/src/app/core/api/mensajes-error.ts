@@ -79,6 +79,8 @@ const MENSAJES: Record<string, string> = {
 	CAJA_CERRADA: 'Esta caja ya se cerró.',
 	CAJA_NO_DISPONIBLE: 'La caja elegida ya se cerró. No se registró nada: elija otra.',
 	CAJA_NO_COINCIDE: 'Lo contado no coincide con lo esperado. Vuelva a contar, o escriba qué pasó para cerrar así.',
+	// HU-28
+	PEDIDO_NO_PREPARABLE: 'Este pedido ya no se puede marcar listo: otra persona lo hizo o cambió de estado.',
 	CAJA_NO_ENCONTRADA: 'No encontramos esa caja.',
 	SIN_CONEXION: 'No pudimos conectar con el servidor. Intente de nuevo.',
 	ERROR_SERVIDOR: 'El servidor tuvo un problema. Vuelva a intentarlo en un momento.',
@@ -122,6 +124,8 @@ const NOMBRES_DE_CAMPO: Record<string, string> = {
 	contrasenaActual: 'La contraseña actual',
 	contrasenaNueva: 'La contraseña nueva',
 	telefono: 'El teléfono',
+	codigo: 'El código',
+	motivoSinCodigo: 'El motivo',
 	descripcion: 'La descripción',
 	marca: 'La marca',
 	idCategoria: 'La categoría',

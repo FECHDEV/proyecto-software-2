@@ -79,8 +79,8 @@ public class PedidoService {
 			EstadoPedido.PAGO_A_DEVOLVER, EstadoPedido.PAGO_DEVUELTO, EstadoPedido.ANULADO,
 			EstadoPedido.DEVUELTO);
 	// Los que fueron una compra hecha: tienen comprobante (HU-14 RF-9), también si después volvió todo (HU-26 RF-13)
-	private static final Set<EstadoPedido> CON_COMPROBANTE = EnumSet.of(EstadoPedido.PAGADO, EstadoPedido.ENTREGADO,
-			EstadoPedido.DEVUELTO);
+	private static final Set<EstadoPedido> CON_COMPROBANTE = EnumSet.of(EstadoPedido.PAGADO, EstadoPedido.LISTO,
+			EstadoPedido.ENTREGADO, EstadoPedido.DEVUELTO);
 	static final int POR_PAGINA = 10;
 
 	private final PedidoRepository pedidoRepository;

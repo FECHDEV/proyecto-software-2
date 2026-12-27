@@ -24,7 +24,7 @@ import { ultimoValor } from '../../shared/recursos/ultimo-valor';
 const ESPERA_DE_BUSQUEDA_MS = 300;
 
 // Los pedidos de todos los clientes, para el personal (HU-17 RF-1 a RF-3): de
-// entrada los pagados, que esperan retiro. El estado, el canal (HU-23 RF-16),
+// entrada los que faltan entregar (HU-28). El estado, el canal (HU-23 RF-16),
 // la búsqueda y la página viven en la dirección, como en el inventario. Cada
 // fila lleva a su ficha
 @Component({
@@ -81,7 +81,10 @@ export class DespachoPage {
 	}
 
 	protected nombreDelEstado(estado: EstadoDeDespacho): string {
-		return estado === 'TODOS' ? 'Todos' : NOMBRES_DE_ESTADO[estado];
+		if (estado === 'TODOS') {
+			return 'Todos';
+		}
+		return estado === 'POR_ENTREGAR' ? 'Por entregar' : NOMBRES_DE_ESTADO[estado];
 	}
 
 	protected nombreDelCanal(canal: CanalDeDespacho): string {
@@ -145,9 +148,9 @@ export class DespachoPage {
 	}
 }
 
-// La dirección la puede escribir cualquiera: un estado que no existe es «Pagado» (RF-12)
+// La dirección la puede escribir cualquiera: un estado que no existe es «Por entregar» (HU-28 RF-14)
 function estadoDe(valor: string | null): EstadoDeDespacho {
-	return ESTADOS_DE_DESPACHO.find((estado) => estado === valor) ?? 'PAGADO';
+	return ESTADOS_DE_DESPACHO.find((estado) => estado === valor) ?? 'POR_ENTREGAR';
 }
 
 // Un canal que no existe es «Todos» (HU-23 RF-16)

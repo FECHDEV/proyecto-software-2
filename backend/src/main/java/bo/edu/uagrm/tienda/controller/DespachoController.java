@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import bo.edu.uagrm.tienda.dto.DevolucionProductosRequest;
 import bo.edu.uagrm.tienda.dto.DevolucionRequest;
+import bo.edu.uagrm.tienda.dto.EntregaRequest;
 import bo.edu.uagrm.tienda.dto.PaginaResponse;
 import bo.edu.uagrm.tienda.dto.PedidoDespachoResponse;
 import bo.edu.uagrm.tienda.dto.PedidoDespachoResumenResponse;
@@ -42,9 +43,17 @@ public class DespachoController {
 		return despachoService.ficha(idPedido);
 	}
 
+	// HU-28 RF-5
+	@PostMapping(ID + "/listo")
+	public PedidoDespachoResponse marcarListo(@AuthenticationPrincipal Long idUsuario, @PathVariable Long idPedido) {
+		return despachoService.marcarListo(idPedido, idUsuario);
+	}
+
+	// Sin cuerpo, solo una venta del mostrador pagada tarde (HU-28 RF-13)
 	@PostMapping(ID + "/entrega")
-	public PedidoDespachoResponse entregar(@AuthenticationPrincipal Long idUsuario, @PathVariable Long idPedido) {
-		return despachoService.entregar(idPedido, idUsuario);
+	public PedidoDespachoResponse entregar(@AuthenticationPrincipal Long idUsuario, @PathVariable Long idPedido,
+			@Valid @RequestBody(required = false) EntregaRequest datos) {
+		return despachoService.entregar(idPedido, idUsuario, datos);
 	}
 
 	// Solo el Administrador (HU-25 RF-6)

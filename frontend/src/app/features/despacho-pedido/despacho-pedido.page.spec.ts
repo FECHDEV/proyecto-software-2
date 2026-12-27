@@ -8,7 +8,7 @@ import { vi } from 'vitest';
 import { CajasService } from '../../core/api/cajas.service';
 import { DespachoService } from '../../core/api/despacho.service';
 import { CajaAbierta } from '../../core/modelos/caja';
-import { DatosDeDevolucion, DatosDeDevolucionDeProductos, FichaDePedido } from '../../core/modelos/despacho';
+import { DatosDeDevolucion, DatosDeDevolucionDeProductos, DatosDeEntrega, FichaDePedido } from '../../core/modelos/despacho';
 import { Sesion } from '../../core/modelos/sesion';
 import { Rol } from '../../core/modelos/usuario';
 import { SesionService } from '../../core/sesion/sesion.service';
@@ -45,6 +45,10 @@ const PAGADO: FichaDePedido = {
   devoluciones: [],
   devolverHasta: null,
   devolvible: false,
+  listo: null,
+  listoPor: null,
+  intentosDeCodigo: 5,
+  motivoSinCodigo: null,
 };
 
 const ENTREGADO: FichaDePedido = {
@@ -52,6 +56,13 @@ const ENTREGADO: FichaDePedido = {
   estado: 'ENTREGADO',
   entregado: '2026-10-21T16:40:00',
   entregadoPor: 'Eva Rojas',
+};
+
+const LISTO: FichaDePedido = {
+  ...PAGADO,
+  estado: 'LISTO',
+  listo: '2026-10-21T12:30:00',
+  listoPor: 'Rosa Vaca',
 };
 
 const A_DEVOLVER: FichaDePedido = { ...PAGADO, estado: 'PAGO_A_DEVOLVER' };
@@ -115,7 +126,10 @@ class DespachoFalso {
       return this.value() !== undefined;
     },
   };
-  readonly entregar = vi.fn((_id: number): Promise<FichaDePedido> => Promise.resolve(ENTREGADO));
+  readonly marcarListo = vi.fn((_id: number): Promise<FichaDePedido> => Promise.resolve(LISTO));
+  readonly entregar = vi.fn(
+    (_id: number, _datos: DatosDeEntrega | null): Promise<FichaDePedido> => Promise.resolve(ENTREGADO),
+  );
   readonly devolverProductos = vi.fn(
     (_id: number, _datos: DatosDeDevolucionDeProductos): Promise<FichaDePedido> => Promise.resolve(CON_DEVOLUCION),
   );
@@ -176,7 +190,6 @@ describe('DespachoPedidoPage', () => {
 
   const pantalla = () => harness.routeNativeElement as HTMLElement;
   const texto = () => (pantalla().textContent ?? '').replace(/\s+/g, ' ');
-  const dialogo = () => pantalla().querySelector('dialog')!;
 
   function botonEntregar(): HTMLButtonElement | undefined {
     return Array.from(pantalla().querySelectorAll<HTMLButtonElement>('button')).find(
@@ -191,11 +204,42 @@ describe('DespachoPedidoPage', () => {
     await harness.fixture.whenStable();
   }
 
-  async function entregarConfirmando(): Promise<void> {
+  function boton(nombre: string): HTMLButtonElement | undefined {
+    return Array.from(pantalla().querySelectorAll<HTMLButtonElement>('button')).find(
+      (cada) => cada.textContent?.trim() === nombre && cada.closest('dialog') === null,
+    );
+  }
+
+  // El de EntregarPedido; el de confirmar va último en la página
+  const dialogoDeEntrega = () => pantalla().querySelector<HTMLDialogElement>('app-entregar-pedido dialog')!;
+  const dialogoDeConfirmar = () => pantalla().querySelector<HTMLDialogElement>('app-dialogo-confirmacion dialog')!;
+  const campoDeEntrega = (id: string) => pantalla().querySelector<HTMLInputElement>(`#entrega-${id}`);
+
+  async function abrirEntrega(): Promise<void> {
     botonEntregar()!.click();
-    await harness.fixture.whenStable();
-    (dialogo().querySelector('button.principal') as HTMLButtonElement).click();
     await esperar();
+  }
+
+  async function escribir(id: string, valor: string): Promise<void> {
+    campoDeEntrega(id)!.value = valor;
+    campoDeEntrega(id)!.dispatchEvent(new Event('input'));
+    await harness.fixture.whenStable();
+  }
+
+  async function sinCodigo(): Promise<void> {
+    dialogoDeEntrega().querySelector<HTMLInputElement>('input[value="DOCUMENTO"]')!.click();
+    await harness.fixture.whenStable();
+  }
+
+  async function entregar(): Promise<void> {
+    dialogoDeEntrega().querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    await esperar();
+  }
+
+  async function entregarConCodigo(codigo = '482135'): Promise<void> {
+    await abrirEntrega();
+    await escribir('codigo', codigo);
+    await entregar();
   }
 
   // HU-17 RF-4
@@ -225,49 +269,50 @@ describe('DespachoPedidoPage', () => {
     expect(texto()).toContain('Entregado el 21/10/2026 a las 16:40 por Eva Rojas.');
   });
 
-  // HU-17 RF-5: el diálogo muestra el número, el nombre y el teléfono de quien retira
-  it('Registrar entrega pide confirmar con nombre y teléfono', async () => {
+  // HU-17 RF-5, HU-28 RF-8: el diálogo muestra el número, el nombre y el teléfono, y va directo al código
+  it('Registrar entrega pide el código con el nombre y el teléfono', async () => {
     await abrir();
 
-    botonEntregar()!.click();
-    await harness.fixture.whenStable();
+    await abrirEntrega();
 
-    const mensaje = (dialogo().textContent ?? '').replace(/\s+/g, ' ');
-    expect(mensaje).toContain('Pedido N.º 12');
+    const mensaje = (dialogoDeEntrega().textContent ?? '').replace(/\s+/g, ' ');
+    expect(mensaje).toContain('Entregar el pedido N.º 12');
     expect(mensaje).toContain('José Pérez');
     expect(mensaje).toContain('71234567');
-    (dialogo().querySelector('button.secundario') as HTMLButtonElement).click();
+    expect(document.activeElement).toBe(campoDeEntrega('codigo'));
+    (dialogoDeEntrega().querySelector('button.secundario') as HTMLButtonElement).click();
     await esperar();
+    expect(dialogoDeEntrega().open).toBe(false);
     expect(despacho.entregar).not.toHaveBeenCalled();
   });
 
-  // HU-17 RF-5, RF-6
-  it('confirmar lo deja Entregado', async () => {
+  // HU-17 RF-6, HU-28 RF-9: dictado de a tres, con un espacio
+  it('con el código lo deja Entregado', async () => {
     await abrir();
 
-    await entregarConfirmando();
+    await entregarConCodigo('482 135');
 
-    expect(despacho.entregar).toHaveBeenCalledWith(12);
+    expect(despacho.entregar).toHaveBeenCalledWith(12, { codigo: '482135' });
     expect(pantalla().querySelector('.estado')?.textContent?.trim()).toBe('Entregado');
     expect(texto()).toContain('Entregado el 21/10/2026 a las 16:40 por Eva Rojas.');
+    expect(texto()).not.toContain('sin el código');
     expect(botonEntregar()).toBeUndefined();
     // El botón ya no está: el foco va al resultado
     expect(document.activeElement?.classList.contains('entregado')).toBe(true);
   });
 
-  // Caso borde: mientras entrega, el botón no manda otra vez
+  // Caso borde: mientras entrega, el botón no manda otra vez ni se cierra
   it('no se envía dos veces mientras entrega', async () => {
     let responder: (ficha: FichaDePedido) => void = () => {};
     await abrir('/pedidos/12', 'EMPLEADO', (falso) =>
       falso.entregar.mockImplementation(() => new Promise((listo) => (responder = listo))),
     );
 
-    await entregarConfirmando();
+    await entregarConCodigo();
+    await entregar();
+    (dialogoDeEntrega().querySelector('button.secundario') as HTMLButtonElement).click();
+    expect(dialogoDeEntrega().open).toBe(true);
     expect(botonEntregar()?.getAttribute('aria-disabled')).toBe('true');
-    expect(botonEntregar()?.textContent?.trim()).toBe('Registrar entrega');
-    botonEntregar()!.click();
-    await harness.fixture.whenStable();
-    expect(dialogo().open).toBe(false);
 
     responder(ENTREGADO);
     await esperar();
@@ -280,11 +325,170 @@ describe('DespachoPedidoPage', () => {
       falso.entregar.mockRejectedValue({ status: 409, detail: 'x', codigo: 'PEDIDO_NO_ENTREGABLE' }),
     );
 
-    await entregarConfirmando();
+    await entregarConCodigo();
 
     expect(texto()).toContain('Este pedido ya no se puede entregar: otra persona lo entregó o cambió de estado.');
     expect(despacho.recurso.reload).toHaveBeenCalled();
     expect(document.activeElement?.classList.contains('aviso')).toBe(true);
+  });
+
+  // HU-28 RF-10: en su campo, con los que quedan, y se puede corregir
+  it('un código equivocado dice cuántos intentos quedan', async () => {
+    await abrir('/pedidos/12', 'EMPLEADO', (falso) =>
+      falso.entregar
+        .mockRejectedValueOnce({ status: 409, detail: 'x', codigo: 'CODIGO_NO_COINCIDE', intentosDeCodigo: 2 })
+        .mockRejectedValueOnce({ status: 409, detail: 'x', codigo: 'CODIGO_NO_COINCIDE', intentosDeCodigo: 1 }),
+    );
+
+    await entregarConCodigo('111111');
+    expect(dialogoDeEntrega().open).toBe(true);
+    expect(texto()).toContain('El código no coincide. Quedan 2 intentos.');
+    expect(document.activeElement).toBe(campoDeEntrega('codigo'));
+
+    await escribir('codigo', '222222');
+    await entregar();
+    expect(texto()).toContain('El código no coincide. Queda 1 intento.');
+
+    await escribir('codigo', '482135');
+    await entregar();
+    expect(pantalla().querySelector('.estado')?.textContent?.trim()).toBe('Entregado');
+  });
+
+  // HU-28 RF-10 (/code-review): si mientras se registraba eligió «No tiene el código», el rechazo se ve igual
+  it('el rechazo del código se ve aunque se haya cambiado de opción', async () => {
+    let rechazar: (error: unknown) => void = () => {};
+    await abrir('/pedidos/12', 'EMPLEADO', (falso) =>
+      falso.entregar.mockImplementation(() => new Promise((_, no) => (rechazar = no))),
+    );
+    await entregarConCodigo('111111');
+    await sinCodigo();
+
+    rechazar({ status: 409, detail: 'x', codigo: 'CODIGO_NO_COINCIDE', intentosDeCodigo: 4 });
+    await esperar();
+
+    expect(texto()).toContain('El código no coincide. Quedan 4 intentos.');
+    expect(document.activeElement).toBe(campoDeEntrega('codigo'));
+  });
+
+  // HU-28 RF-11: al agotarse, o si otro los agotó, pasa solo al documento
+  it('sin intentos solo queda el documento', async () => {
+    for (const error of [
+      { status: 409, detail: 'x', codigo: 'CODIGO_NO_COINCIDE', intentosDeCodigo: 0 },
+      { status: 409, detail: 'x', codigo: 'CODIGO_BLOQUEADO' },
+    ]) {
+      await abrir('/pedidos/12', 'EMPLEADO', (falso) => falso.entregar.mockRejectedValueOnce(error));
+      await entregarConCodigo('111111');
+
+      expect(texto()).toContain('Se agotaron los 5 intentos');
+      expect(campoDeEntrega('codigo')).toBeNull();
+      expect(document.activeElement).toBe(campoDeEntrega('motivoSinCodigo'));
+    }
+
+    // También al abrirlo de nuevo
+    await abrir('/pedidos/12', 'EMPLEADO', (falso) => falso.recurso.value.set({ ...LISTO, intentosDeCodigo: 0 }));
+    await abrirEntrega();
+    expect(campoDeEntrega('codigo')).toBeNull();
+    await escribir('motivoSinCodigo', 'Mostró su documento');
+    await entregar();
+    expect(despacho.entregar).toHaveBeenCalledWith(12, { motivoSinCodigo: 'Mostró su documento' });
+  });
+
+  // HU-28 RF-12
+  it('sin el código entrega con un motivo, y la ficha lo dice', async () => {
+    await abrir('/pedidos/12', 'EMPLEADO', (falso) =>
+      falso.entregar.mockResolvedValue({ ...ENTREGADO, motivoSinCodigo: 'Perdió el teléfono' }),
+    );
+
+    await abrirEntrega();
+    await sinCodigo();
+    expect(campoDeEntrega('codigo')).toBeNull();
+    await escribir('motivoSinCodigo', '  Perdió el teléfono ');
+    await entregar();
+
+    expect(despacho.entregar).toHaveBeenCalledWith(12, { motivoSinCodigo: 'Perdió el teléfono' });
+    expect(texto()).toContain('Se entregó sin el código: Perdió el teléfono');
+  });
+
+  // HU-28 RF-13: no llega a la API
+  it('un código o un motivo que no sirven se corrigen en su campo', async () => {
+    await abrir();
+    await abrirEntrega();
+    await entregar();
+    expect(texto()).toContain('Escriba el código de retiro.');
+    for (const codigo of ['12345', '1234567', '12345a']) {
+      await escribir('codigo', codigo);
+      await entregar();
+      expect(texto()).toContain('El código son 6 números.');
+    }
+    expect(document.activeElement).toBe(campoDeEntrega('codigo'));
+
+    await sinCodigo();
+    await escribir('motivoSinCodigo', '   ');
+    await entregar();
+    expect(texto()).toContain('Escriba por qué se entrega sin el código.');
+    await escribir('motivoSinCodigo', 'a'.repeat(201));
+    await entregar();
+    expect(texto()).toContain('El motivo admite hasta 200 caracteres.');
+    expect(despacho.entregar).not.toHaveBeenCalled();
+  });
+
+  // HU-28 RF-4, RF-5: avisa que sale un correo y que no se deshace
+  it('Marcar listo confirma antes y deja el pedido listo', async () => {
+    await abrir();
+
+    boton('Marcar listo para retirar')!.click();
+    await harness.fixture.whenStable();
+    expect(dialogoDeConfirmar().textContent).toContain('correo');
+    expect(dialogoDeConfirmar().textContent).toContain('No se puede deshacer');
+    expect(despacho.marcarListo).not.toHaveBeenCalled();
+    (dialogoDeConfirmar().querySelector('button.principal') as HTMLButtonElement).click();
+    await esperar();
+
+    expect(despacho.marcarListo).toHaveBeenCalledWith(12);
+    expect(pantalla().querySelector('.estado')?.textContent?.trim()).toBe('Listo para retirar');
+    expect(texto()).toContain('Listo para retirar desde el 21/10/2026 a las 12:30. Lo marcó Rosa Vaca.');
+    expect(document.activeElement?.classList.contains('entregado')).toBe(true);
+    expect(boton('Marcar listo para retirar')).toBeUndefined();
+    expect(botonEntregar()).toBeDefined();
+  });
+
+  // HU-28 RF-7
+  it('si otro ya lo marcó, lo dice y se pone al día', async () => {
+    await abrir('/pedidos/12', 'EMPLEADO', (falso) =>
+      falso.marcarListo.mockRejectedValue({ status: 409, detail: 'x', codigo: 'PEDIDO_NO_PREPARABLE' }),
+    );
+
+    boton('Marcar listo para retirar')!.click();
+    await harness.fixture.whenStable();
+    (dialogoDeConfirmar().querySelector('button.principal') as HTMLButtonElement).click();
+    await esperar();
+
+    expect(texto()).toContain('Este pedido ya no se puede marcar listo');
+    expect(despacho.recurso.reload).toHaveBeenCalled();
+  });
+
+  // HU-28 RF-15: el Contador lo ve sin botones
+  it('el Contador ve un pedido listo sin poder entregarlo', async () => {
+    await abrir('/pedidos/12', 'CONTADOR', (falso) => falso.recurso.value.set(LISTO));
+
+    expect(texto()).toContain('Lo marcó Rosa Vaca.');
+    expect(boton('Marcar listo para retirar')).toBeUndefined();
+    expect(botonEntregar()).toBeUndefined();
+  });
+
+  // HU-28 RF-7, RF-13: una venta del mostrador pagada tarde no lleva código
+  it('una venta del mostrador se entrega sin código', async () => {
+    await abrir('/pedidos/12', 'EMPLEADO', (falso) =>
+      falso.recurso.value.set({ ...PAGADO, canal: 'TIENDA', nombreRetira: null, telefonoRetira: null }),
+    );
+    expect(boton('Marcar listo para retirar')).toBeUndefined();
+
+    botonEntregar()!.click();
+    await harness.fixture.whenStable();
+    (dialogoDeConfirmar().querySelector('button.principal') as HTMLButtonElement).click();
+    await esperar();
+
+    expect(despacho.entregar).toHaveBeenCalledWith(12, null);
   });
 
   // HU-17 RF-9: el Contador ve, pero no entrega

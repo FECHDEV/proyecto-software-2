@@ -5,6 +5,7 @@ import {
 	consultaDeDespacho,
 	DatosDeDevolucion,
 	DatosDeDevolucionDeProductos,
+	DatosDeEntrega,
 	FichaDePedido,
 	FiltrosDeDespacho,
 	PedidoEnDespacho,
@@ -34,8 +35,14 @@ export class DespachoService {
 		});
 	}
 
-	entregar(idPedido: number): Promise<FichaDePedido> {
-		return escribir(this.http.post<FichaDePedido>(`${DESPACHO}/${idPedido}/entrega`, null));
+	// HU-28 RF-5
+	marcarListo(idPedido: number): Promise<FichaDePedido> {
+		return escribir(this.http.post<FichaDePedido>(`${DESPACHO}/${idPedido}/listo`, null));
+	}
+
+	// Con el código o con el motivo (HU-28); null, solo una venta del mostrador
+	entregar(idPedido: number, datos: DatosDeEntrega | null): Promise<FichaDePedido> {
+		return escribir(this.http.post<FichaDePedido>(`${DESPACHO}/${idPedido}/entrega`, datos));
 	}
 
 	// Solo el Administrador (HU-25 RF-6)

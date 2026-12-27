@@ -32,6 +32,8 @@ const PENDIENTE: Pedido = {
   canal: 'EN_LINEA',
   devolucion: null,
   devoluciones: [],
+  listo: null,
+  codigoRetiro: null,
 };
 
 // Con el QR generado (HU-13), como lo devuelve el simulador
@@ -425,12 +427,37 @@ describe('PedidoPage', () => {
 
     expect(texto()).toContain('Pagado');
     expect(texto()).toContain('Recibimos su pago el 19/10/2026 a las 10:12.');
-    expect(texto()).toContain('Ya puede retirar su pedido en la tienda.');
+    expect(texto()).toContain('Se retira en la tienda.');
     expect(texto()).toContain('Av. Principal 123, Montero');
     expect(pantalla().querySelector('[role="timer"]')).toBeNull();
     expect(botonCancelar()).toBeUndefined();
     expect(boton('Pagar con QR')).toBeUndefined();
     expect(texto()).not.toContain('volvieron a su carrito');
+  });
+
+  // HU-28 RF-2, RF-18: el código de a tres, y desde cuándo está listo
+  it('pagado o listo muestra el código de retiro', async () => {
+    const pagado = { ...PENDIENTE, segundosParaPagar: 0, pagado: '2026-10-19T10:12:30', codigoRetiro: '048213' };
+    await abrir('/mis-pedidos/12', (falso) => falso.recurso.value.set({ ...pagado, estado: 'PAGADO' }));
+    expect(texto()).toContain('048 213');
+    expect(texto()).toContain('Se retira en la tienda con su código.');
+
+    await abrir('/mis-pedidos/12', (falso) =>
+      falso.recurso.value.set({ ...pagado, estado: 'LISTO', listo: '2026-10-19T12:30:00' }),
+    );
+    expect(pantalla().querySelector('.estado')?.textContent?.trim()).toBe('Listo para retirar');
+    expect(texto()).toContain('Su pedido está listo para retirar desde el 19/10/2026 a las 12:30.');
+    expect(texto()).toContain('048 213');
+    expect(verComprobante()).toBeDefined();
+  });
+
+  // HU-28 RF-2
+  it('retirado ya no muestra el código', async () => {
+    await abrir('/mis-pedidos/12', (falso) =>
+      falso.recurso.value.set({ ...PENDIENTE, segundosParaPagar: 0, estado: 'ENTREGADO', entregado: '2026-10-19T16:00:00' }),
+    );
+
+    expect(texto()).not.toContain('código de retiro');
   });
 
   // HU-13 RF-6

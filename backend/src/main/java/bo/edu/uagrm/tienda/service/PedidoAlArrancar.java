@@ -6,6 +6,7 @@ import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
+import bo.edu.uagrm.tienda.entity.Pedido;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -13,10 +14,11 @@ import lombok.extern.slf4j.Slf4j;
 // la dejó Hibernate entonces, y ddl-auto=update agrega columnas pero no cambia las que ya existen:
 // - antes de HU-17, pedido.estado era un enum de MySQL, que no admite ENTREGADO: pasa a varchar;
 // - después de HU-17, una base nueva tiene un check con los estados de entonces, que no admite ANULADO (HU-23) o
-//   PAGO_DEVUELTO (HU-25) o DEVUELTO (HU-26): se quita;
+//   PAGO_DEVUELTO (HU-25), DEVUELTO (HU-26) o LISTO (HU-28): se quita;
 // - antes de HU-23, el cliente y los datos de retiro eran obligatorios, y una venta del mostrador puede no tenerlos;
 // - los pedidos de antes de HU-23 no tienen canal: son todos en línea;
-// - antes de HU-26, movimiento_stock.tipo era un enum de MySQL, que no admite DEVOLUCION: pasa a varchar.
+// - antes de HU-26, movimiento_stock.tipo era un enum de MySQL, que no admite DEVOLUCION: pasa a varchar;
+// - los pedidos en línea pagados antes de HU-28 y sin entregar no tienen código de retiro: reciben uno.
 // En H2 y en una base nueva los pasos 1 a 3 no encuentran nada. Corre con los beans ya creados (el esquema de Hibernate
 // ya está al día) y antes de que arranquen el servidor web y las tareas programadas; si un cambio falla, la API no
 // arranca
@@ -50,7 +52,7 @@ public class PedidoAlArrancar implements SmartInitializingSingleton {
 				join information_schema.check_constraints cc
 				  on cc.constraint_schema = tc.constraint_schema and cc.constraint_name = tc.constraint_name
 				where tc.table_schema = database() and tc.table_name = 'pedido' and tc.constraint_type = 'CHECK'
-				  and cc.check_clause like '%PENDIENTE_PAGO%' and cc.check_clause not like '%''DEVUELTO%'""",
+				  and cc.check_clause like '%PENDIENTE_PAGO%' and cc.check_clause not like '%''LISTO%'""",
 				String.class)) {
 			jdbc.execute("alter table pedido drop check `" + check.replace("`", "``") + "`");
 			log.info("Se quitó el check {} de pedido, que no admitía los estados de ahora", check);
@@ -65,6 +67,14 @@ public class PedidoAlArrancar implements SmartInitializingSingleton {
 		int sinCanal = jdbc.update("update pedido set canal = 'EN_LINEA' where canal is null");
 		if (sinCanal > 0) {
 			log.info("{} pedidos de antes quedaron con canal EN_LINEA", sinCanal);
+		}
+		List<Long> sinCodigo = jdbc.queryForList("""
+				select id_pedido from pedido
+				where codigo_retiro is null and canal = 'EN_LINEA' and estado = 'PAGADO'""", Long.class);
+		if (!sinCodigo.isEmpty()) {
+			jdbc.batchUpdate("update pedido set codigo_retiro = ? where id_pedido = ?",
+					sinCodigo.stream().map(id -> new Object[] { Pedido.codigoAlAzar(), id }).toList());
+			log.info("{} pedidos pagados de antes recibieron su código de retiro", sinCodigo.size());
 		}
 	}
 

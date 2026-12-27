@@ -90,34 +90,34 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 	Page<FilaDePedido> misPedidos(@Param("idUsuario") Long idUsuario,
 			@Param("visibles") Collection<EstadoPedido> visibles, Pageable pagina);
 
-	// La lista del personal (HU-17 RF-1 a RF-3): todos los clientes, con un estado o todos (null), un canal o todos
+	// La lista del personal (HU-17 RF-1 a RF-3): todos los clientes, con los estados pedidos, un canal o todos
 	// (null, HU-23 RF-16) y, si hay texto, por el nombre de quien retira (patrón LIKE ya normalizado) o por el número.
 	// El orden lo pone quien llama
 	@Query(value = """
 			select new bo.edu.uagrm.tienda.repository.PedidoRepository$FilaDeDespacho(
 				p.idPedido, p.estado, p.confirmado, p.pagado, p.nombreRetira, size(p.lineas), p.total, p.canal)
 			from Pedido p
-			where (:estado is null or p.estado = :estado)
+			where p.estado in :estados
 			and (:canal is null or p.canal = :canal)
 			and (:patron is null or p.busquedaRetira like :patron escape '!' or p.idPedido = :numero)""",
 			countQuery = """
 					select count(p) from Pedido p
-					where (:estado is null or p.estado = :estado)
+					where p.estado in :estados
 					and (:canal is null or p.canal = :canal)
 					and (:patron is null or p.busquedaRetira like :patron escape '!' or p.idPedido = :numero)""")
-	Page<FilaDeDespacho> despacho(@Param("estado") EstadoPedido estado, @Param("canal") Canal canal,
+	Page<FilaDeDespacho> despacho(@Param("estados") Collection<EstadoPedido> estados, @Param("canal") Canal canal,
 			@Param("patron") String patron, @Param("numero") Long numero, Pageable pagina);
 
 	// Los pedidos de antes de HU-17, para BusquedaAlArrancar
 	List<Pedido> findByBusquedaRetiraIsNullAndNombreRetiraIsNotNull();
 
-	// Lo que de cada producto sigue en el estante por un pedido: reservado (pendiente de pago) o pagado sin entregar
+	// Lo que de cada producto sigue en el estante por un pedido: reservado (pendiente de pago), o pagado o listo sin entregar
 	// (HU-08 RF-15). Los productos sin pedidos abiertos no vienen
 	@Query("""
 			select new bo.edu.uagrm.tienda.repository.PedidoRepository$Comprometido(l.producto.idProducto, sum(l.cantidad))
 			from LineaPedido l
 			where l.pedido.estado in (bo.edu.uagrm.tienda.entity.EstadoPedido.PENDIENTE_PAGO,
-				bo.edu.uagrm.tienda.entity.EstadoPedido.PAGADO)
+				bo.edu.uagrm.tienda.entity.EstadoPedido.PAGADO, bo.edu.uagrm.tienda.entity.EstadoPedido.LISTO)
 			and l.producto.idProducto in :idsProductos
 			group by l.producto.idProducto""")
 	List<Comprometido> comprometidos(@Param("idsProductos") Collection<Long> idsProductos);
@@ -130,7 +130,7 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 	@Query("""
 			select l.cantidad from LineaPedido l
 			where l.pedido.estado in (bo.edu.uagrm.tienda.entity.EstadoPedido.PENDIENTE_PAGO,
-				bo.edu.uagrm.tienda.entity.EstadoPedido.PAGADO)
+				bo.edu.uagrm.tienda.entity.EstadoPedido.PAGADO, bo.edu.uagrm.tienda.entity.EstadoPedido.LISTO)
 			and l.producto.idProducto = :idProducto""")
 	List<BigDecimal> cantidadesAbiertas(@Param("idProducto") Long idProducto);
 

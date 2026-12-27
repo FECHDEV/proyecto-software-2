@@ -38,6 +38,40 @@ class PedidoTest {
 				.isInstanceOf(IllegalStateException.class);
 	}
 
+	// HU-28 RF-1, RF-10, RF-11: 6 números con sus ceros de adelante; equivocarse gasta un intento y acertar no
+	@Test
+	void elCodigoDeRetiroNaceAlPagarYCuentaLosIntentos() {
+		Pedido pedido = pendiente();
+		assertThat(pedido.getCodigoRetiro()).isNull();
+		pedido.pagar(AHORA);
+		String codigo = pedido.getCodigoRetiro();
+
+		assertThat(codigo).matches("\\d{6}");
+		assertThat(pedido.probarCodigo(codigo)).isTrue();
+		assertThat(pedido.intentosDeCodigo()).isEqualTo(5);
+		String otro = codigo.equals("000000") ? "000001" : "000000";
+		for (int i = 0; i < 5; i++) {
+			assertThat(pedido.probarCodigo(otro)).isFalse();
+		}
+		assertThat(pedido.intentosDeCodigo()).isZero();
+		assertThatThrownBy(() -> pedido.probarCodigo(codigo)).isInstanceOf(IllegalStateException.class);
+	}
+
+	// HU-28 RF-5, RF-7: solo desde pagado, y queda quién y cuándo
+	@Test
+	void marcarListoSoloDesdePagado() {
+		Pedido pedido = pendiente();
+		assertThatThrownBy(() -> pedido.marcarListo(empleado, AHORA)).isInstanceOf(IllegalStateException.class);
+		pedido.pagar(AHORA);
+
+		pedido.marcarListo(empleado, AHORA.plusHours(1));
+
+		assertThat(pedido.getEstado()).isEqualTo(EstadoPedido.LISTO);
+		assertThat(pedido.getListoPor()).isSameAs(empleado);
+		assertThat(pedido.getListo()).isEqualTo(AHORA.plusHours(1));
+		assertThatThrownBy(() -> pedido.marcarListo(empleado, AHORA)).isInstanceOf(IllegalStateException.class);
+	}
+
 	// HU-17 RF-3: el nombre de quien retira se guarda también sin tildes ni mayúsculas, para buscarlo
 	@Test
 	void guardaElNombreDeQuienRetiraParaBuscarlo() {

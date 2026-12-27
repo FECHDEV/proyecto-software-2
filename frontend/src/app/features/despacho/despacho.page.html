@@ -48,7 +48,7 @@
     <p class="vacio" role="status">
       No hay pedidos con ese filtro.
       <!-- Una venta del mostrador se entrega al cobrarse: «Pagado» solo la muestra con un pago tardío (HU-23) -->
-      @if (filtros().canal === 'TIENDA' && filtros().estado === 'PAGADO') {
+      @if (filtros().canal === 'TIENDA' && (filtros().estado === 'POR_ENTREGAR' || filtros().estado === 'PAGADO')) {
         Las ventas en tienda se entregan al cobrarlas: elija «Todos» en el estado para verlas.
       }
     </p>

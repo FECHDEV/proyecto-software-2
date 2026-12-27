@@ -217,7 +217,7 @@ class DevolucionProductosIntegracionTest {
 		Integer idPedido = pedido(ana, "Ana Paz");
 		assertThat(post(PEDIDOS + "/{id}/cobro", ana, "", idPedido)).hasStatus(HttpStatus.OK);
 		pagar(idPedido);
-		assertThat(post(DESPACHO + "/{id}/entrega", empleado, "", idPedido)).hasStatus(HttpStatus.OK);
+		assertThat(post(DESPACHO + "/{id}/entrega", empleado, "{\"motivoSinCodigo\":\"Con documento\"}", idPedido)).hasStatus(HttpStatus.OK);
 		return idPedido;
 	}
 

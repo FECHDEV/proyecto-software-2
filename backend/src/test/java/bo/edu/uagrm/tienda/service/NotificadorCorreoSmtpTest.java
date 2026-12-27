@@ -256,6 +256,37 @@ class NotificadorCorreoSmtpTest {
 		assertThat(partes(enviado())).allSatisfy(parte -> assertThat(parte).contains("2,5 × Bs 12,00 / metro"));
 	}
 
+	// HU-28 RF-6: el código, quién retira, dónde y cuándo, y el enlace
+	@Test
+	void elPedidoListoLlevaElCodigoYElRetiro() throws Exception {
+		notificador.enviarPedidoListo(pedido(), "048213");
+
+		MimeMessage mensaje = enviado();
+		assertThat(mensaje.getAllRecipients()).containsExactly(new InternetAddress("ana@mail.com"));
+		assertThat(mensaje.getSubject()).isEqualTo("Pedido N.º 12 listo para retirar en Tienda");
+		assertThat(partes(mensaje)).hasSize(2).allSatisfy(parte -> assertThat(parte)
+				.contains("N.º 12", "048213", "Ana Pérez", "Av. Principal 123", "Lunes a sábado, de 8:00 a 18:00")
+				.contains("https://tienda.bo/mis-pedidos/12")
+				.doesNotContain("\r"));
+		assertThat(partes(mensaje).get(1)).doesNotContain("\t");
+	}
+
+	// HU-28 RF-6, HU-21 RF-8
+	@Test
+	void elPedidoListoEscapaLosDatosEnElHtml() throws Exception {
+		notificador.enviarPedidoListo(pedido("<b>raro</b>", "<script>x</script>"), "048213");
+
+		assertThat(partes(enviado()).get(1)).doesNotContain("<b>raro</b>", "<script>");
+	}
+
+	// HU-28 RF-19: dice dónde está el código
+	@Test
+	void elPedidoPagadoDiceDondeEstaElCodigo() throws Exception {
+		notificador.enviarPedidoPagado(pedido());
+
+		assertThat(partes(enviado())).allSatisfy(parte -> assertThat(parte).contains("código de retiro"));
+	}
+
 	// HU-21 RF-4
 	@Test
 	void elPagoADevolverLlevaNumeroMontoYElAvisoDelTelefono() throws Exception {

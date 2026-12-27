@@ -1,0 +1,18 @@
+@use '../../../styles/dialogo-de-formulario';
+
+// Se compara dígito por dígito con lo que dicta el cliente
+.codigo {
+	font-size: 24px;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: 0.12em;
+}
+
+.sin-intentos {
+	padding: var(--app-espacio-3);
+	background: var(--app-aviso-fondo);
+	color: var(--app-aviso);
+}
+
+p {
+	overflow-wrap: anywhere;
+}

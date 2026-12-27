@@ -1,0 +1,78 @@
+<button type="button" class="principal abrir" [attr.aria-disabled]="enviando() ? 'true' : null" (click)="abrir()">
+  Registrar entrega
+</button>
+
+<dialog #dialogo aria-labelledby="titulo-entrega" aria-describedby="mensaje-entrega" (cancel)="cancelar($event)">
+  <form (submit)="registrar($event)" novalidate>
+    <h2 id="titulo-entrega">Entregar el pedido N.º&nbsp;{{ ficha().idPedido }}</h2>
+    <p id="mensaje-entrega">
+      Lo retira {{ ficha().nombreRetira }}, teléfono {{ ficha().telefonoRetira }}. La entrega no se puede deshacer.
+    </p>
+
+    @if (ficha().intentosDeCodigo > 0) {
+      <fieldset>
+        <legend>Cómo se comprueba</legend>
+        <label class="opcion">
+          <input type="radio" value="CODIGO" [formField]="formulario.como" />
+          Con el código de retiro
+        </label>
+        <label class="opcion">
+          <input type="radio" value="DOCUMENTO" [formField]="formulario.como" />
+          No tiene el código
+        </label>
+      </fieldset>
+    } @else {
+      <!-- HU-28 RF-11 -->
+      <p class="sin-intentos" role="status">
+        Se agotaron los 5 intentos con el código de este pedido. Entréguelo con el documento.
+      </p>
+    }
+
+    @if (!formulario.codigo().hidden()) {
+      <div class="campo">
+        <label for="entrega-codigo">Código de retiro</label>
+        <input
+          id="entrega-codigo"
+          class="codigo"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          spellcheck="false"
+          [formField]="formulario.codigo"
+          [attr.aria-invalid]="mensajeDe('codigo') ? 'true' : null"
+          [attr.aria-describedby]="mensajeDe('codigo') ? 'error-codigo' : 'ayuda-codigo'"
+        />
+        <p class="ayuda" id="ayuda-codigo">Pídaselo a quien lo retira: está en la página de su pedido.</p>
+        @if (mensajeDe('codigo'); as mensaje) {
+          <p class="error" id="error-codigo" role="alert">{{ mensaje }}</p>
+        }
+      </div>
+    }
+
+    @if (!formulario.motivoSinCodigo().hidden()) {
+      <div class="campo">
+        <label for="entrega-motivoSinCodigo">Por qué se entrega sin el código</label>
+        <textarea
+          id="entrega-motivoSinCodigo"
+          rows="2"
+          [formField]="formulario.motivoSinCodigo"
+          [attr.aria-invalid]="mensajeDe('motivoSinCodigo') ? 'true' : null"
+          [attr.aria-describedby]="mensajeDe('motivoSinCodigo') ? 'error-motivo' : 'ayuda-motivo'"
+        ></textarea>
+        <p class="ayuda" id="ayuda-motivo">Compare antes el nombre con su documento. El motivo solo lo ve el personal.</p>
+        @if (mensajeDe('motivoSinCodigo'); as mensaje) {
+          <p class="error" id="error-motivo" role="alert">{{ mensaje }}</p>
+        }
+      </div>
+    }
+
+    <div class="botones">
+      <button type="button" class="secundario" [attr.aria-disabled]="enviando() ? 'true' : null" (click)="cancelar()">
+        Cancelar
+      </button>
+      <button type="submit" class="principal" [attr.aria-disabled]="enviando() ? 'true' : null">
+        {{ enviando() ? 'Registrando…' : 'Entregar' }}
+      </button>
+    </div>
+  </form>
+</dialog>

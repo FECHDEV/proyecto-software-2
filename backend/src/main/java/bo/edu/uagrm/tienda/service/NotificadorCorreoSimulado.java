@@ -34,4 +34,11 @@ public class NotificadorCorreoSimulado implements NotificadorCorreo {
 		log.info("[Correo simulado] Pago a devolver N.º {} para {} <{}>. Monto: {}", pedido.numero(), pedido.nombre(),
 				pedido.correo(), pedido.total());
 	}
+
+	// Sin el código de retiro: está en la página del pedido (HU-28 RF-3)
+	@Override
+	public void enviarPedidoListo(CorreoDelPedido pedido, String codigo) {
+		log.info("[Correo simulado] Pedido listo para retirar N.º {} para {} <{}>", pedido.numero(), pedido.nombre(),
+				pedido.correo());
+	}
 }

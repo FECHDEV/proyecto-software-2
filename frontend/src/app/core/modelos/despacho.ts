@@ -3,12 +3,14 @@ import { Canal, MedioPago } from './venta';
 
 // Espejo de PedidoDespachoResumenResponse y PedidoDespachoResponse del backend (HU-17)
 
-// TODOS no filtra; sin filtro en la dirección, la lista es la de «Pagado» (RF-2)
-export type EstadoDeDespacho = EstadoDePedido | 'TODOS';
+// TODOS no filtra; POR_ENTREGAR junta «Pagado» y «Listo para retirar», y es la lista de entrada (HU-28 RF-14)
+export type EstadoDeDespacho = EstadoDePedido | 'POR_ENTREGAR' | 'TODOS';
 
 // En el orden del selector: lo que espera retiro primero
 export const ESTADOS_DE_DESPACHO: readonly EstadoDeDespacho[] = [
+	'POR_ENTREGAR',
 	'PAGADO',
+	'LISTO',
 	'ENTREGADO',
 	'PENDIENTE_PAGO',
 	'PAGO_A_DEVOLVER',
@@ -31,12 +33,12 @@ export interface FiltrosDeDespacho {
 	pagina: number;
 }
 
-// Lo que filtra, para la dirección y para la API: «Pagado» es lo de entrada y
+// Lo que filtra, para la dirección y para la API: «Por entregar» es lo de entrada y
 // no viaja, como todos los canales, el texto vacío y la primera página
 export function consultaDeDespacho(filtros: FiltrosDeDespacho): Record<string, string | number> {
 	const texto = filtros.texto.trim();
 	return {
-		...(filtros.estado === 'PAGADO' ? {} : { estado: filtros.estado }),
+		...(filtros.estado === 'POR_ENTREGAR' ? {} : { estado: filtros.estado }),
 		...(filtros.canal === 'TODOS' ? {} : { canal: filtros.canal }),
 		...(texto === '' ? {} : { texto }),
 		...(filtros.pagina > 0 ? { pagina: filtros.pagina } : {}),
@@ -90,7 +92,17 @@ export interface FichaDePedido {
 	// El último día en que se aceptan (AAAA-MM-DD), null si no está entregado; devolvible: si hoy se aceptan (RF-1)
 	devolverHasta: string | null;
 	devolvible: boolean;
+	// Quién lo marcó listo para retirar y cuándo; null si no se marcó (HU-28 RF-5)
+	listo: string | null;
+	listoPor: string | null;
+	// Los códigos equivocados que todavía se aceptan (RF-10). El código no llega nunca al personal (RF-3)
+	intentosDeCodigo: number;
+	// Por qué se entregó sin el código (RF-12)
+	motivoSinCodigo: string | null;
 }
+
+// Espejo de EntregaRequest (HU-28 RF-9, RF-12): uno de los dos. Una venta del mostrador va sin ninguno
+export type DatosDeEntrega = { codigo: string } | { motivoSinCodigo: string };
 
 // Espejo de DevolucionDespachoResponse: con lo que solo ve el personal
 export interface DevolucionEnFicha extends DevolucionDeProductos {

@@ -411,6 +411,10 @@ class InventarioIntegracionTest {
 			case PENDIENTE_PAGO -> {
 			}
 			case PAGADO -> pedido.pagar(ahora);
+			case LISTO -> {
+				pedido.pagar(ahora);
+				pedido.marcarListo(usuario, ahora);
+			}
 			case ENTREGADO -> {
 				pedido.pagar(ahora);
 				pedido.entregar(usuario, ahora);
@@ -432,6 +436,16 @@ class InventarioIntegracionTest {
 		pedidoEn(EstadoPedido.PENDIENTE_PAGO, taladro, "3");
 		pedidoEn(EstadoPedido.PAGADO, taladro, "2");
 		return taladro;
+	}
+
+	// HU-28 RF-16: preparado pero sin retirar, sigue en el estante
+	@Test
+	void unPedidoListoSigueComprometido() throws Exception {
+		Integer taladro = conPedidosAbiertos();
+		pedidoEn(EstadoPedido.LISTO, taladro, "4");
+
+		assertThat(get(INVENTARIO + "/{id}", empleado, taladro)).bodyJson().extractingPath("$.comprometido")
+				.isEqualTo(9.0);
 	}
 
 	// HU-08 RF-15: los entregados, cancelados, vencidos y con el pago a devolver ya no están en el estante por un pedido

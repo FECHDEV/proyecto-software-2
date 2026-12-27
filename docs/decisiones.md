@@ -17,7 +17,7 @@ solo las secciones que tocan la tarea. Al agregar una decisión, sumarla al
 - **[Seguridad](#seguridad)**: [`Usuario` es una sola clase con `rol` enumerado](#usuario-es-una-sola-clase-con-rol-enumerado) · [Autenticación por JWT stateless](#autenticación-por-jwt-stateless) · [Contraseñas con BCrypt](#contraseñas-con-bcrypt) · [Administrador inicial al arrancar](#administrador-inicial-al-arrancar) · [Registro](#registro) · [Inicio de sesión](#inicio-de-sesión) · [Recuperación de contraseña](#recuperación-de-contraseña) · [Verificación del correo](#verificación-del-correo) · [Datos personales](#datos-personales) · [Gestión de usuarios](#gestión-de-usuarios) · [Política de contenido](#política-de-contenido)
 - **[Notificaciones](#notificaciones)**: [Envío de correo detrás de `NotificadorCorreo`](#envío-de-correo-detrás-de-notificadorcorreo) · [Gmail por SMTP, sin servidor de correo propio](#gmail-por-smtp-sin-servidor-de-correo-propio) · [Correos del pedido](#correos-del-pedido)
 - **[Sistema de diseño (frontend)](#sistema-de-diseño-frontend)**: [La aplicación es un producto, no un trabajo académico](#la-aplicación-es-un-producto-no-un-trabajo-académico) · [Lo visual vive en `DESIGN.md`](#lo-visual-vive-en-designmd) · [Decisiones técnicas del frontend](#decisiones-técnicas-del-frontend) · [ESLint](#eslint)
-- **[Decisiones del proyecto](#decisiones-del-proyecto)**: [Tienda propia, no marketplace](#tienda-propia-no-marketplace) · [Roles de la tienda](#roles-de-la-tienda) · [Pago con Libélula, sin facturación SIAT](#pago-con-libélula-sin-facturación-siat) · [Rediseño del frontend dentro del flujo](#rediseño-del-frontend-dentro-del-flujo) · [Rubro: ferretería, con vista 3D](#rubro-ferretería-con-vista-3d) · [Visor 3D y modelos](#visor-3d-y-modelos) · [Categorías del catálogo](#categorías-del-catálogo) · [Productos](#productos) · [Inventario](#inventario) · [Catálogo público](#catálogo-público) · [Detalle del producto](#detalle-del-producto) · [Carrito](#carrito) · [Pedidos](#pedidos) · [Pagos](#pagos) · [Reportes](#reportes) · [Exportar reportes](#exportar-reportes) · [Catálogo de demostración](#catálogo-de-demostración) · [Fotos achicadas](#fotos-achicadas) · [Venta en tienda](#venta-en-tienda) · [Descuentos](#descuentos) · [Devolución del dinero](#devolución-del-dinero) · [Devolución de productos](#devolución-de-productos) · [Cierre de caja](#cierre-de-caja)
+- **[Decisiones del proyecto](#decisiones-del-proyecto)**: [Tienda propia, no marketplace](#tienda-propia-no-marketplace) · [Roles de la tienda](#roles-de-la-tienda) · [Pago con Libélula, sin facturación SIAT](#pago-con-libélula-sin-facturación-siat) · [Rediseño del frontend dentro del flujo](#rediseño-del-frontend-dentro-del-flujo) · [Rubro: ferretería, con vista 3D](#rubro-ferretería-con-vista-3d) · [Visor 3D y modelos](#visor-3d-y-modelos) · [Categorías del catálogo](#categorías-del-catálogo) · [Productos](#productos) · [Inventario](#inventario) · [Catálogo público](#catálogo-público) · [Detalle del producto](#detalle-del-producto) · [Carrito](#carrito) · [Pedidos](#pedidos) · [Pagos](#pagos) · [Reportes](#reportes) · [Exportar reportes](#exportar-reportes) · [Catálogo de demostración](#catálogo-de-demostración) · [Fotos achicadas](#fotos-achicadas) · [Venta en tienda](#venta-en-tienda) · [Descuentos](#descuentos) · [Devolución del dinero](#devolución-del-dinero) · [Devolución de productos](#devolución-de-productos) · [Cierre de caja](#cierre-de-caja) · [Listo para retirar y código de retiro](#listo-para-retirar-y-código-de-retiro)
 
 ---
 
@@ -721,6 +721,9 @@ le escribe a la cuenta que hizo el pedido en dos momentos:
   falla, solo queda en el log: el pedido ya está pagado.
 - Sin correos al crear, cancelar, vencer ni entregar el pedido, ni copia a la
   tienda.
+- *27/12/2026 (HU-28):* se suma **«Pedido listo para retirar»,** cuando el
+  personal lo marca, con el código de retiro, quién retira, la dirección, el
+  horario y el enlace. «Pedido pagado» dice dónde está el código, sin escribirlo.
 
 **Motivo:** el comprobante de la pasarela es del dinero; el del pedido lo
 tiene solo la tienda. Con la devolución fuera del sistema, el teléfono que
@@ -1302,6 +1305,8 @@ retira en la tienda.
   **Motivo:** en una tienda de un solo local, el pedido pagado ya se puede
   armar en el momento; un paso intermedio y su correo no agregan nada, y
   comparar el nombre con el documento alcanza sin sumar un código.
+  *27/12/2026 (HU-28):* cambió: hay un paso opcional con su correo y un código
+  de retiro (ver «Listo para retirar y código de retiro»).
 - *17/11/2026 (ampliación de HU-14, entrevista con Fabio).* **El comprobante
   del Cliente:** en la página de su pedido «Pagado» o «Entregado», «Ver
   comprobante» lleva a `/mis-pedidos/:id/comprobante`, con el mismo ticket del
@@ -1847,3 +1852,29 @@ lo decidido en «Venta en tienda»**, donde el arqueo quedaba fuera.
 
 **Motivo:** con una caja por persona, cada diferencia tiene un responsable. Si
 quien cuenta ve antes lo esperado, anota ese número y el conteo no prueba nada.
+
+### Listo para retirar y código de retiro
+
+*27/12/2026, HU-28, decisiones de Fabio.* **Cambia «La entrega» de «Pedidos»**
+(21/10/2026), que era un solo paso, sin correo ni código.
+
+- **«Listo para retirar» es opcional,** entre «Pagado» y «Entregado». Lo marcan
+  el Empleado y el Administrador, no se deshace y envía un correo. Un «Pagado»
+  también se entrega.
+- **Código de retiro:** 6 números al azar, desde que se paga. Lo ve solo el
+  Cliente, en la página de su pedido y en el correo de «listo». El personal lo
+  escribe y el sistema dice si coincide; ninguna respuesta del personal lo lleva.
+- **Sin el código,** se compara el documento y se anota un motivo obligatorio.
+  Queda quién lo entregó y que fue sin código.
+- **5 intentos equivocados por pedido.** Después no sirve ni el correcto: solo el
+  documento con el motivo.
+- **«Por entregar»** (Pagado y Listo para retirar) es la lista de entrada del
+  personal, el pagado hace más tiempo primero.
+- **En todo lo demás es como «Pagado»:** venta en los reportes, comprobante y
+  stock comprometido.
+- **La venta del mostrador no lleva código:** se entrega al cobrarla.
+- Se guarda como `LISTO`: el nombre completo no entra en `varchar(15)`.
+
+**Motivo:** el Cliente venía sin saber si su pedido estaba preparado, y el número
+y el nombre los puede saber otra persona. Si el personal viera el código, no
+probaría que se lo dijo el cliente.

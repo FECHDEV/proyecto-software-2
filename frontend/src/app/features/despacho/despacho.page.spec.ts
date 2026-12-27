@@ -102,15 +102,17 @@ describe('DespachoPage', () => {
     ]);
   });
 
-  // HU-17 RF-2
-  it('de entrada filtra Pagado', async () => {
+  // HU-17 RF-2, HU-28 RF-14
+  it('de entrada filtra Por entregar', async () => {
     await abrir(pagina([fila({})]));
 
-    expect(despacho.filtros!()).toEqual({ estado: 'PAGADO', canal: 'TODOS', texto: '', pagina: 0 });
-    expect(selectorDeEstado().value).toBe('PAGADO');
+    expect(despacho.filtros!()).toEqual({ estado: 'POR_ENTREGAR', canal: 'TODOS', texto: '', pagina: 0 });
+    expect(selectorDeEstado().value).toBe('POR_ENTREGAR');
     const opciones = Array.from(selectorDeEstado().options).map((opcion) => opcion.textContent?.trim());
     expect(opciones).toEqual([
+      'Por entregar',
       'Pagado',
+      'Listo para retirar',
       'Entregado',
       'Pendiente de pago',
       'Pago a devolver',
@@ -143,7 +145,7 @@ describe('DespachoPage', () => {
     expect(url()).toBe('/pedidos?estado=TODOS&texto=jos%C3%A9');
     expect(busqueda.value).toBe(' josé ');
 
-    selectorDeEstado().value = 'PAGADO';
+    selectorDeEstado().value = 'POR_ENTREGAR';
     selectorDeEstado().dispatchEvent(new Event('change'));
     await harness.fixture.whenStable();
     expect(url()).toBe('/pedidos?texto=jos%C3%A9');
@@ -176,8 +178,8 @@ describe('DespachoPage', () => {
   it('una dirección que no sirve muestra lo más cercano', async () => {
     await abrir(pagina([fila({})]), '/pedidos?estado=xx&pagina=-3');
 
-    expect(despacho.filtros!()).toEqual({ estado: 'PAGADO', canal: 'TODOS', texto: '', pagina: 0 });
-    expect(selectorDeEstado().value).toBe('PAGADO');
+    expect(despacho.filtros!()).toEqual({ estado: 'POR_ENTREGAR', canal: 'TODOS', texto: '', pagina: 0 });
+    expect(selectorDeEstado().value).toBe('POR_ENTREGAR');
   });
 
   // HU-17 RF-12: si el servidor acomodó la página, la dirección muestra la que se ve

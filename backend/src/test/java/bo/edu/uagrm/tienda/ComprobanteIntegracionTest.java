@@ -261,7 +261,7 @@ class ComprobanteIntegracionTest {
 	@Test
 	void enLineaEntregadoTambienTieneComprobante() throws Exception {
 		Integer idPedido = pagado(ana);
-		assertThat(post("/api/despacho/pedidos/{id}/entrega", eva, "", idPedido)).hasStatus(HttpStatus.OK);
+		assertThat(post("/api/despacho/pedidos/{id}/entrega", eva, "{\"motivoSinCodigo\":\"Con documento\"}", idPedido)).hasStatus(HttpStatus.OK);
 
 		MvcTestResult resultado = comprobante(ana, idPedido);
 

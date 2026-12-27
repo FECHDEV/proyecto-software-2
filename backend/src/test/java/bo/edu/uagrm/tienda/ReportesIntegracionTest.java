@@ -232,6 +232,16 @@ class ReportesIntegracionTest {
 		assertThat(resumen).bodyJson().extractingPath("$.actual.pedidos").isEqualTo(3);
 	}
 
+	// HU-28 RF-16: listo para retirar ya es una venta
+	@Test
+	void unPedidoListoCuentaComoVenta() throws Exception {
+		Pedido listo = pagado(ana, dia(10, 5, 10, 0), 2);
+		listo.marcarListo(personal, dia(10, 6, 10, 0));
+		pedidoRepository.save(listo);
+
+		assertThat(ventas(contador, OCTUBRE)).bodyJson().extractingPath("$.actual.ingresos").isEqualTo(100.0);
+	}
+
 	// HU-18 RF-4, RF-6: el pago a devolver no suma, va aparte
 	@Test
 	void pagoADevolverVaAparte() throws Exception {
