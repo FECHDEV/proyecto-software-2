@@ -1,0 +1,193 @@
+<div class="cabecera">
+  <p class="dueno">{{ caja().propia ? 'Su caja' : 'Caja de ' + caja().cajero }}</p>
+  <p class="estado" [class]="'tono-' + estado().tono">{{ estado().texto }}</p>
+</div>
+
+@if (caja().cerrada === null && !caja().sirveHoy) {
+  <p class="nota">Se abrió otro día y sigue abierta: hay que contarla y cerrarla antes de abrir otra.</p>
+}
+<div class="avisos">
+  <div role="alert">
+    @if (aviso()) {
+      <p class="aviso">{{ aviso() }}</p>
+    }
+  </div>
+  <div role="status">
+    @if (hecho()) {
+      <p class="aviso exito">{{ hecho() }}</p>
+    }
+  </div>
+</div>
+
+<div class="columnas">
+  <section class="bloque" aria-labelledby="titulo-cuenta">
+    <h2 id="titulo-cuenta">La cuenta</h2>
+    <dl>
+      <div>
+        <dt>Abierta</dt>
+        <dd>{{ cuando(caja().abierta) }}</dd>
+      </div>
+      <div>
+        <dt>Monto inicial</dt>
+        <dd>{{ precio(caja().montoInicial) }}</dd>
+      </div>
+      @for (concepto of conceptos(); track concepto.nombre) {
+        <div>
+          <dt>{{ concepto.nombre }}</dt>
+          <dd>{{ concepto.monto }}</dd>
+        </div>
+      }
+      @if (caja().totales; as totales) {
+        <div class="fuerte">
+          <dt>Esperado</dt>
+          <dd>{{ precio(totales.esperado) }}</dd>
+        </div>
+      }
+      @if (caja().cerrada; as cerrada) {
+        <div class="fuerte">
+          <dt>Contado</dt>
+          <dd>{{ precio(caja().contado!) }}</dd>
+        </div>
+        <div>
+          <dt>Cerrada</dt>
+          <dd>{{ cuando(cerrada) }}, por {{ caja().cerradaPor }}</dd>
+        </div>
+      }
+    </dl>
+    @if (caja().nota; as nota) {
+      <p class="nota">Nota: {{ nota }}</p>
+    }
+    @if (caja().totales === null) {
+      <p class="ayuda">Lo esperado se muestra al cerrar la caja.</p>
+    }
+  </section>
+
+  @if (caja().cerrada === null) {
+    <div class="columna">
+      <!-- RF-10, RF-11 -->
+      <section class="bloque" aria-labelledby="titulo-cierre">
+        <h2 id="titulo-cierre">Cerrar la caja</h2>
+        <form (submit)="cerrar($event)" novalidate>
+          <div class="campo">
+            <label for="caja-contado">Efectivo contado (Bs)</label>
+            <input
+              id="caja-contado"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              [formField]="cierre.contado"
+              [attr.aria-invalid]="mensajeDelCierre('contado') ? 'true' : null"
+              [attr.aria-describedby]="mensajeDelCierre('contado') ? 'error-contado' : 'ayuda-contado'"
+            />
+            <p class="ayuda" id="ayuda-contado">Todo lo que hay en la caja, con el monto inicial.</p>
+            @if (mensajeDelCierre('contado'); as mensaje) {
+              <p class="error" id="error-contado" role="alert">{{ mensaje }}</p>
+            }
+          </div>
+          <div class="campo">
+            <label for="caja-nota">Nota</label>
+            <textarea
+              id="caja-nota"
+              rows="2"
+              [formField]="cierre.nota"
+              [attr.aria-invalid]="mensajeDelCierre('nota') || noCoincide() ? 'true' : null"
+              [attr.aria-describedby]="mensajeDelCierre('nota') || noCoincide() ? 'error-nota' : 'ayuda-nota'"
+            ></textarea>
+            <p class="ayuda" id="ayuda-nota">Obligatoria si lo contado no coincide con lo esperado.</p>
+            @if (mensajeDelCierre('nota'); as mensaje) {
+              <p class="error" id="error-nota" role="alert">{{ mensaje }}</p>
+            } @else if (noCoincide()) {
+              <p class="error" id="error-nota" role="alert">
+                {{ textoSiNoCoincide }}
+              </p>
+            }
+          </div>
+          <button type="submit" class="principal" [attr.aria-disabled]="enviando() ? 'true' : null">
+            Cerrar la caja
+          </button>
+        </form>
+      </section>
+
+      <!-- RF-5 -->
+      @if (caja().propia && caja().sirveHoy) {
+        <section class="bloque" aria-labelledby="titulo-movimiento">
+          <h2 id="titulo-movimiento">Retiro o ingreso</h2>
+          <form (submit)="anotar($event)" novalidate>
+            <fieldset [attr.aria-describedby]="mensajeDelMovimiento('tipo') ? 'error-tipo' : null">
+              <legend>Qué pasó con el dinero</legend>
+              <label class="opcion">
+                <input type="radio" id="caja-tipo" value="RETIRO" [formField]="movimiento.tipo" />
+                Sale de la caja
+              </label>
+              <label class="opcion">
+                <input type="radio" id="caja-tipo-ingreso" value="INGRESO" [formField]="movimiento.tipo" />
+                Entra a la caja
+              </label>
+              @if (mensajeDelMovimiento('tipo'); as mensaje) {
+                <p class="error" id="error-tipo" role="alert">{{ mensaje }}</p>
+              }
+            </fieldset>
+            <div class="campo">
+              <label for="caja-monto">Monto (Bs)</label>
+              <input
+                id="caja-monto"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                [formField]="movimiento.monto"
+                [attr.aria-invalid]="mensajeDelMovimiento('monto') ? 'true' : null"
+                [attr.aria-describedby]="mensajeDelMovimiento('monto') ? 'error-monto' : null"
+              />
+              @if (mensajeDelMovimiento('monto'); as mensaje) {
+                <p class="error" id="error-monto" role="alert">{{ mensaje }}</p>
+              }
+            </div>
+            <div class="campo">
+              <label for="caja-motivo">Motivo</label>
+              <input
+                id="caja-motivo"
+                type="text"
+                autocomplete="off"
+                [formField]="movimiento.motivo"
+                [attr.aria-invalid]="mensajeDelMovimiento('motivo') ? 'true' : null"
+                [attr.aria-describedby]="mensajeDelMovimiento('motivo') ? 'error-motivo' : 'ayuda-motivo'"
+              />
+              <p class="ayuda" id="ayuda-motivo">
+                Por ejemplo, «Depósito en el banco». No se corrige: un error se compensa con el movimiento contrario.
+              </p>
+              @if (mensajeDelMovimiento('motivo'); as mensaje) {
+                <p class="error" id="error-motivo" role="alert">{{ mensaje }}</p>
+              }
+            </div>
+            <button type="submit" class="secundario" [attr.aria-disabled]="enviando() ? 'true' : null">Anotar</button>
+          </form>
+        </section>
+      }
+    </div>
+  }
+</div>
+
+@if (caja().movimientos.length > 0) {
+  <section class="bloque" aria-labelledby="titulo-movimientos">
+    <h2 id="titulo-movimientos">{{ caja().totales === null ? 'Retiros e ingresos' : 'Movimientos' }}</h2>
+    <ul class="movimientos">
+      @for (cada of caja().movimientos; track cada.idMovimientoCaja) {
+        <li>
+          <span class="que">
+            {{ nombres[cada.tipo] }}
+            @if (cada.idPedido !== null) {
+              <a [routerLink]="['/pedidos', cada.idPedido]">N.º&nbsp;{{ cada.idPedido }}</a>
+            }
+            @if (cada.motivo) {
+              <span class="motivo">{{ cada.motivo }}</span>
+            }
+          </span>
+          <span class="hora">{{ cuando(cada.fecha) }}</span>
+          <span class="monto">{{ conSigno(cada) }}</span>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+<app-dialogo-confirmacion />

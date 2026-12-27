@@ -10,10 +10,11 @@ import {
 	signal,
 	viewChild,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { LucideTrash2 } from '@lucide/angular';
 
-import { mensajeDeError } from '../../core/api/mensajes-error';
+import { CajasService } from '../../core/api/cajas.service';
+import { mensajeDeError, mensajeDelCodigo } from '../../core/api/mensajes-error';
 import { VentasService } from '../../core/api/ventas.service';
 import { ConCambiosSinGuardar } from '../../core/guards/cambios-sin-guardar.guard';
 import { comoError, ErrorApi } from '../../core/modelos/error-api';
@@ -23,13 +24,12 @@ import { unidadPara } from '../../core/modelos/producto';
 import {
 	Comprador,
 	MAXIMO_LINEAS_DE_VENTA,
-	MAXIMO_RECIBIDO,
 	MedioPago,
 	ProductoParaVenta,
 	Venta,
 } from '../../core/modelos/venta';
 import { cantidadConPaso, leerCantidad, problemaDeCantidad } from '../../shared/formato/cantidades';
-import { cantidad, enCentavos, precio } from '../../shared/formato/precios';
+import { cantidad, enCentavos, leerMonto, MAXIMO_MONTO, precio } from '../../shared/formato/precios';
 import { DialogoConfirmacion, PedidoDeConfirmacion } from '../../shared/dialogo-confirmacion/dialogo-confirmacion';
 import { Precio } from '../../shared/precio/precio';
 import { PasoDeCantidad } from '../../shared/paso-de-cantidad/paso-de-cantidad';
@@ -69,7 +69,7 @@ const SALIR_SIN_COBRAR: PedidoDeConfirmacion = {
 
 @Component({
 	selector: 'app-venta',
-	imports: [DialogoConfirmacion, LucideTrash2, PasoDeCantidad, QrDeVenta, BusquedaDeComprador, BusquedaDeProductos,  Precio],
+	imports: [DialogoConfirmacion, LucideTrash2, PasoDeCantidad, QrDeVenta, BusquedaDeComprador, BusquedaDeProductos, Precio, RouterLink],
 	templateUrl: './venta.page.html',
 	styleUrl: './venta.page.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -105,10 +105,22 @@ export class VentaPage implements ConCambiosSinGuardar {
 
 	protected readonly comprador = signal<Comprador | null>(null);
 
+	// --- La caja de quien vende (HU-27 RF-3) ---
+
+	private readonly miCaja = inject(CajasService).mia(signal(true));
+	// Por qué no se cobra en efectivo; vacío si se puede, o si todavía no se sabe: entonces decide el servidor
+	protected readonly sinCaja = computed(() => {
+		const respuesta = this.miCaja.hasValue() ? this.miCaja.value() : undefined;
+		if (respuesta === undefined || respuesta.caja?.sirveHoy === true) {
+			return '';
+		}
+		return mensajeDelCodigo(respuesta.caja === null ? 'CAJA_SIN_ABRIR' : 'CAJA_SIN_CERRAR');
+	});
+
 	// --- El cobro (RF-5 a RF-9) ---
 
 	protected readonly recibido = signal('');
-	protected readonly recibidoLeido = computed(() => leerRecibido(this.recibido()));
+	protected readonly recibidoLeido = computed(() => leerMonto(this.recibido()));
 	protected readonly cambio = computed(() => {
 		const recibido = this.recibidoLeido();
 		return recibido === null ? null : redondear(recibido - this.total());
@@ -248,8 +260,8 @@ export class VentaPage implements ConCambiosSinGuardar {
 			this.errorDeRecibido.set('Escriba lo recibido con números, por ejemplo 100 o 100,50.');
 			return;
 		}
-		if (recibido > MAXIMO_RECIBIDO) {
-			this.errorDeRecibido.set(`Lo recibido admite hasta ${precio(MAXIMO_RECIBIDO)}.`);
+		if (recibido > MAXIMO_MONTO) {
+			this.errorDeRecibido.set(`Lo recibido admite hasta ${precio(MAXIMO_MONTO)}.`);
 			return;
 		}
 		if (recibido < this.total()) {
@@ -386,6 +398,10 @@ export class VentaPage implements ConCambiosSinGuardar {
 			return;
 		}
 		this.error.set(mensajeDeError(error));
+		// HU-27 RF-3: la cerraron mientras armaba la venta, o pasó la medianoche
+		if (error.codigo === 'CAJA_SIN_ABRIR' || error.codigo === 'CAJA_SIN_CERRAR') {
+			this.miCaja.reload();
+		}
 	}
 
 	private async actualizarPrecios(): Promise<void> {
@@ -510,13 +526,6 @@ function centavos(linea: LineaEnVenta): number | null {
 		return null;
 	}
 	return enCentavos(linea.producto.precio, pedida);
-}
-
-// Lo recibido como lo escribe quien cobra: «100», «100,50» o «100.5». null si no tiene esa forma; el tope de
-// 999 999,99 (RF-13) lo revisa el cobro, con su propio aviso
-function leerRecibido(texto: string): number | null {
-	const limpio = texto.trim();
-	return /^\d{1,9}([.,]\d{1,2})?$/.test(limpio) ? Number(limpio.replace(',', '.')) : null;
 }
 
 function redondear(valor: number): number {

@@ -20,6 +20,8 @@ export const ROLES_DE = {
 	reportes: ['ADMINISTRADOR', 'CONTADOR'],
 	// HU-23 RF-23, RF-24: registran el Empleado y el Administrador; el Contador ve el comprobante desde Pedidos
 	ventas: ['ADMINISTRADOR', 'EMPLEADO'],
+	// HU-27 RF-17: la abren y la cierran los que venden; el Contador ve los cierres
+	caja: PERSONAL,
 } as const satisfies Record<string, readonly Rol[]>;
 
 export type Modulo = keyof typeof ROLES_DE;

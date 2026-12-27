@@ -1,0 +1,23 @@
+@use '../../../styles/controles';
+
+:host {
+	display: flex;
+	flex-direction: column;
+	gap: var(--app-espacio-1);
+	min-width: 0;
+}
+
+select[aria-invalid='true'] {
+	border: 2px solid var(--app-error);
+}
+
+.ayuda,
+.error {
+	margin: 0;
+	color: var(--app-texto-suave);
+	font-size: 14px;
+}
+
+.error {
+	color: var(--app-error);
+}

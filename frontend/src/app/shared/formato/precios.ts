@@ -54,3 +54,24 @@ const CANTIDAD = new Intl.NumberFormat('es-BO');
 export function cantidad(valor: number): string {
 	return CANTIDAD.format(valor);
 }
+
+// El efectivo como lo escribe quien cobra o cuenta: «100», «100,50» o «100.5». null si no tiene esa forma; el tope lo
+// revisa cada uno, con su aviso (HU-23 RF-13, HU-27)
+export function leerMonto(texto: string): number | null {
+	const limpio = texto.trim();
+	return /^\d{1,9}([.,]\d{1,2})?$/.test(limpio) ? Number(limpio.replace(',', '.')) : null;
+}
+
+export const MAXIMO_MONTO = 999_999.99;
+
+// Por qué lo escrito no es un monto de la caja (HU-27 RF-1, RF-5, RF-10); null si lo es
+export function problemaDelMonto(texto: string, mayorQueCero: boolean): string | null {
+	const leido = leerMonto(texto);
+	if (leido === null) {
+		return 'Escriba el monto con números, por ejemplo 100 o 100,50.';
+	}
+	if (leido > MAXIMO_MONTO) {
+		return `El monto admite hasta ${precio(MAXIMO_MONTO)}.`;
+	}
+	return mayorQueCero && leido === 0 ? 'El monto tiene que ser mayor que 0.' : null;
+}

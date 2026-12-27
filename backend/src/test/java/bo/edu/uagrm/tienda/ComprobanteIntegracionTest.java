@@ -29,6 +29,7 @@ import bo.edu.uagrm.tienda.PedidoIntegracionTest.RelojDePrueba;
 import bo.edu.uagrm.tienda.entity.Cobro;
 import bo.edu.uagrm.tienda.entity.EstadoCobro;
 import bo.edu.uagrm.tienda.entity.Usuario;
+import bo.edu.uagrm.tienda.repository.CajaRepository;
 import bo.edu.uagrm.tienda.repository.CategoriaRepository;
 import bo.edu.uagrm.tienda.repository.CobroRepository;
 import bo.edu.uagrm.tienda.repository.LineaCarritoRepository;
@@ -63,6 +64,9 @@ class ComprobanteIntegracionTest {
 			return new RelojDePrueba();
 		}
 	}
+
+	@Autowired
+	private CajaRepository cajaRepository;
 
 	@Autowired
 	private MockMvcTester mvc;
@@ -116,6 +120,8 @@ class ComprobanteIntegracionTest {
 		ana = cuentaCon("ana.comp@mail.com", "Ana", "Paz", null);
 		beto = cuentaCon("beto.comp@mail.com", "Beto", "Rojas", null);
 		eva = cuentaCon("eva.comp@mail.com", "Eva", "Suárez", "EMPLEADO");
+		// HU-27 RF-3: para cobrar en efectivo
+		assertThat(post("/api/cajas", eva, "{\"montoInicial\":0}")).hasStatus(HttpStatus.CREATED);
 		idAna = usuarioRepository.findByCorreo("ana.comp@mail.com").orElseThrow().getIdUsuario().intValue();
 		Integer herramientas = id(post("/api/gestion/categorias", admin, "{\"nombre\":\"Herramientas\"}"),
 				"$.idCategoria");
@@ -129,6 +135,7 @@ class ComprobanteIntegracionTest {
 	@AfterEach
 	void limpiar() {
 		reloj.reiniciar();
+		cajaRepository.deleteAll();
 		lineaRepository.deleteAll();
 		movimientoRepository.deleteAll();
 		cobroRepository.deleteAll();

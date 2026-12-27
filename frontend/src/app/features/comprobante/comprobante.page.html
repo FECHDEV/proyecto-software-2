@@ -51,6 +51,12 @@
           <p class="error-campo" id="error-motivo" role="alert">{{ errorDelMotivo() }}</p>
         }
       </div>
+      <app-caja-de-salida
+        campo="caja"
+        [cajas]="cajas"
+        [error]="errorDeCaja()"
+        [(value)]="caja"
+      />
       <div class="botones">
         <button type="button" class="secundario" autofocus (click)="cerrarDialogo()">Cancelar</button>
         <button type="submit" class="principal" [attr.aria-disabled]="anulando() ? 'true' : null">

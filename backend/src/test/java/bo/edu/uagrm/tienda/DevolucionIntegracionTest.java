@@ -31,6 +31,7 @@ import com.jayway.jsonpath.JsonPath;
 import bo.edu.uagrm.tienda.PedidoIntegracionTest.RelojDePrueba;
 import bo.edu.uagrm.tienda.entity.EstadoPedido;
 import bo.edu.uagrm.tienda.entity.Usuario;
+import bo.edu.uagrm.tienda.repository.CajaRepository;
 import bo.edu.uagrm.tienda.repository.CategoriaRepository;
 import bo.edu.uagrm.tienda.repository.CobroRepository;
 import bo.edu.uagrm.tienda.repository.LineaCarritoRepository;
@@ -65,6 +66,9 @@ class DevolucionIntegracionTest {
 			return new RelojDePrueba();
 		}
 	}
+
+	@Autowired
+	private CajaRepository cajaRepository;
 
 	@Autowired
 	private MockMvcTester mvc;
@@ -133,6 +137,7 @@ class DevolucionIntegracionTest {
 	@AfterEach
 	void limpiar() {
 		reloj.reiniciar();
+		cajaRepository.deleteAll();
 		lineaRepository.deleteAll();
 		movimientoRepository.deleteAll();
 		cobroRepository.deleteAll();
@@ -393,6 +398,34 @@ class DevolucionIntegracionTest {
 		assertThat(pedido).bodyText().doesNotContain("esposa", "devueltoPor");
 		assertThat(get(PEDIDOS, ana)).bodyJson().extractingPath("$.pagina.contenido[*].estado").asArray()
 				.containsExactly("PAGO_DEVUELTO");
+	}
+
+	// HU-27 RF-6, RF-7: en efectivo, sale de la caja elegida; si ya se cerró, no se registra
+	@Test
+	void enEfectivoRestaDeLaCajaElegida() throws Exception {
+		Integer venta = ventas().conQr(null, "emp.hu25@mail.com", Map.of(martillo, "2")).intValue();
+		assertThat(post("/api/ventas/{id}/cancelacion", empleado, "", venta)).hasStatus(HttpStatus.OK);
+		pagar(venta);
+		Integer cerrada = abrirCaja();
+		assertThat(post("/api/cajas/{id}/cierre", empleado, "{\"contado\":500}", cerrada)).hasStatus(HttpStatus.OK);
+		String datos = "{\"medio\":\"EFECTIVO\",\"idCaja\":%d}";
+
+		assertThat(devolver(admin, venta, datos.formatted(cerrada))).bodyJson().extractingPath("$.codigo")
+				.isEqualTo("CAJA_NO_DISPONIBLE");
+		assertThat(estado(venta)).isEqualTo(EstadoPedido.PAGO_A_DEVOLVER);
+
+		Integer abierta = abrirCaja();
+		assertThat(devolver(admin, venta, datos.formatted(abierta))).hasStatus(HttpStatus.OK);
+		MvcTestResult caja = get("/api/cajas/{id}", admin, abierta);
+		double total = pedidoRepository.findById(venta.longValue()).orElseThrow().getTotal().doubleValue();
+		assertThat(caja).bodyJson().extractingPath("$.totales.devoluciones").isEqualTo(total);
+		assertThat(caja).bodyJson().extractingPath("$.totales.esperado").isEqualTo(500 - total);
+	}
+
+	private Integer abrirCaja() throws Exception {
+		MvcTestResult abierta = post("/api/cajas", empleado, "{\"montoInicial\":500}");
+		assertThat(abierta).hasStatus(HttpStatus.CREATED);
+		return JsonPath.read(abierta.getResponse().getContentAsString(), "$.idCaja");
 	}
 
 	// HU-25 (casos límite): una venta del mostrador cancelada y pagada después, de consumidor final o de un Cliente,

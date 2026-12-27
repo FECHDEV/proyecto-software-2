@@ -272,3 +272,15 @@ input[aria-invalid='true'] {
 			'aviso aviso';
 	}
 }
+
+// HU-27 RF-3
+.sin-caja {
+	margin: 0;
+}
+
+.a-caja {
+	display: inline-flex;
+	align-items: center;
+	align-self: flex-start;
+	text-decoration: none;
+}

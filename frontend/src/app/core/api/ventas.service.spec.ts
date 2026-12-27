@@ -144,9 +144,9 @@ describe('VentasService', () => {
     http.expectOne('/api/ventas/31/cancelacion').flush(VENTA);
     await cancelacion;
 
-    const anulacion = servicio.anular(31, '  Producto equivocado  ');
+    const anulacion = servicio.anular(31, '  Producto equivocado  ', 5);
     const pedido = http.expectOne('/api/ventas/31/anulacion');
-    expect(pedido.request.body).toEqual({ motivo: 'Producto equivocado' });
+    expect(pedido.request.body).toEqual({ motivo: 'Producto equivocado', idCaja: 5 });
     pedido.flush(VENTA);
     await anulacion;
 

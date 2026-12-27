@@ -204,6 +204,21 @@ export const routes: Routes = [
     data: { roles: ROLES_DE.pedidos },
     loadComponent: () => import('./features/comprobante/comprobante.page').then((m) => m.ComprobantePage),
   },
+  // La caja de cada Empleado y sus cierres (HU-27)
+  {
+    path: 'caja',
+    title: `Caja · ${MARCA.nombre}`,
+    canActivate: [rolGuard],
+    data: { roles: ROLES_DE.caja },
+    loadComponent: () => import('./features/caja/caja.page').then((m) => m.CajaPage),
+  },
+  {
+    path: 'caja/:id',
+    title: `Caja · ${MARCA.nombre}`,
+    canActivate: [rolGuard],
+    data: { roles: ROLES_DE.caja },
+    loadComponent: () => import('./features/caja/caja-ficha.page').then((m) => m.CajaFichaPage),
+  },
   // Los reportes: el Contador y el Administrador; el Empleado no (HU-18 RF-1)
   {
     path: 'reportes',

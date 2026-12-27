@@ -75,6 +75,6 @@ public class VentaTiendaController {
 	@PostMapping(ID + "/anulacion")
 	public VentaResponse anular(@AuthenticationPrincipal Long idAdministrador, @PathVariable Long idPedido,
 			@Valid @RequestBody AnulacionRequest anulacion) {
-		return ventaTiendaService.anular(idPedido, idAdministrador, anulacion.motivo());
+		return ventaTiendaService.anular(idPedido, idAdministrador, anulacion.motivo(), anulacion.idCaja());
 	}
 }

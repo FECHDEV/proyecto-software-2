@@ -12,7 +12,10 @@ public record AnulacionRequest(
 
 		@NotBlank(message = "es obligatorio")
 		@Size(max = 200, message = "admite hasta 200 caracteres")
-		String motivo) {
+		String motivo,
+
+		// De qué caja salió el dinero; nula, de ninguna (HU-27 RF-6)
+		Long idCaja) {
 
 	public AnulacionRequest {
 		motivo = motivo == null ? null : motivo.strip();

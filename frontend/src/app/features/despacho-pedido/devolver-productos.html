@@ -122,6 +122,15 @@
       </div>
     }
 
+    @if (!formulario.caja().hidden()) {
+      <app-caja-de-salida
+        campo="productos-caja"
+        [cajas]="cajas"
+        [error]="mensajeDe('caja')"
+        [formField]="formulario.caja"
+      />
+    }
+
     <p class="importe" aria-live="polite">A devolver <strong>{{ precio(importe()) }}</strong></p>
 
     <div class="botones">

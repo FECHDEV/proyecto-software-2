@@ -1,4 +1,4 @@
-import { cantidad, leerPrecio, precio, problemaDelPrecio } from './precios';
+import { cantidad, leerMonto, leerPrecio, precio, problemaDelMonto, problemaDelPrecio } from './precios';
 
 // Intl separa «Bs» del número con un espacio que no corta (U+00A0)
 const ESPACIO = ' ';
@@ -70,5 +70,22 @@ describe('cantidad', () => {
   it('deja igual una cantidad chica', () => {
     expect(cantidad(40)).toBe('40');
     expect(cantidad(0)).toBe('0');
+  });
+});
+
+// HU-27 RF-1, RF-5, RF-10
+describe('problemaDelMonto', () => {
+  it('acepta 0 solo donde vale, y hasta 999.999,99', () => {
+    expect(problemaDelMonto('0', false)).toBeNull();
+    expect(problemaDelMonto('0', true)).toContain('mayor que 0');
+    expect(problemaDelMonto('999999,99', true)).toBeNull();
+    expect(problemaDelMonto('1000000', false)).toContain('999.999,99');
+  });
+
+  it('lo que no es un monto se explica', () => {
+    for (const texto of ['', 'abc', '-5', '1,234', '1.250,50']) {
+      expect(problemaDelMonto(texto, false)).toContain('100,50');
+    }
+    expect(leerMonto(' 100,5 ')).toBe(100.5);
   });
 });

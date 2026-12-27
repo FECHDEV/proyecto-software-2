@@ -72,6 +72,14 @@ const MENSAJES: Record<string, string> = {
 	// HU-26
 	PRODUCTOS_NO_DEVOLVIBLES: 'Este pedido ya no admite devolver productos: pasó el plazo o cambió de estado.',
 	DEVOLUCION_DESACTUALIZADA: 'Se registró otra devolución de este pedido. Revise lo que queda antes de registrar otra.',
+	// HU-27
+	CAJA_YA_ABIERTA: 'Ya tiene una caja abierta.',
+	CAJA_SIN_ABRIR: 'Para cobrar en efectivo, primero abra su caja.',
+	CAJA_SIN_CERRAR: 'Su caja es de otro día. Para cobrar en efectivo, ciérrela y abra una nueva.',
+	CAJA_CERRADA: 'Esta caja ya se cerró.',
+	CAJA_NO_DISPONIBLE: 'La caja elegida ya se cerró. No se registró nada: elija otra.',
+	CAJA_NO_COINCIDE: 'Lo contado no coincide con lo esperado. Vuelva a contar, o escriba qué pasó para cerrar así.',
+	CAJA_NO_ENCONTRADA: 'No encontramos esa caja.',
 	SIN_CONEXION: 'No pudimos conectar con el servidor. Intente de nuevo.',
 	ERROR_SERVIDOR: 'El servidor tuvo un problema. Vuelva a intentarlo en un momento.',
 };
@@ -139,6 +147,9 @@ const NOMBRES_DE_CAMPO: Record<string, string> = {
 	inicio: 'La fecha de inicio',
 	fin: 'La fecha de fin',
 	idProducto: 'El producto',
+	tipo: 'El tipo',
+	monto: 'El monto',
+	contado: 'Lo contado',
 };
 
 export function mensajeDeCampo(campo: string, mensaje: string): string {

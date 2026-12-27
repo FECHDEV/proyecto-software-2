@@ -34,7 +34,10 @@ public record DevolucionProductosRequest(
 		MedioDevolucion medio,
 
 		@Size(max = 60, message = "admite hasta 60 caracteres")
-		String comprobante) {
+		String comprobante,
+
+		// Solo en efectivo: de qué caja salió; nula, de ninguna (HU-27 RF-6)
+		Long idCaja) {
 
 	public DevolucionProductosRequest {
 		motivo = motivo == null ? null : motivo.strip();

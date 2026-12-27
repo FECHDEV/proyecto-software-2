@@ -50,6 +50,7 @@ import bo.edu.uagrm.tienda.entity.EstadoCobro;
 import bo.edu.uagrm.tienda.entity.EstadoPedido;
 import bo.edu.uagrm.tienda.entity.TipoMovimiento;
 import bo.edu.uagrm.tienda.entity.Usuario;
+import bo.edu.uagrm.tienda.repository.CajaRepository;
 import bo.edu.uagrm.tienda.repository.CategoriaRepository;
 import bo.edu.uagrm.tienda.repository.CobroRepository;
 import bo.edu.uagrm.tienda.repository.DescuentoRepository;
@@ -89,6 +90,9 @@ class VentaTiendaIntegracionTest {
 			return new RelojDePrueba();
 		}
 	}
+
+	@Autowired
+	private CajaRepository cajaRepository;
 
 	@Autowired
 	private MockMvcTester mvc;
@@ -155,6 +159,8 @@ class VentaTiendaIntegracionTest {
 		limpiar();
 		admin = token(ADMIN, CLAVE_ADMIN);
 		empleado = cuentaCon("eva.hu23@mail.com", "EMPLEADO");
+		// HU-27 RF-3: para cobrar en efectivo
+		assertThat(post("/api/cajas", empleado, "{\"montoInicial\":0}")).hasStatus(HttpStatus.CREATED);
 		contador = cuentaCon("con.hu23@mail.com", "CONTADOR");
 		ana = cuentaCon("ana.hu23@mail.com", null);
 		idAna = usuarioRepository.findByCorreo("ana.hu23@mail.com").orElseThrow().getIdUsuario().intValue();
@@ -166,6 +172,7 @@ class VentaTiendaIntegracionTest {
 	@AfterEach
 	void limpiar() {
 		reloj.reiniciar();
+		cajaRepository.deleteAll();
 		lineaRepository.deleteAll();
 		movimientoRepository.deleteAll();
 		cobroRepository.deleteAll();
@@ -894,6 +901,7 @@ class VentaTiendaIntegracionTest {
 	// Administrador; el Cliente y el visitante, nada
 	@Test
 	void permisosPorRol() throws Exception {
+		assertThat(post("/api/cajas", admin, "{\"montoInicial\":0}")).hasStatus(HttpStatus.CREATED); // HU-27 RF-3
 		Integer venta = enEfectivo(admin);
 		Integer deQr = conQr(empleado);
 

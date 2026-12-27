@@ -64,6 +64,15 @@
       </a>
     </li>
   }
+  <!-- HU-27 RF-17 -->
+  @if (esPersonal()) {
+    <li>
+      <a class="acceso" routerLink="/caja">
+        <span class="titulo">Caja</span>
+        <span class="detalle">El efectivo del mostrador: apertura, retiros, ingresos y cierres.</span>
+      </a>
+    </li>
+  }
   @if (veReportes()) {
     <li>
       <a class="acceso" routerLink="/reportes">

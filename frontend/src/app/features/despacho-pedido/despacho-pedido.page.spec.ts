@@ -5,7 +5,9 @@ import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { vi } from 'vitest';
 
+import { CajasService } from '../../core/api/cajas.service';
 import { DespachoService } from '../../core/api/despacho.service';
+import { CajaAbierta } from '../../core/modelos/caja';
 import { DatosDeDevolucion, DatosDeDevolucionDeProductos, FichaDePedido } from '../../core/modelos/despacho';
 import { Sesion } from '../../core/modelos/sesion';
 import { Rol } from '../../core/modelos/usuario';
@@ -124,6 +126,20 @@ class DespachoFalso {
   }
 }
 
+class CajasFalso {
+  readonly recurso = {
+    value: signal<CajaAbierta[] | undefined>([{ idCaja: 5, cajero: 'Eva Rojas', abierta: '2026-12-27T08:05:00' }]),
+    error: signal<unknown>(undefined),
+    reload: vi.fn(() => true),
+    hasValue(): boolean {
+      return this.value() !== undefined;
+    },
+  };
+  abiertas() {
+    return this.recurso;
+  }
+}
+
 // HU-17: la ficha de un pedido para el personal y la entrega
 describe('DespachoPedidoPage', () => {
   let harness: RouterTestingHarness;
@@ -146,6 +162,7 @@ describe('DespachoPedidoPage', () => {
           { path: 'pedidos', children: [] },
         ]),
         { provide: DespachoService, useValue: despacho },
+        { provide: CajasService, useValue: new CajasFalso() },
       ],
     });
     TestBed.inject(SesionService).iniciar(sesionCon(rol));
@@ -354,6 +371,14 @@ describe('DespachoPedidoPage', () => {
     await harness.fixture.whenStable();
   }
 
+  // HU-27 RF-6
+  async function elegirCaja(valor: string, id = 'devolucion-caja'): Promise<void> {
+    const selector = pantalla().querySelector<HTMLSelectElement>(`#${id}`)!;
+    selector.value = valor;
+    selector.dispatchEvent(new Event('change'));
+    await harness.fixture.whenStable();
+  }
+
   async function escribirEn(id: string, valor: string): Promise<void> {
     campo(id)!.value = valor;
     campo(id)!.dispatchEvent(new Event('input'));
@@ -394,6 +419,7 @@ describe('DespachoPedidoPage', () => {
     expect(despacho.devolver).toHaveBeenCalledWith(12, {
       medio: 'TRANSFERENCIA',
       comprobante: '778812',
+      idCaja: null,
       nota: 'Cuenta de su esposa',
     });
     expect(formulario()).toBeNull();
@@ -426,9 +452,41 @@ describe('DespachoPedidoPage', () => {
     await escribirEn('comprobante', '123');
     await elegir('medio-EFECTIVO');
     expect(campo('comprobante')).toBeNull();
+    await elegirCaja('NINGUNA');
     await registrar();
 
-    expect(despacho.devolver).toHaveBeenCalledWith(12, { medio: 'EFECTIVO', comprobante: null, nota: null });
+    expect(despacho.devolver).toHaveBeenCalledWith(12, { medio: 'EFECTIVO', comprobante: null, idCaja: null, nota: null });
+  });
+
+  // HU-27 RF-6: hay que decir de qué caja salió, y viaja la elegida
+  it('en efectivo pide de qué caja salió el dinero', async () => {
+    await abrirDevolucion();
+    await elegir('medio-EFECTIVO');
+    await registrar();
+    expect(formulario().textContent).toContain('Elija de qué caja salió el dinero.');
+    expect(document.activeElement).toBe(campo('caja'));
+    expect(despacho.devolver).not.toHaveBeenCalled();
+
+    await elegirCaja('5');
+    await registrar();
+    expect(despacho.devolver).toHaveBeenCalledWith(12, { medio: 'EFECTIVO', comprobante: null, idCaja: 5, nota: null });
+  });
+
+  // HU-27 RF-7: la cerraron mientras tanto; se elige otra sin perder lo cargado
+  it('si la caja elegida se cerró, se elige otra en el mismo diálogo', async () => {
+    await abrirDevolucion((falso) =>
+      falso.devolver.mockRejectedValue({ status: 409, detail: 'x', codigo: 'CAJA_NO_DISPONIBLE' }),
+    );
+    await elegir('medio-EFECTIVO');
+    await elegirCaja('5');
+    await escribirEn('nota', 'Vino el hermano');
+    await registrar();
+
+    expect(formulario().open).toBe(true);
+    expect(formulario().textContent).toContain('La caja elegida ya se cerró.');
+    expect(pantalla().querySelector<HTMLSelectElement>('#devolucion-caja')!.value).toBe('');
+    expect(campo('nota')!.value).toBe('Vino el hermano');
+    expect(document.activeElement).toBe(campo('caja'));
   });
 
   // HU-25 RF-3: lo que rechaza el backend va en su campo, con el diálogo abierto
@@ -469,6 +527,7 @@ describe('DespachoPedidoPage', () => {
     expect(despacho.devolver).toHaveBeenCalledWith(12, {
       medio: 'TRANSFERENCIA',
       comprobante: '1'.repeat(60),
+      idCaja: null,
       nota: null,
     });
   });
@@ -483,6 +542,7 @@ describe('DespachoPedidoPage', () => {
     };
     expect(escape()).toBe(false);
     await elegir('medio-EFECTIVO');
+    await elegirCaja('5');
     await registrar();
 
     formulario().querySelector<HTMLButtonElement>('button.secundario')!.click();
@@ -497,6 +557,7 @@ describe('DespachoPedidoPage', () => {
       falso.devolver.mockRejectedValue({ status: 409, detail: 'x', codigo: 'PEDIDO_NO_DEVOLVIBLE' }),
     );
     await elegir('medio-EFECTIVO');
+    await elegirCaja('5');
     await registrar();
 
     expect(formulario().open).toBe(false);
@@ -510,6 +571,7 @@ describe('DespachoPedidoPage', () => {
     let responder: (ficha: FichaDePedido) => void = () => {};
     await abrirDevolucion((falso) => falso.devolver.mockImplementation(() => new Promise((listo) => (responder = listo))));
     await elegir('medio-EFECTIVO');
+    await elegirCaja('5');
     await registrar();
     await registrar();
     expect(despacho.devolver).toHaveBeenCalledTimes(1);
@@ -563,6 +625,7 @@ describe('DespachoPedidoPage', () => {
     await marcar('destino-7');
     await poner('motivo', 'No le servía');
     await marcar('medio');
+    await elegirCaja('5', 'productos-caja');
   }
 
   // HU-26 RF-1, RF-9
@@ -603,6 +666,7 @@ describe('DespachoPedidoPage', () => {
       motivo: 'No le servía',
       medio: 'TRANSFERENCIA',
       comprobante: '778812',
+      idCaja: null,
     });
     expect(productos().open).toBe(false);
     expect(texto()).toContain('1 unidad de Martillo: Bs 85,50, volvió a la venta');

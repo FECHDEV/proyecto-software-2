@@ -115,6 +115,8 @@ export interface DatosDeDevolucionDeProductos {
 	motivo: string;
 	medio: MedioDeDevolucion;
 	comprobante: string | null;
+	// De qué caja salió el efectivo; null si de ninguna o por transferencia (HU-27 RF-6)
+	idCaja: number | null;
 }
 
 export const NOMBRES_DE_MEDIO_DE_DEVOLUCION: Record<MedioDeDevolucion, string> = {
@@ -126,5 +128,7 @@ export const NOMBRES_DE_MEDIO_DE_DEVOLUCION: Record<MedioDeDevolucion, string> =
 export interface DatosDeDevolucion {
 	medio: MedioDeDevolucion;
 	comprobante: string | null;
+	// De qué caja salió el efectivo; null si de ninguna o por transferencia (HU-27 RF-6)
+	idCaja: number | null;
 	nota: string | null;
 }

@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { applyEach, form, FormField, hidden, required, schema, submit, validate } from '@angular/forms/signals';
 
+import { CajasService } from '../../core/api/cajas.service';
 import { DespachoService } from '../../core/api/despacho.service';
 import { mensajeDelCampo, primerMensaje } from '../../core/api/mensajes-error';
 import {
@@ -24,12 +25,13 @@ import { comoError, ErrorApi } from '../../core/modelos/error-api';
 import { DECIMALES_DE_UNIDAD } from '../../core/modelos/inventario';
 import { LineaDePedido, MedioDeDevolucion } from '../../core/modelos/pedido';
 import { unidadPara } from '../../core/modelos/producto';
+import { CajaDeSalida, idDeCaja } from '../../shared/caja-de-salida/caja-de-salida';
 import { leerCantidad, problemaDeCantidad } from '../../shared/formato/cantidades';
 import { fechaCorta } from '../../shared/formato/fechas';
 import { cantidad, enCentavos, precio } from '../../shared/formato/precios';
 import { enfocarCampo, primerCampoRechazado } from '../../shared/formularios/primer-campo-con-error';
 import { hastaCaracteres, sinEspaciosSolos } from '../../shared/formularios/reglas-de-campo';
-import { reglasDelDinero } from './reglas-del-dinero';
+import { comoErrorDeCaja, reglasDelDinero } from './reglas-del-dinero';
 
 type Destino = 'VENTA' | 'DANADO';
 
@@ -47,9 +49,10 @@ interface DatosDelFormulario {
 	motivo: string;
 	medio: MedioDeDevolucion | '';
 	comprobante: string;
+	caja: string;
 }
 
-const VACIO: DatosDelFormulario = { lineas: [], motivo: '', medio: '', comprobante: '' };
+const VACIO: DatosDelFormulario = { lineas: [], motivo: '', medio: '', comprobante: '', caja: '' };
 const FALTA_EL_MOTIVO = 'Escriba por qué se devuelve.';
 
 // Las mismas reglas que DevolucionProductosRequest y DespachoService (RF-3); el backend sigue decidiendo. Un producto
@@ -80,14 +83,14 @@ const ESQUEMA = schema<DatosDelFormulario>((ruta) => {
 	required(ruta.motivo, { message: FALTA_EL_MOTIVO });
 	sinEspaciosSolos(ruta.motivo, FALTA_EL_MOTIVO);
 	hastaCaracteres(ruta.motivo, 200, 'El motivo admite hasta 200 caracteres.');
-	reglasDelDinero(ruta.medio, ruta.comprobante);
+	reglasDelDinero(ruta.medio, ruta.comprobante, ruta.caja);
 });
 
 // Registrar los productos que volvieron de un pedido entregado y el dinero ya devuelto (HU-26 RF-1 a RF-5). Lo abre la
 // ficha del pedido, solo para el Administrador y en plazo
 @Component({
 	selector: 'app-devolver-productos',
-	imports: [FormField],
+	imports: [CajaDeSalida, FormField],
 	templateUrl: './devolver-productos.html',
 	styleUrls: ['./registrar-devolucion.scss', './devolver-productos.scss'],
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -109,6 +112,8 @@ export class DevolverProductos {
 	// Las que tenía el pedido al abrir el diálogo (RF-8)
 	private vistas = 0;
 	private destruido = false;
+	// HU-27 RF-6: el diálogo es solo del Administrador
+	protected readonly cajas = inject(CajasService).abiertas(signal(true));
 
 	protected readonly medios = ['EFECTIVO', 'TRANSFERENCIA'] as const;
 	protected readonly nombresDeMedio = NOMBRES_DE_MEDIO_DE_DEVOLUCION;
@@ -166,6 +171,7 @@ export class DevolverProductos {
 			});
 			this.rechazo.set(null);
 		}
+		this.cajas.reload(); // pudo abrirse o cerrarse alguna
 		this.dialogo().nativeElement.showModal();
 	}
 
@@ -182,7 +188,7 @@ export class DevolverProductos {
 		this.dialogo().nativeElement.close();
 	}
 
-	protected mensajeDe(campo: 'motivo' | 'medio' | 'comprobante'): string {
+	protected mensajeDe(campo: 'motivo' | 'medio' | 'comprobante' | 'caja'): string {
 		return mensajeDelCampo(this.formulario[campo](), campo, this.rechazo());
 	}
 
@@ -234,11 +240,11 @@ export class DevolverProductos {
 				}
 			}
 		}
-		return (['motivo', 'medio', 'comprobante'] as const).find((campo) => this.formulario[campo]().invalid()) ?? null;
+		return (['motivo', 'medio', 'comprobante', 'caja'] as const).find((campo) => this.formulario[campo]().invalid()) ?? null;
 	}
 
 	private async enviar(idPedido: number, valores: DatosDelFormulario): Promise<void> {
-		const { lineas, motivo, medio, comprobante } = valores;
+		const { lineas, motivo, medio, comprobante, caja } = valores;
 		if (medio === '') {
 			return;
 		}
@@ -254,6 +260,7 @@ export class DevolverProductos {
 			motivo: motivo.trim(),
 			medio,
 			comprobante: medio === 'TRANSFERENCIA' ? comprobante.trim() : null,
+			idCaja: medio === 'EFECTIVO' ? idDeCaja(caja) : null,
 		};
 		try {
 			const devuelta = await this.despacho.devolverProductos(idPedido, datos);
@@ -266,12 +273,16 @@ export class DevolverProductos {
 			if (this.destruido) {
 				return;
 			}
-			const error = comoError(rechazo);
+			const error = comoErrorDeCaja(comoError(rechazo));
 			const campo = error.errores?.some((cada) => cada.campo.startsWith('lineas'))
 				? `cantidad-${lineas[0].idProducto}`
-				: primerCampoRechazado(['motivo', 'medio', 'comprobante'], error.errores);
+				: primerCampoRechazado(['motivo', 'medio', 'comprobante', 'caja'], error.errores);
 			if (campo !== null) {
 				this.rechazo.set(error);
+				if (campo === 'caja') {
+					this.formulario.caja().reset('');
+					this.cajas.reload();
+				}
 				// Un segundo Escape lo cierra aunque se lo impida: el error se tiene que ver
 				if (!this.dialogo().nativeElement.open) {
 					this.dialogo().nativeElement.showModal();
