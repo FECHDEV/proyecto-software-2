@@ -57,7 +57,7 @@ pantallas y dinero.
 
 ## Resultado
 
-*27/12/2026.* Los 17 RF hechos; falta la prueba manual de Fabio.
+*27/12/2026.* Los 17 RF hechos; prueba manual confirmada por Fabio.
 
 - **Suites:** 1016 pruebas del backend y 1096 del frontend en verde; lint y
   build sin avisos. El backend se hizo con la prueba primero; las pantallas,
