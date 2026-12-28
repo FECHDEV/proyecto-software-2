@@ -11,7 +11,6 @@ import {
 	viewChild,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { LucideTrash2 } from '@lucide/angular';
 
 import { CajasService } from '../../core/api/cajas.service';
 import { mensajeDeError, mensajeDelCodigo } from '../../core/api/mensajes-error';
@@ -36,6 +35,7 @@ import { PasoDeCantidad } from '../../shared/paso-de-cantidad/paso-de-cantidad';
 import { BusquedaDeComprador } from './busqueda-de-comprador';
 import { BusquedaDeProductos } from './busqueda-de-productos';
 import { QrDeVenta } from './qr-de-venta';
+import { Icono } from '../../shared/icono/icono';
 
 // Cada cuánto pregunta la pantalla si llegó el pago mientras el QR está a la vista (RF-8), como en línea
 export const INTERVALO_DE_CONSULTA = 5000;
@@ -69,7 +69,7 @@ const SALIR_SIN_COBRAR: PedidoDeConfirmacion = {
 
 @Component({
 	selector: 'app-venta',
-	imports: [DialogoConfirmacion, LucideTrash2, PasoDeCantidad, QrDeVenta, BusquedaDeComprador, BusquedaDeProductos, Precio, RouterLink],
+	imports: [DialogoConfirmacion, Icono, PasoDeCantidad, QrDeVenta, BusquedaDeComprador, BusquedaDeProductos, Precio, RouterLink],
 	templateUrl: './venta.page.html',
 	styleUrl: './venta.page.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,

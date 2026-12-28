@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { LucideFileSpreadsheet, LucideFileText } from '@lucide/angular';
 
 import { FormatoDeExportacion, ReportesService } from '../../core/api/reportes.service';
 import { mensajeDeError } from '../../core/api/mensajes-error';
@@ -28,6 +27,7 @@ import { ReportesPerdidos } from './reportes-perdidos';
 import { ReportesProductos } from './reportes-productos';
 import { ReportesResumen } from './reportes-resumen';
 import { ReportesSinVenta } from './reportes-sin-venta';
+import { Icono } from '../../shared/icono/icono';
 
 // Los reportes de ventas e ingresos, para el Contador y el Administrador
 // (HU-18). La sección, el período, el tipo de cliente y la página viven en la
@@ -36,8 +36,7 @@ import { ReportesSinVenta } from './reportes-sin-venta';
 	selector: 'app-reportes',
 	imports: [
 		RouterLink,
-		LucideFileSpreadsheet,
-		LucideFileText,
+		Icono,
 		ReportesResumen,
 		ReportesProductos,
 		ReportesSinVenta,

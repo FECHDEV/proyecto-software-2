@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { LucideCircleSlash, LucideWrench } from '@lucide/angular';
 
 import { Precio } from '../precio/precio';
+import { Icono } from '../icono/icono';
 
 // Lo que muestra la tarjeta, ya resuelto por la pantalla: shared/ no conoce los
 // modelos de core/. unidad va en minúsculas, o null cuando no se escribe
@@ -26,7 +26,7 @@ export interface DatosDeTarjeta {
 // Toda la placa es un solo enlace al detalle
 @Component({
 	selector: 'app-tarjeta-producto',
-	imports: [RouterLink, LucideCircleSlash, LucideWrench, Precio],
+	imports: [RouterLink, Icono, Precio],
 	templateUrl: './tarjeta-producto.html',
 	styleUrl: './tarjeta-producto.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,

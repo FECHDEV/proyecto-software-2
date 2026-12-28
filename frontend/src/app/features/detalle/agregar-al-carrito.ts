@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { form, FormField, submit, validate } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
-import { LucideShoppingCart } from '@lucide/angular';
 
 import { CarritoService } from '../../core/api/carrito.service';
 import { mensajeDelCampo, mensajeDelRechazo } from '../../core/api/mensajes-error';
@@ -13,6 +12,7 @@ import { SesionService } from '../../core/sesion/sesion.service';
 import { leerCantidad, problemaDeCantidad } from '../../shared/formato/cantidades';
 import { cantidad } from '../../shared/formato/precios';
 import { PasoDeCantidad } from '../../shared/paso-de-cantidad/paso-de-cantidad';
+import { Icono } from '../../shared/icono/icono';
 
 // La cantidad y «Agregar al carrito» del detalle del producto (HU-11). Compra
 // el Cliente; el visitante ve el botón, que lo lleva a iniciar sesión y lo
@@ -20,7 +20,7 @@ import { PasoDeCantidad } from '../../shared/paso-de-cantidad/paso-de-cantidad';
 // valida el backend)
 @Component({
 	selector: 'app-agregar-al-carrito',
-	imports: [FormField, RouterLink, LucideShoppingCart, PasoDeCantidad],
+	imports: [FormField, RouterLink, Icono, PasoDeCantidad],
 	templateUrl: './agregar-al-carrito.html',
 	styleUrl: './agregar-al-carrito.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,

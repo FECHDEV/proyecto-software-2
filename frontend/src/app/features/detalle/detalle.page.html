@@ -33,16 +33,16 @@
       </p>
 
       @if (producto.disponible) {
-        <p class="disponibilidad hay"><svg lucideCircleCheck aria-hidden="true"></svg>Disponible</p>
+        <p class="disponibilidad hay"><svg appIcono="circle-check" aria-hidden="true"></svg>Disponible</p>
       } @else {
-        <p class="disponibilidad agotado"><svg lucideCircleSlash aria-hidden="true"></svg>Agotado</p>
+        <p class="disponibilidad agotado"><svg appIcono="circle-slash" aria-hidden="true"></svg>Agotado</p>
       }
 
       <app-agregar-al-carrito [producto]="producto" />
 
       @if (esAdministrador()) {
         <a class="editar" [routerLink]="['/productos', producto.idProducto]">
-          <svg lucidePencil aria-hidden="true"></svg>Editar producto
+          <svg appIcono="pencil" aria-hidden="true"></svg>Editar producto
         </a>
       }
     </div>

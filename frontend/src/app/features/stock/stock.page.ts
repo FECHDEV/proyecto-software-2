@@ -21,7 +21,6 @@ import {
 	validate,
 } from '@angular/forms/signals';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { LucideArrowLeft, LucideCircleSlash, LucideTriangleAlert } from '@lucide/angular';
 
 import { InventarioService } from '../../core/api/inventario.service';
 import { mensajeDeError, mensajeDelRechazo, primerMensaje } from '../../core/api/mensajes-error';
@@ -46,6 +45,7 @@ import { fechaCorta, horaCorta } from '../../shared/formato/fechas';
 import { cantidad } from '../../shared/formato/precios';
 import { enfocarCampo } from '../../shared/formularios/primer-campo-con-error';
 import { idDeLaUrl } from '../../shared/navegacion/id-de-la-url';
+import { Icono } from '../../shared/icono/icono';
 
 interface DatosDeEntrada {
 	cantidad: string;
@@ -70,7 +70,7 @@ const SIN_AJUSTE: DatosDeAjuste = { contada: '', motivo: 'CONTEO', nota: '' };
 // rechaza igual sus movimientos.
 @Component({
 	selector: 'app-stock',
-	imports: [FormField, RouterLink, LucideArrowLeft, LucideCircleSlash, LucideTriangleAlert, DialogoConfirmacion],
+	imports: [FormField, RouterLink, Icono, DialogoConfirmacion],
 	templateUrl: './stock.page.html',
 	styleUrl: './stock.page.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,

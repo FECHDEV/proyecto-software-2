@@ -11,7 +11,6 @@ import {
 } from '@angular/core';
 import { form, FormField, schema, submit, validate } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
-import { LucideArrowLeft, LucideCircleSlash, LucideClock, LucideMapPin, LucideStore } from '@lucide/angular';
 
 import { CarritoService } from '../../core/api/carrito.service';
 import { EstadoDelCampo, mensajeDeError, mensajeDelCampo, mensajeDelRechazo } from '../../core/api/mensajes-error';
@@ -23,6 +22,7 @@ import { AVISOS_DE_RECHAZO, MotivoDeRechazo } from '../../core/modelos/pedido';
 import { SesionService } from '../../core/sesion/sesion.service';
 import { cantidad, precio } from '../../shared/formato/precios';
 import { enfocarCampo, primerCampoConError, primerCampoRechazado } from '../../shared/formularios/primer-campo-con-error';
+import { Icono } from '../../shared/icono/icono';
 
 interface DatosDeRetiro {
 	nombreRetira: string;
@@ -60,7 +60,7 @@ const esquema = schema<DatosDeRetiro>((ruta) => {
 // rechaza, la pantalla dice por qué y cómo seguir
 @Component({
 	selector: 'app-confirmacion',
-	imports: [FormField, RouterLink, LucideArrowLeft, LucideCircleSlash, LucideClock, LucideMapPin, LucideStore],
+	imports: [FormField, RouterLink, Icono],
 	templateUrl: './confirmacion.page.html',
 	styleUrl: './confirmacion.page.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,

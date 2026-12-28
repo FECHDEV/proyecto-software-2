@@ -11,13 +11,6 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
-import {
-	LucideChevronDown,
-	LucideChevronLeft,
-	LucideChevronRight,
-	LucideSearch,
-	LucideSlidersHorizontal,
-} from '@lucide/angular';
 
 import { CatalogoService } from '../../core/api/catalogo.service';
 import { CategoriasService } from '../../core/api/categorias.service';
@@ -36,6 +29,7 @@ import { idDeLaUrl } from '../../shared/navegacion/id-de-la-url';
 import { paginaDeLaUrl } from '../../shared/navegacion/pagina-de-la-url';
 import { TarjetaProducto } from '../../shared/tarjeta-producto/tarjeta-producto';
 import { comoErrorApi } from '../../core/modelos/error-api';
+import { Icono } from '../../shared/icono/icono';
 
 // Cuánto se espera después de la última tecla antes de buscar
 const ESPERA_DE_BUSQUEDA_MS = 300;
@@ -52,11 +46,7 @@ type CampoDePrecio = 'precioMin' | 'precioMax';
 	selector: 'app-catalogo',
 	imports: [
 		TarjetaProducto,
-		LucideChevronDown,
-		LucideChevronLeft,
-		LucideChevronRight,
-		LucideSearch,
-		LucideSlidersHorizontal,
+		Icono,
 	],
 	templateUrl: './catalogo.page.html',
 	styleUrl: './catalogo.page.scss',

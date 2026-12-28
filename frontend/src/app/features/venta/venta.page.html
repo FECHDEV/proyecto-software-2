@@ -64,7 +64,7 @@
                 [attr.aria-disabled]="bloqueada() ? 'true' : null"
                 (click)="quitar(i)"
               >
-                <svg lucideTrash2 aria-hidden="true"></svg>
+                <svg appIcono="trash" aria-hidden="true"></svg>
               </button>
               <p class="aviso-linea" [id]="'aviso-' + linea.producto.idProducto" aria-live="polite">
                 @if (error) {

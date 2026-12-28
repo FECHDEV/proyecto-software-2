@@ -21,7 +21,7 @@
     (input)="alEscribir($any($event.target).value)"
   />
   <button type="submit">
-    <span class="derecho"><svg lucideSearch aria-hidden="true"></svg><span class="texto">Buscar</span></span>
+    <span class="derecho"><svg appIcono="search" aria-hidden="true"></svg><span class="texto">Buscar</span></span>
   </button>
 </form>
 
@@ -33,7 +33,7 @@
     aria-controls="filtros"
     (click)="filtrosAbiertos.set(!filtrosAbiertos())"
   >
-    <span class="derecho"><svg lucideSlidersHorizontal aria-hidden="true"></svg>Filtros</span>
+    <span class="derecho"><svg appIcono="sliders-horizontal" aria-hidden="true"></svg>Filtros</span>
   </button>
 
   <aside id="filtros" class="filtros" [class.abiertos]="filtrosAbiertos()" aria-label="Filtros">
@@ -46,7 +46,7 @@
             {{ categoria.nombre }}
           </option>
         }
-      </select><svg lucideChevronDown aria-hidden="true"></svg></span>
+      </select><svg appIcono="chevron-down" aria-hidden="true"></svg></span>
       @if (recursoDeCategorias.error()) {
         <p class="aviso" role="alert">No pudimos cargar las categorías.</p>
         <button type="button" class="secundario" (click)="recursoDeCategorias.reload()">Reintentar</button>
@@ -60,7 +60,7 @@
         @for (marca of marcas(); track marca) {
           <option [value]="marca" [selected]="marca === filtros().marca">{{ marca }}</option>
         }
-      </select><svg lucideChevronDown aria-hidden="true"></svg></span>
+      </select><svg appIcono="chevron-down" aria-hidden="true"></svg></span>
     </div>
 
     <fieldset class="campo precio">
@@ -122,7 +122,7 @@
         @for (orden of ordenes; track orden) {
           <option [value]="orden" [selected]="orden === filtros().orden">{{ nombresDeOrden[orden] }}</option>
         }
-      </select><svg lucideChevronDown aria-hidden="true"></svg></span>
+      </select><svg appIcono="chevron-down" aria-hidden="true"></svg></span>
     </div>
 
     @if (hayFiltros()) {
@@ -148,7 +148,7 @@
               [attr.aria-disabled]="resultado.pagina === 0"
               (click)="irAPagina(resultado.pagina - 1)"
             >
-              <svg lucideChevronLeft aria-hidden="true"></svg>
+              <svg appIcono="chevron-left" aria-hidden="true"></svg>
             </button>
             @for (numero of numeros(); track $index) {
               @if (numero === null) {
@@ -170,7 +170,7 @@
               [attr.aria-disabled]="resultado.pagina + 1 >= resultado.totalPaginas"
               (click)="irAPagina(resultado.pagina + 1)"
             >
-              <svg lucideChevronRight aria-hidden="true"></svg>
+              <svg appIcono="chevron-right" aria-hidden="true"></svg>
             </button>
           </nav>
         }

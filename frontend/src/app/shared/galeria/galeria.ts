@@ -8,9 +8,9 @@ import {
 	signal,
 	viewChild,
 } from '@angular/core';
-import { LucideBox, LucideChevronLeft, LucideChevronRight, LucideImage, LucideWrench, LucideX } from '@lucide/angular';
 
 import { Visor3d } from '../visor-3d/visor-3d';
+import { Icono } from '../icono/icono';
 
 // Una foto en sus versiones, ya armadas por la pantalla (HU-22): la grande (src y srcset), la miniatura y el original
 // para la pantalla completa
@@ -31,7 +31,7 @@ const DESLIZAMIENTO = 40;
 // Con modelo 3D (HU-16), «Ver en 3D» cambia la foto grande por el visor
 @Component({
 	selector: 'app-galeria',
-	imports: [LucideBox, LucideChevronLeft, LucideChevronRight, LucideImage, LucideWrench, LucideX, Visor3d],
+	imports: [Icono, Visor3d],
 	templateUrl: './galeria.html',
 	styleUrl: './galeria.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,

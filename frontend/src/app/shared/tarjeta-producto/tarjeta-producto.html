@@ -11,7 +11,7 @@
         (error)="fotoRota.set(true)"
       />
     } @else {
-      <svg lucideWrench class="icono-foto" aria-hidden="true"></svg>
+      <svg appIcono="wrench" class="icono-foto" aria-hidden="true"></svg>
     }
   </span>
   <!-- Fuera de la foto, que se gasta si está agotado; sin foto va invertida (revisión de interfaz, /code-review) -->
@@ -34,7 +34,7 @@
         }
       </span>
       @if (datos().agotado) {
-        <span class="agotado"><svg lucideCircleSlash aria-hidden="true"></svg>Agotado</span>
+        <span class="agotado"><svg appIcono="circle-slash" aria-hidden="true"></svg>Agotado</span>
       }
     </span>
   </span>

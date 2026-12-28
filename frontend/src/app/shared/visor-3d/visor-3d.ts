@@ -14,7 +14,8 @@ import {
 	viewChild,
 } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
-import { LucideMaximize, LucideMinimize, LucideView } from '@lucide/angular';
+
+import { Icono } from '../icono/icono';
 
 // Prepara <model-viewer>: true si se puede mostrar, false si el navegador no
 // tiene WebGL. Un token, para que las pruebas sobre jsdom no lo importen
@@ -106,7 +107,7 @@ export function cargadorDeVisor(importar: () => Promise<unknown>, hayWebgl: () =
 	selector: 'app-visor-3d',
 	templateUrl: './visor-3d.html',
 	styleUrl: './visor-3d.scss',
-	imports: [LucideView, LucideMaximize, LucideMinimize],
+	imports: [Icono],
 	schemas: [CUSTOM_ELEMENTS_SCHEMA],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	host: { '(document:fullscreenchange)': 'alCambiarPantallaCompleta()' },

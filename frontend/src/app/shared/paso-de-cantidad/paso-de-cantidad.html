@@ -4,7 +4,7 @@
   [attr.aria-disabled]="puedeRestar() ? null : 'true'"
   (click)="tocarRestar()"
 >
-  <svg lucideMinus aria-hidden="true"></svg>
+  <svg appIcono="minus" aria-hidden="true"></svg>
 </button>
 <ng-content />
 <button
@@ -13,5 +13,5 @@
   [attr.aria-disabled]="puedeSumar() ? null : 'true'"
   (click)="tocarSumar()"
 >
-  <svg lucidePlus aria-hidden="true"></svg>
+  <svg appIcono="plus" aria-hidden="true"></svg>
 </button>

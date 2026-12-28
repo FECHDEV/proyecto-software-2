@@ -1,5 +1,5 @@
 <section class="pago" aria-labelledby="titulo-pago">
-  <h2 id="titulo-pago"><svg lucideQrCode aria-hidden="true"></svg>Pago</h2>
+  <h2 id="titulo-pago"><svg appIcono="qr-code" aria-hidden="true"></svg>Pago</h2>
   <p class="monto">Total a pagar <strong>{{ precio(pedido().total) }}</strong></p>
 
   @if (pedido().cobro; as cobro) {

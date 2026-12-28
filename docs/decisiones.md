@@ -772,6 +772,12 @@ solo lugar por tema evita que se contradigan.
 - **Iconos con [Lucide](https://lucide.dev)** (`@lucide/angular`, el paquete
   oficial actual; `lucide-angular` no soporta Angular 22): se importa icono por
   icono, así que el bundle solo lleva los que se usan.
+  *28/12/2026:* los dibujos siguen siendo los de Lucide, pero se usan con
+  `<svg appIcono="…">` (`shared/icono/`), que lleva sus trazos copiados; un
+  icono nuevo se suma en `trazos.ts`. **Motivo:** en `@lucide/angular` cada
+  icono repite su plantilla, unos 4 kB, y ocupaban 157 kB de los 500 del
+  paquete inicial. La librería queda solo para la prueba que compara cada
+  dibujo con el original.
 - *14/10/2026.* **Librerías permitidas si mejoran el proyecto** (antes: sin
   librerías de componentes ni de estilos, salvo Lucide). Condiciones: que sea
   compatible con Angular 22 y esté mantenida, que se avise antes de
