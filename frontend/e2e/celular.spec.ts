@@ -21,6 +21,30 @@ test('el catálogo y el producto entran en el ancho del celular', async ({ page 
   await revisarAccesibilidad(page);
 });
 
+// Defecto de HU-10 (28/12/2026): volvía arriba, porque la lista llega después
+test('al volver de un producto, el catálogo sigue donde estaba', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 420 });
+  await page.route('**/api/productos', async (ruta) => {
+    await new Promise((listo) => setTimeout(listo, 500));
+    await ruta.continue();
+  });
+  const tarjetas = page.locator('app-tarjeta-producto');
+  const posicion = () => page.evaluate(() => Math.round(window.scrollY));
+  await page.goto('/catalogo');
+  await expect(tarjetas).toHaveCount(3);
+  await tarjetas.last().scrollIntoViewIfNeeded();
+  const antes = await posicion();
+  expect(antes).toBeGreaterThan(100);
+
+  await tarjetas.last().click();
+  await expect(page).toHaveURL(/\/producto\//);
+  await expect.poll(posicion).toBe(0);
+  await page.goBack();
+
+  await expect(tarjetas).toHaveCount(3);
+  await expect.poll(posicion).toBe(antes);
+});
+
 test('desde el celular se registra y agrega al carrito', async ({ page }) => {
   await registrar(page, clienteNuevo());
 

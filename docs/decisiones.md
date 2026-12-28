@@ -836,6 +836,14 @@ solo lugar por tema evita que se contradigan.
   daba 3,10 y no 3,11 como el servidor, y la venta volvía siempre con
   `TOTAL_CAMBIADO`; y 85 + 8,46 daba 93,46000000000001, que rechazaba un pago
   justo.
+- *28/12/2026 (defecto de HU-10).* **Al ir atrás o adelante, o al recargar, la
+  página vuelve a donde estaba.** Lo hace la aplicación
+  (`core/navegacion/desplazamiento.ts`) y no el navegador: anota la posición en
+  la entrada del historial y, al volver, espera a que la pantalla tenga sus
+  datos. Si la persona se mueve antes, no la pisa. Vale para todas las pantallas.
+  **Motivo:** el navegador restaura en el acto, cuando la lista todavía no llegó
+  y la página es corta, y siempre quedaba arriba. `withInMemoryScrolling` de
+  Angular tampoco espera los datos, y sube al cambiar un filtro.
 
 ### ESLint
 

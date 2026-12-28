@@ -40,7 +40,7 @@ también que no se pueda usar el pedido de otro cliente (RF-9).
 
 ## Resultado
 
-*27/12/2026.* Implementada; **falta la prueba manual de Fabio**. Suites
+*27/12/2026.* Implementada y probada a mano por Fabio. Suites
 completas: 1052 pruebas en el backend y 1114 en el frontend, con lint y build
 sin avisos.
 
