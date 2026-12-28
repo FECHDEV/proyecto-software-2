@@ -137,6 +137,10 @@ h2 {
 
 // En el celular, el correo y el teléfono son blancos tocables de 44 px
 @media (max-width: 640px) {
+	.contacto {
+		align-items: flex-end;
+	}
+
 	.contacto a {
 		display: inline-flex;
 		align-items: center;
