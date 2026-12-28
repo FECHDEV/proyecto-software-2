@@ -12,7 +12,6 @@ import {
 	output,
 	signal,
 } from '@angular/core';
-import { LucideQrCode } from '@lucide/angular';
 
 import { mensajeDeError } from '../../../core/api/mensajes-error';
 import { PedidosService } from '../../../core/api/pedidos.service';
@@ -20,6 +19,7 @@ import { comoError } from '../../../core/modelos/error-api';
 import { Pedido, ResultadoSimulado } from '../../../core/modelos/pedido';
 import { CodigoQr, descargarQr } from '../../../shared/codigo-qr/codigo-qr';
 import { precio } from '../../../shared/formato/precios';
+import { Icono } from '../../../shared/icono/icono';
 
 // RF-6: el sistema de pago informó un error y el cobro se descartó
 const PAGO_FALLIDO = 'El pago no se pudo completar. Genere otro QR para intentar de nuevo.';
@@ -35,7 +35,7 @@ export const INTERVALO_DE_CONSULTA = 5000;
 // esta pantalla. Cada respuesta sube a la página del pedido con «cambio»
 @Component({
 	selector: 'app-pago-del-pedido',
-	imports: [CodigoQr, LucideQrCode],
+	imports: [CodigoQr, Icono],
 	templateUrl: './pago-del-pedido.html',
 	styleUrl: './pago-del-pedido.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,

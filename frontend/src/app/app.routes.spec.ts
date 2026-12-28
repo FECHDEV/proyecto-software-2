@@ -44,8 +44,7 @@ describe('rutas', () => {
     return TestBed.inject(Router).url;
   }
 
-  // Las pantallas que importan @lucide/angular tardan en compilarse la primera vez dentro de
-  // Vitest (el paquete trae todos los iconos; en el build solo quedan los usados). Se cargan
+  // Las pantallas tardan en compilarse la primera vez dentro de Vitest. Se cargan
   // antes, para que ese costo no cuente en el tiempo de cada prueba
   beforeAll(async () => {
     await import('./features/inicio-sesion/inicio-sesion.page');

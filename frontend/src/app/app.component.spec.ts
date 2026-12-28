@@ -67,6 +67,19 @@ describe('AppComponent', () => {
     expect(crear().componentInstance).toBeTruthy();
   });
 
+  // Con <base href="/">, un enlace a #contenido abre /#contenido: desde otra pantalla llevaba a la portada
+  it('«Saltar al contenido» pasa el foco al contenido sin cambiar de página', () => {
+    const fijo = crear();
+    const elemento = fijo.nativeElement as HTMLElement;
+    document.body.append(elemento);
+    const clic = new MouseEvent('click', { bubbles: true, cancelable: true });
+
+    elemento.querySelector('.salto-al-contenido')!.dispatchEvent(clic);
+
+    expect(clic.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(elemento.querySelector('#contenido'));
+  });
+
   it('muestra la marca en el encabezado', () => {
     const encabezado: HTMLElement = crear().nativeElement.querySelector('header');
     expect(encabezado.textContent).toContain(MARCA.nombre);

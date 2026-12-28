@@ -26,7 +26,7 @@
         >
           @if (realidadAumentada()) {
             <button type="button" slot="ar-button" class="boton-ra">
-              <svg lucideView aria-hidden="true"></svg>Ver en su espacio
+              <svg appIcono="view" aria-hidden="true"></svg>Ver en su espacio
             </button>
           }
         </model-viewer>
@@ -40,9 +40,9 @@
             (click)="alternarPantallaCompleta()"
           >
             @if (ampliado()) {
-              <svg lucideMinimize aria-hidden="true"></svg>
+              <svg appIcono="minimize" aria-hidden="true"></svg>
             } @else {
-              <svg lucideMaximize aria-hidden="true"></svg>
+              <svg appIcono="maximize" aria-hidden="true"></svg>
             }
           </button>
         }

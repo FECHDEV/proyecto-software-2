@@ -38,30 +38,30 @@
               <span class="detalle">{{ cantidad(linea.cantidad) }} × {{ precio(linea.precio) }}{{ unidad(linea) }}</span>
               <span class="subtotal">{{ linea.subtotal === null ? '' : precio(linea.subtotal) }}</span>
               @if (motivo !== undefined) {
-                <span class="estado"><svg lucideCircleSlash aria-hidden="true"></svg>{{ avisos[motivo] }}</span>
+                <span class="estado"><svg appIcono="circle-slash" aria-hidden="true"></svg>{{ avisos[motivo] }}</span>
               }
             </li>
           }
         </ul>
         <p class="total">Total <strong>{{ precio(carrito.total) }}</strong></p>
-        <a class="volver" routerLink="/carrito"><svg lucideArrowLeft aria-hidden="true"></svg>Cambiar el carrito</a>
+        <a class="volver" routerLink="/carrito"><svg appIcono="arrow-left" aria-hidden="true"></svg>Cambiar el carrito</a>
       </section>
 
       <div class="retiro-y-datos">
         <section class="retiro" aria-labelledby="titulo-retiro">
-          <h2 id="titulo-retiro"><svg lucideStore aria-hidden="true"></svg>Se retira en la tienda</h2>
+          <h2 id="titulo-retiro"><svg appIcono="store" aria-hidden="true"></svg>Se retira en la tienda</h2>
           @if (datosDeRetiro(); as retiro) {
             @if (retiro.direccion || retiro.horario) {
               <dl>
                 @if (retiro.direccion) {
                   <div>
-                    <dt><svg lucideMapPin aria-hidden="true"></svg>Dirección</dt>
+                    <dt><svg appIcono="map-pin" aria-hidden="true"></svg>Dirección</dt>
                     <dd>{{ retiro.direccion }}</dd>
                   </div>
                 }
                 @if (retiro.horario) {
                   <div>
-                    <dt><svg lucideClock aria-hidden="true"></svg>Horario</dt>
+                    <dt><svg appIcono="clock" aria-hidden="true"></svg>Horario</dt>
                     <dd>{{ retiro.horario }}</dd>
                   </div>
                 }

@@ -1,7 +1,7 @@
 <div class="encabezado">
   <h1>Productos</h1>
   <a class="boton" routerLink="/productos/nuevo">
-    <svg lucidePlus class="icono" aria-hidden="true"></svg>
+    <svg appIcono="plus" class="icono" aria-hidden="true"></svg>
     Nuevo producto
   </a>
 </div>
@@ -100,7 +100,7 @@
                 @if (urlDeImagen(producto); as url) {
                   <img [src]="url" alt="" width="48" height="48" loading="lazy" />
                 } @else {
-                  <svg lucidePackage class="icono" aria-hidden="true"></svg>
+                  <svg appIcono="package" class="icono" aria-hidden="true"></svg>
                 }
               </td>
               <td data-etiqueta="Código" class="codigo">{{ producto.codigo }}</td>

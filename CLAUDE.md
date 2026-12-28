@@ -243,7 +243,8 @@ interfaz) está en **`DESIGN.md`**; lo técnico, en `docs/decisiones.md` →
 - **Librerías permitidas si mejoran el proyecto,** compatibles con Angular 22 y
   mantenidas, avisando antes de instalarlas. Una librería que trae su propio
   aspecto se adapta a los tokens.
-- **Iconos con Lucide** (`@lucide/angular`). **Animaciones con CSS y
+- **Iconos con Lucide**, por `<svg appIcono="…">` de `shared/icono/` (*28/12/2026*,
+  antes un componente de `@lucide/angular` por icono: pesaban demasiado). **Animaciones con CSS y
   `animate.enter`/`animate.leave`** cuando alcanzan, o con una librería si
   hace falta más (sin `@angular/animations`, que está deprecado); sus reglas
   (duraciones, curvas, movimiento reducido) están en `DESIGN.md`.

@@ -15,7 +15,6 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs';
-import { LucideCircleCheck, LucideCircleSlash, LucidePencil } from '@lucide/angular';
 import { comoErrorApi } from '../../core/modelos/error-api';
 
 import { CatalogoService } from '../../core/api/catalogo.service';
@@ -42,6 +41,7 @@ import { FotoDeGaleria, Galeria } from '../../shared/galeria/galeria';
 import { idDeLaUrl } from '../../shared/navegacion/id-de-la-url';
 import { TarjetaProducto } from '../../shared/tarjeta-producto/tarjeta-producto';
 import { AgregarAlCarrito } from './agregar-al-carrito';
+import { Icono } from '../../shared/icono/icono';
 
 // El detalle de un producto en la tienda (HU-10), con o sin sesión: fotos,
 // datos, disponibilidad sin la cantidad, descripción, ficha técnica y «Más de»
@@ -55,9 +55,7 @@ import { AgregarAlCarrito } from './agregar-al-carrito';
 		Carrusel,
 		Galeria,
 		TarjetaProducto,
-		LucideCircleCheck,
-		LucideCircleSlash,
-		LucidePencil,
+		Icono,
 		Precio,
 	],
 	templateUrl: './detalle.page.html',

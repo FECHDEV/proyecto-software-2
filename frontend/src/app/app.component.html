@@ -1,4 +1,4 @@
-<a class="salto-al-contenido" href="#contenido">Saltar al contenido</a>
+<a class="salto-al-contenido" href="#contenido" (click)="irAlContenido($event, contenido)">Saltar al contenido</a>
 
 <header>
   <div class="barra">
@@ -19,7 +19,7 @@
               [routerLinkActiveOptions]="{ exact: true }"
               ariaCurrentWhenActive="page"
             >
-              <svg lucideHouse class="icono" aria-hidden="true"></svg>
+              <svg appIcono="house" class="icono" aria-hidden="true"></svg>
               Inicio
             </a>
           </li>
@@ -50,7 +50,7 @@
         [value]="busqueda()"
         (input)="busqueda.set($any($event.target).value)"
       />
-      <button type="submit" aria-label="Buscar"><svg lucideSearch class="icono" aria-hidden="true"></svg></button>
+      <button type="submit" aria-label="Buscar"><svg appIcono="search" class="icono" aria-hidden="true"></svg></button>
     </form>
     }
 
@@ -63,9 +63,9 @@
         (click)="alternarTema()"
       >
         @if (enClaro()) {
-          <svg lucideMoon class="icono" aria-hidden="true"></svg>
+          <svg appIcono="moon" class="icono" aria-hidden="true"></svg>
         } @else {
-          <svg lucideSun class="icono" aria-hidden="true"></svg>
+          <svg appIcono="sun" class="icono" aria-hidden="true"></svg>
         }
       </button>
 
@@ -78,7 +78,7 @@
           aria-label="Mis pedidos"
           title="Mis pedidos"
         >
-          <svg lucidePackage class="icono" aria-hidden="true"></svg>
+          <svg appIcono="package" class="icono" aria-hidden="true"></svg>
         </a>
         <a
           class="carrito"
@@ -88,7 +88,7 @@
           [attr.aria-label]="etiquetaDelCarrito()"
           [title]="etiquetaDelCarrito()"
         >
-          <svg lucideShoppingCart class="icono" aria-hidden="true"></svg>
+          <svg appIcono="shopping-cart" class="icono" aria-hidden="true"></svg>
           @if ((lineasEnElCarrito() ?? 0) > 0) {
             <span class="cuenta" aria-hidden="true">{{ lineasEnElCarrito() }}</span>
           }
@@ -102,7 +102,7 @@
           ariaCurrentWhenActive="page"
           [attr.aria-label]="'Mis datos de ' + nombre()"
         >
-          <svg lucideUser class="icono" aria-hidden="true"></svg>
+          <svg appIcono="user" class="icono" aria-hidden="true"></svg>
           <span class="usuario" [title]="nombre()">{{ nombre() }}</span>
         </a>
         <button type="button" class="salir" (click)="salir()">Cerrar sesión</button>
@@ -114,6 +114,6 @@
   </div>
 </header>
 
-<main id="contenido" tabindex="-1">
+<main #contenido id="contenido" tabindex="-1">
   <router-outlet />
 </main>

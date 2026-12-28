@@ -1,14 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import {
-	LucideCircleSlash,
-	LucideClock,
-	LucideMail,
-	LucideShoppingCart,
-	LucideTrash2,
-	LucideTriangleAlert,
-	LucideWrench,
-} from '@lucide/angular';
 
 import { CarritoService } from '../../core/api/carrito.service';
 import { mensajeDeError, mensajeDelRechazo } from '../../core/api/mensajes-error';
@@ -27,6 +18,7 @@ import { leerCantidad, problemaDeCantidad } from '../../shared/formato/cantidade
 import { cantidad, precio } from '../../shared/formato/precios';
 import { Precio } from '../../shared/precio/precio';
 import { PasoDeCantidad } from '../../shared/paso-de-cantidad/paso-de-cantidad';
+import { Icono } from '../../shared/icono/icono';
 
 // El carrito del Cliente (HU-11): cada línea con su foto, el precio de hoy, la
 // cantidad que se cambia en el lugar y el subtotal; lo que ya no se puede
@@ -39,13 +31,7 @@ import { PasoDeCantidad } from '../../shared/paso-de-cantidad/paso-de-cantidad';
 		DialogoConfirmacion,
 		PasoDeCantidad,
 		Precio,
-		LucideCircleSlash,
-		LucideClock,
-		LucideMail,
-		LucideShoppingCart,
-		LucideTrash2,
-		LucideTriangleAlert,
-		LucideWrench,
+		Icono,
 	],
 	templateUrl: './carrito.page.html',
 	styleUrl: './carrito.page.scss',

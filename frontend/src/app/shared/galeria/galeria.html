@@ -10,7 +10,7 @@
   />
 } @else if (total() === 0) {
   <div class="foto-sola">
-    <svg lucideWrench class="icono-foto" aria-hidden="true"></svg>
+    <svg appIcono="wrench" class="icono-foto" aria-hidden="true"></svg>
   </div>
 } @else {
   <button
@@ -22,7 +22,7 @@
     (click)="ampliar()"
   >
     @if (rota(actual())) {
-      <svg lucideWrench class="icono-foto" aria-hidden="true"></svg>
+      <svg appIcono="wrench" class="icono-foto" aria-hidden="true"></svg>
     } @else {
       <img
         [src]="fotos()[actual()].src"
@@ -49,7 +49,7 @@
             (click)="elegir($index)"
           >
             @if (rota($index)) {
-              <svg lucideWrench class="icono-foto" aria-hidden="true"></svg>
+              <svg appIcono="wrench" class="icono-foto" aria-hidden="true"></svg>
             } @else {
               <img [src]="foto.miniatura" alt="" width="96" height="72" decoding="async" (error)="marcarRota($index)" />
             }
@@ -63,9 +63,9 @@
 @if (modelo()) {
   <button type="button" class="vista" (click)="cambiarVista()">
     @if (vista() === '3d') {
-      <svg lucideImage aria-hidden="true"></svg>Ver fotos
+      <svg appIcono="image" aria-hidden="true"></svg>Ver fotos
     } @else {
-      <svg lucideBox aria-hidden="true"></svg>Ver en 3D
+      <svg appIcono="box" aria-hidden="true"></svg>Ver en 3D
     }
   </button>
 }
@@ -85,7 +85,7 @@
     <!-- Primero en el orden: showModal() le da el foco al abrir (la flecha
          anterior empieza desactivada) -->
     <button type="button" class="flecha cerrar" aria-label="Cerrar" (click)="cerrar()">
-      <svg lucideX aria-hidden="true"></svg>
+      <svg appIcono="x" aria-hidden="true"></svg>
     </button>
 
     <div
@@ -95,7 +95,7 @@
       (pointercancel)="alCancelar()"
     >
       @if (rota(actual())) {
-        <svg lucideWrench class="icono-foto" aria-hidden="true"></svg>
+        <svg appIcono="wrench" class="icono-foto" aria-hidden="true"></svg>
       } @else if (ampliada()) {
         <!-- Con red lenta no queda un recuadro vacío: la versión de la foto grande, ya en caché, hasta que baja el
              original (HU-22). Un elemento por foto: la carga tardía de la anterior no cuenta para la nueva. Si el
@@ -137,7 +137,7 @@
           [attr.aria-disabled]="alInicio()"
           (click)="anterior()"
         >
-          <svg lucideChevronLeft aria-hidden="true"></svg>
+          <svg appIcono="chevron-left" aria-hidden="true"></svg>
         </button>
         <p class="posicion" aria-live="polite">
           <span aria-hidden="true">{{ actual() + 1 }} / {{ total() }}</span>
@@ -150,7 +150,7 @@
           [attr.aria-disabled]="alFinal()"
           (click)="siguiente()"
         >
-          <svg lucideChevronRight aria-hidden="true"></svg>
+          <svg appIcono="chevron-right" aria-hidden="true"></svg>
         </button>
       </div>
     }

@@ -10,7 +10,7 @@
           [attr.aria-disabled]="alInicio()"
           (click)="avanzar(-1)"
         >
-          <svg lucideChevronLeft aria-hidden="true"></svg>
+          <svg appIcono="chevron-left" aria-hidden="true"></svg>
         </button>
         <button
           type="button"
@@ -19,12 +19,12 @@
           [attr.aria-disabled]="alFinal()"
           (click)="avanzar(1)"
         >
-          <svg lucideChevronRight aria-hidden="true"></svg>
+          <svg appIcono="chevron-right" aria-hidden="true"></svg>
         </button>
       }
       @if (enlace(); as destino) {
         <a class="ver-todo" [routerLink]="destino" [queryParams]="parametros()">
-          Ver todo <svg lucideArrowRight aria-hidden="true"></svg>
+          Ver todo <svg appIcono="arrow-right" aria-hidden="true"></svg>
         </a>
       }
     </div>

@@ -16,7 +16,6 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { LucideCircleCheck, LucideClock, LucideMapPin, LucideStore } from '@lucide/angular';
 
 import { mensajeDeError } from '../../core/api/mensajes-error';
 import { CarritoService } from '../../core/api/carrito.service';
@@ -31,13 +30,14 @@ import { cantidad, precio } from '../../shared/formato/precios';
 import { comoReloj } from '../../shared/formato/tiempo';
 import { idDeLaUrl } from '../../shared/navegacion/id-de-la-url';
 import { PagoDelPedido } from './pago/pago-del-pedido';
+import { Icono } from '../../shared/icono/icono';
 
 // El pedido del Cliente (HU-12): lo que se confirmó, quién lo retira y dónde,
 // y mientras espera el pago, el tiempo que queda, el pago con QR (HU-13) y
 // «Cancelar pedido». El tiempo lo cuenta el servidor; la página solo lo descuenta
 @Component({
 	selector: 'app-pedido',
-	imports: [RouterLink, DialogoConfirmacion, PagoDelPedido, LucideCircleCheck, LucideClock, LucideMapPin, LucideStore],
+	imports: [RouterLink, DialogoConfirmacion, PagoDelPedido, Icono],
 	templateUrl: './pedido.page.html',
 	styleUrl: './pedido.page.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,

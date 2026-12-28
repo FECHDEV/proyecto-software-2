@@ -36,7 +36,7 @@
       [disabled]="!producto().disponible"
       [attr.aria-disabled]="agregando() ? 'true' : null"
     >
-      <span><svg lucideShoppingCart aria-hidden="true"></svg>Agregar al carrito</span>
+      <span><svg appIcono="shopping-cart" aria-hidden="true"></svg>Agregar al carrito</span>
     </button>
   </form>
   <p class="solo-lectores" role="status">{{ anuncio() }}</p>

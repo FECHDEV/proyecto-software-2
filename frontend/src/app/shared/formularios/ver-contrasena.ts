@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
-import { LucideEye, LucideEyeOff } from '@lucide/angular';
+
+import { Icono } from '../icono/icono';
 
 // El botón para mostrar u ocultar una contraseña, que empieza oculta (HU-02
 // RF-13, HU-04 RF-12; decisiones.md → Datos personales). Va dentro de un
@@ -14,7 +15,7 @@ import { LucideEye, LucideEyeOff } from '@lucide/angular';
 	// Un atributo sobre el <button> nativo y no un elemento propio: el botón es el que recibe el foco y el clic
 	// eslint-disable-next-line @angular-eslint/component-selector
 	selector: 'button[appVerContrasena]',
-	imports: [LucideEye, LucideEyeOff],
+	imports: [Icono],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	host: {
 		type: 'button',
@@ -27,9 +28,9 @@ import { LucideEye, LucideEyeOff } from '@lucide/angular';
 	},
 	template: `
 		@if (visible()) {
-			<svg lucideEyeOff class="icono" aria-hidden="true"></svg>
+			<svg appIcono="eye-off" class="icono" aria-hidden="true"></svg>
 		} @else {
-			<svg lucideEye class="icono" aria-hidden="true"></svg>
+			<svg appIcono="eye" class="icono" aria-hidden="true"></svg>
 		}
 	`,
 	styles: `

@@ -15,7 +15,7 @@
 
   @if (carrito.lineas.length === 0) {
     <section class="vacio">
-      <svg lucideShoppingCart aria-hidden="true"></svg>
+      <svg appIcono="shopping-cart" aria-hidden="true"></svg>
       <p>Su carrito está vacío.</p>
       <a class="principal" routerLink="/catalogo"><span>Ver el catálogo</span></a>
     </section>
@@ -28,7 +28,7 @@
             @if (foto(linea); as foto) {
               <img [src]="foto" alt="" width="88" height="66" loading="lazy" />
             } @else {
-              <svg lucideWrench aria-hidden="true"></svg>
+              <svg appIcono="wrench" aria-hidden="true"></svg>
             }
           </a>
 
@@ -43,9 +43,9 @@
             @if (linea.estado !== 'DISPONIBLE') {
               <p class="estado" [id]="'estado-' + linea.idProducto">
                 @if (linea.estado === 'CANTIDAD_INVALIDA') {
-                  <svg lucideTriangleAlert aria-hidden="true"></svg>
+                  <svg appIcono="triangle-exclamation-point" aria-hidden="true"></svg>
                 } @else {
-                  <svg lucideCircleSlash aria-hidden="true"></svg>
+                  <svg appIcono="circle-slash" aria-hidden="true"></svg>
                 }
                 {{ avisos[linea.estado] }}
               </p>
@@ -86,7 +86,7 @@
           <p class="subtotal">{{ linea.subtotal === null ? '' : precio(linea.subtotal) }}</p>
 
           <button type="button" class="quitar" [attr.aria-label]="'Quitar ' + linea.nombre" (click)="quitar(linea)">
-            <svg lucideTrash2 aria-hidden="true"></svg>
+            <svg appIcono="trash" aria-hidden="true"></svg>
           </button>
         </li>
       }
@@ -100,14 +100,14 @@
     <div class="siguiente">
       @if (carrito.idPedidoPendiente !== null) {
         <p class="pendiente">
-          <svg lucideClock aria-hidden="true"></svg>
+          <svg appIcono="clock" aria-hidden="true"></svg>
           <span>Tiene un pedido esperando el pago.</span>
           <a [routerLink]="['/mis-pedidos', carrito.idPedidoPendiente]">Ver el pedido</a>
         </p>
       } @else if (carrito.correoVerificado === false) {
         <div class="verificacion">
           <p class="pendiente">
-            <svg lucideMail aria-hidden="true"></svg>
+            <svg appIcono="mail" aria-hidden="true"></svg>
             <span>Verifique su correo para confirmar el pedido.</span>
             <button type="button" [attr.aria-disabled]="reenvio.enviando() ? 'true' : null" (click)="reenvio.reenviar()">
               {{ reenvio.enviando() ? 'Enviando…' : 'Reenviar el correo' }}

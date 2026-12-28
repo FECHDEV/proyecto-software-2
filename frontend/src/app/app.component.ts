@@ -12,15 +12,6 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
-import {
-	LucideHouse,
-	LucideMoon,
-	LucidePackage,
-	LucideSearch,
-	LucideShoppingCart,
-	LucideSun,
-	LucideUser,
-} from '@lucide/angular';
 
 import { CarritoService } from './core/api/carrito.service';
 import { MARCA } from './core/marca';
@@ -29,6 +20,7 @@ import { Modulo, puedeEntrar } from './core/sesion/modulos';
 import { SesionService } from './core/sesion/sesion.service';
 import { TemaService } from './core/tema/tema.service';
 import { centrarEnLaFila } from './shared/navegacion/centrar-en-la-fila';
+import { Icono } from './shared/icono/icono';
 
 // Los módulos del encabezado, además de Inicio (la tienda) y Catálogo, que los
 // ven todos. Ocultarlos según el rol es usabilidad: quien autoriza es el backend
@@ -51,13 +43,7 @@ const MODULOS: readonly { ruta: string; nombre: string; modulo: Modulo }[] = [
     RouterLink,
     RouterLinkActive,
     RouterOutlet,
-    LucideHouse,
-    LucideMoon,
-    LucideSearch,
-    LucidePackage,
-    LucideShoppingCart,
-    LucideSun,
-    LucideUser,
+    Icono,
   ],
   templateUrl: './app.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -147,6 +133,12 @@ export class AppComponent {
         centrarEnLaFila(fila, actual);
       }
     });
+  }
+
+  // Con <base href="/">, seguir el enlace abriría la portada
+  protected irAlContenido(evento: Event, contenido: HTMLElement): void {
+    evento.preventDefault();
+    contenido.focus();
   }
 
   protected alternarTema(): void {

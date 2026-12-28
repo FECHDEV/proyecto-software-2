@@ -22,7 +22,6 @@ import {
 	validate,
 } from '@angular/forms/signals';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { LucideArrowLeft, LucidePlus, LucideTrash2 } from '@lucide/angular';
 
 import { CategoriasService } from '../../core/api/categorias.service';
 import { EstadoDelCampo, mensajeDeError, mensajeDelCampo, primerMensaje } from '../../core/api/mensajes-error';
@@ -48,6 +47,7 @@ import {
 import { sinEspaciosSolos } from '../../shared/formularios/reglas-de-campo';
 import { idDeLaUrl } from '../../shared/navegacion/id-de-la-url';
 import { ModeloDeProducto } from './modelo-de-producto';
+import { Icono } from '../../shared/icono/icono';
 
 type Campo = 'nombre' | 'marca' | 'idCategoria' | 'unidad' | 'precio' | 'costo' | 'descripcion';
 
@@ -116,7 +116,7 @@ const esquema = schema<DatosDeProducto>((ruta) => {
 // Las fotos se suben con el producto ya creado: necesitan su número.
 @Component({
 	selector: 'app-producto',
-	imports: [FormField, RouterLink, ArchivoOcupado, DialogoConfirmacion, ModeloDeProducto, LucideArrowLeft, LucidePlus, LucideTrash2],
+	imports: [FormField, RouterLink, ArchivoOcupado, DialogoConfirmacion, ModeloDeProducto, Icono],
 	templateUrl: './producto.page.html',
 	styleUrl: './producto.page.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,

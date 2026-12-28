@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { LucideMinus, LucidePlus } from '@lucide/angular';
+
+import { Icono } from '../icono/icono';
 
 // Los botones − y + a los lados del campo de la cantidad (HU-11 RF-15). El
 // campo lo pone quien lo usa, y también decide el límite. Al llegar al límite
 // el botón no se deshabilita: así no pierde el foco
 @Component({
 	selector: 'app-paso-de-cantidad',
-	imports: [LucideMinus, LucidePlus],
+	imports: [Icono],
 	templateUrl: './paso-de-cantidad.html',
 	styleUrl: './paso-de-cantidad.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,5 +1,5 @@
 <a class="volver" routerLink="/productos">
-  <svg lucideArrowLeft class="icono" aria-hidden="true"></svg>
+  <svg appIcono="arrow-left" class="icono" aria-hidden="true"></svg>
   Productos
 </a>
 
@@ -220,7 +220,7 @@
             [attr.aria-label]="'Quitar el dato ' + (i + 1)"
             (click)="quitarDato(i)"
           >
-            <svg lucideTrash2 class="icono" aria-hidden="true"></svg>
+            <svg appIcono="trash" class="icono" aria-hidden="true"></svg>
           </button>
         </div>
       }
@@ -231,7 +231,7 @@
         [disabled]="formulario.ficha().value().length >= maximoDatos"
         (click)="agregarDato()"
       >
-        <svg lucidePlus class="icono" aria-hidden="true"></svg>
+        <svg appIcono="plus" class="icono" aria-hidden="true"></svg>
         Agregar dato
       </button>
     </fieldset>

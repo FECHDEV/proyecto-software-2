@@ -10,7 +10,8 @@ import {
 	viewChild,
 } from '@angular/core';
 import { Params, RouterLink } from '@angular/router';
-import { LucideArrowRight, LucideChevronLeft, LucideChevronRight } from '@lucide/angular';
+
+import { Icono } from '../icono/icono';
 
 let siguienteId = 0;
 
@@ -24,7 +25,7 @@ const AVANCE = 0.9;
 // aparecen si algo queda afuera y se desactivan en los extremos
 @Component({
 	selector: 'app-carrusel',
-	imports: [RouterLink, LucideArrowRight, LucideChevronLeft, LucideChevronRight],
+	imports: [RouterLink, Icono],
 	templateUrl: './carrusel.html',
 	styleUrl: './carrusel.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,

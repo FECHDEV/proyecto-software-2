@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, linkedSignal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
-import { LucideCircleSlash, LucideTriangleAlert } from '@lucide/angular';
 import { comoErrorApi } from '../../core/modelos/error-api';
 
 import { InventarioService } from '../../core/api/inventario.service';
@@ -12,6 +11,7 @@ import { cantidad } from '../../shared/formato/precios';
 import { idDeLaUrl } from '../../shared/navegacion/id-de-la-url';
 import { paginaDeLaUrl } from '../../shared/navegacion/pagina-de-la-url';
 import { ultimoValor } from '../../shared/recursos/ultimo-valor';
+import { Icono } from '../../shared/icono/icono';
 
 // Cuánto se espera después de la última tecla antes de buscar
 const ESPERA_DE_BUSQUEDA_MS = 300;
@@ -20,7 +20,7 @@ const ESPERA_DE_BUSQUEDA_MS = 300;
 // viven en la URL, como en «Productos». Cada fila lleva a su stock y su historial.
 @Component({
 	selector: 'app-inventario',
-	imports: [RouterLink, LucideCircleSlash, LucideTriangleAlert],
+	imports: [RouterLink, Icono],
 	templateUrl: './inventario.page.html',
 	styleUrl: './inventario.page.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,

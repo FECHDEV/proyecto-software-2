@@ -10,7 +10,6 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
-import { LucidePackage, LucidePlus } from '@lucide/angular';
 
 import { CategoriasService } from '../../core/api/categorias.service';
 import { mensajeDeError } from '../../core/api/mensajes-error';
@@ -22,6 +21,7 @@ import { precio } from '../../shared/formato/precios';
 import { idDeLaUrl } from '../../shared/navegacion/id-de-la-url';
 import { paginaDeLaUrl } from '../../shared/navegacion/pagina-de-la-url';
 import { ultimoValor } from '../../shared/recursos/ultimo-valor';
+import { Icono } from '../../shared/icono/icono';
 
 // Cuánto se espera después de la última tecla antes de buscar
 const ESPERA_DE_BUSQUEDA_MS = 300;
@@ -30,7 +30,7 @@ const ESPERA_DE_BUSQUEDA_MS = 300;
 // en la URL, como en «Usuarios»: recargar o compartir el enlace muestra la misma lista.
 @Component({
 	selector: 'app-productos',
-	imports: [RouterLink, DialogoConfirmacion, LucidePackage, LucidePlus],
+	imports: [RouterLink, DialogoConfirmacion, Icono],
 	templateUrl: './productos.page.html',
 	styleUrl: './productos.page.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,

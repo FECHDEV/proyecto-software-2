@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { form, FormField, maxLength, required, schema, submit } from '@angular/forms/signals';
-import { LucideTag } from '@lucide/angular';
 
 import { CategoriasService } from '../../core/api/categorias.service';
 import { mensajeDeError } from '../../core/api/mensajes-error';
@@ -10,6 +9,7 @@ import { ArchivoOcupado } from '../../shared/archivo/archivo-ocupado';
 import { DialogoConfirmacion } from '../../shared/dialogo-confirmacion/dialogo-confirmacion';
 import { enfocarCampo, primerCampoConError } from '../../shared/formularios/primer-campo-con-error';
 import { sinEspaciosSolos } from '../../shared/formularios/reglas-de-campo';
+import { Icono } from '../../shared/icono/icono';
 
 const VACIO: DatosDeCategoria = { nombre: '', descripcion: '' };
 
@@ -25,7 +25,7 @@ const esquema = schema<DatosDeCategoria>((ruta) => {
 // el backend lo valida en cada petición, la ruta solo evita mostrarla a otros.
 @Component({
 	selector: 'app-categorias',
-	imports: [FormField, ArchivoOcupado, DialogoConfirmacion, LucideTag],
+	imports: [FormField, ArchivoOcupado, DialogoConfirmacion, Icono],
 	templateUrl: './categorias.page.html',
 	styleUrl: './categorias.page.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
