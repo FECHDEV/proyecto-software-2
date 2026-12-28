@@ -23,6 +23,7 @@ import { NOMBRES_DE_CANAL } from '../../core/modelos/venta';
 import { descargarArchivo } from '../../shared/descarga/descargar-archivo';
 import { ReportesClientes } from './reportes-clientes';
 import { ReportesCompradores } from './reportes-compradores';
+import { ReportesEmpleados } from './reportes-empleados';
 import { ReportesPerdidos } from './reportes-perdidos';
 import { ReportesProductos } from './reportes-productos';
 import { ReportesResumen } from './reportes-resumen';
@@ -42,6 +43,7 @@ import { Icono } from '../../shared/icono/icono';
 		ReportesSinVenta,
 		ReportesClientes,
 		ReportesCompradores,
+		ReportesEmpleados,
 		ReportesPerdidos,
 	],
 	templateUrl: './reportes.page.html',
@@ -171,6 +173,7 @@ function mismosFiltros(a: FiltrosDeReportes, b: FiltrosDeReportes): boolean {
 		a.canal === b.canal &&
 		a.orden === b.orden &&
 		a.dias === b.dias &&
+		a.grupo === b.grupo &&
 		a.pagina === b.pagina
 	);
 }

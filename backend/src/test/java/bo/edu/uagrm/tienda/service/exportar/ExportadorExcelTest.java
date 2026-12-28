@@ -18,6 +18,9 @@ import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Test;
 
+import bo.edu.uagrm.tienda.entity.Canal;
+import bo.edu.uagrm.tienda.entity.TipoCliente;
+
 import bo.edu.uagrm.tienda.service.ReporteCompleto;
 
 // HU-19: el Excel, leído de vuelta con POI
@@ -61,7 +64,7 @@ class ExportadorExcelTest {
 			libro.forEach(hoja -> nombres.add(hoja.getSheetName()));
 			assertThat(nombres).containsExactly("Resumen", "Por fecha", "Por día de la semana", "Por hora",
 					"Por categoría", "Por tipo de cliente", "Más vendidos", "Menos vendidos", "Sin venderse",
-					"Pedidos perdidos", "Clientes que compran", "Clientes inactivos");
+					"Pedidos perdidos", "Ventas por Empleado", "Clientes que compran", "Clientes inactivos");
 		}
 	}
 
@@ -202,6 +205,42 @@ class ExportadorExcelTest {
 					.isEqualTo("El mismo día");
 			Row beto = filaQueEmpiezaCon(compran, "Beto Rojas (cuenta desactivada)");
 			assertThat(beto.getCell(4).getStringCellValue()).isEqualTo("En tienda");
+		}
+	}
+
+	// HU-30 RF-9: cuántos son nuevos, y de cada cliente si lo es
+	@Test
+	void losClientesQueCompranDicenSiSonNuevos() throws IOException {
+		try (Workbook libro = leer(ReporteDePrueba.conVentas())) {
+			Sheet compran = libro.getSheet("Clientes que compran");
+			assertThat(textos(compran)).contains("Nuevos: 2, Bs 900,00. Ya compraban: 1, Bs 600,00.");
+			assertThat(filaQueEmpiezaCon(compran, "Ana Paz").getCell(11).getStringCellValue()).isEqualTo("Ya compraba");
+			assertThat(filaQueEmpiezaCon(compran, "Eva Rojas").getCell(11).getStringCellValue()).isEqualTo("Nuevo");
+		}
+	}
+
+	// HU-30 RF-9: las ventas de cada persona, con las anuladas aparte
+	@Test
+	void traeLasVentasPorEmpleado() throws IOException {
+		try (Workbook libro = leer(ReporteDePrueba.conVentas())) {
+			Row ema = filaQueEmpiezaCon(libro.getSheet("Ventas por Empleado"), "Ema Soto");
+			assertThat(List.of(1, 2, 3, 4, 5, 6, 7).stream().map(i -> ema.getCell(i).getNumericCellValue()))
+					.containsExactly(2.0, 400.0, 200.0, 100.0, 300.0, 1.0, 50.0);
+			assertThat(filaQueEmpiezaCon(libro.getSheet("Ventas por Empleado"), "Leo Vaca (cuenta desactivada)")
+					.getCell(3).getStringCellValue()).isEqualTo("—");
+		}
+		try (Workbook libro = leer(ReporteDePrueba.sinVentas())) {
+			assertThat(textos(libro.getSheet("Ventas por Empleado")))
+					.contains("No hubo ventas en el mostrador en este período.");
+		}
+		// RF-5: no dice que no hubo ventas si las quitó un filtro
+		try (Workbook libro = leer(ReporteDePrueba.sinVentasDe(null, Canal.EN_LINEA))) {
+			assertThat(textos(libro.getSheet("Ventas por Empleado")))
+					.contains("Estas ventas son solo del mostrador, y el reporte es del canal «En línea».");
+		}
+		try (Workbook libro = leer(ReporteDePrueba.sinVentasDe(TipoCliente.EMPRESA, null))) {
+			assertThat(textos(libro.getSheet("Ventas por Empleado")))
+					.contains("No hubo ventas en el mostrador a clientes «Empresa» en este período.");
 		}
 	}
 

@@ -29,16 +29,20 @@ import bo.edu.uagrm.tienda.dto.reportes.CompraFila;
 import bo.edu.uagrm.tienda.dto.reportes.CompradorFila;
 import bo.edu.uagrm.tienda.dto.reportes.DescuentosFila;
 import bo.edu.uagrm.tienda.dto.reportes.DevolucionesFila;
+import bo.edu.uagrm.tienda.dto.reportes.EmpleadoFila;
 import bo.edu.uagrm.tienda.dto.reportes.EstadoFila;
+import bo.edu.uagrm.tienda.dto.reportes.GrupoDeCompradores;
 import bo.edu.uagrm.tienda.dto.reportes.LineasFila;
 import bo.edu.uagrm.tienda.dto.reportes.MedioDelResumen;
 import bo.edu.uagrm.tienda.dto.reportes.PerdidoFila;
 import bo.edu.uagrm.tienda.dto.reportes.ProductoPerdido;
 import bo.edu.uagrm.tienda.dto.reportes.ProductoSinVenta;
 import bo.edu.uagrm.tienda.dto.reportes.ProductoVendido;
+import bo.edu.uagrm.tienda.dto.reportes.ResumenDeCompradores;
 import bo.edu.uagrm.tienda.dto.reportes.ResumenDePerdidos;
 import bo.edu.uagrm.tienda.dto.reportes.UltimaVentaFila;
 import bo.edu.uagrm.tienda.dto.reportes.VentaFila;
+import bo.edu.uagrm.tienda.dto.reportes.VentasDeEmpleado;
 import bo.edu.uagrm.tienda.dto.reportes.VentasResponse;
 import bo.edu.uagrm.tienda.dto.reportes.VentasResponse.PorCanal;
 import bo.edu.uagrm.tienda.dto.reportes.VentasResponse.PorCategoria;
@@ -73,6 +77,8 @@ public class ReportesService {
 
 	static final Set<EstadoPedido> VENDIDOS = EnumSet.of(EstadoPedido.PAGADO, EstadoPedido.LISTO,
 			EstadoPedido.ENTREGADO, EstadoPedido.DEVUELTO);
+	private static final Set<EstadoPedido> VENDIDOS_O_ANULADOS = EnumSet.of(EstadoPedido.ANULADO,
+			VENDIDOS.toArray(EstadoPedido[]::new));
 	private static final Set<EstadoPedido> A_DEVOLVER = EnumSet.of(EstadoPedido.PAGO_A_DEVOLVER);
 	private static final Set<EstadoPedido> DEVUELTOS = EnumSet.of(EstadoPedido.PAGO_DEVUELTO);
 	// Todavía sin resolver, o pagados sin que hubiera venta: ni vendidos ni perdidos (RF-17)
@@ -171,11 +177,8 @@ public class ReportesService {
 				.toList();
 	}
 
-	// Los usuarios de una vez, sin una consulta por fila
 	private List<ClienteInactivo> clientes(List<CompraFila> compras) {
-		Map<Long, Usuario> usuarios = usuarioRepository
-				.findAllById(compras.stream().map(CompraFila::idUsuario).toList()).stream()
-				.collect(Collectors.toMap(Usuario::getIdUsuario, Function.identity()));
+		Map<Long, Usuario> usuarios = usuarios(compras.stream().map(CompraFila::idUsuario).toList());
 		return compras.stream().map(compra -> {
 			Usuario usuario = usuarios.get(compra.idUsuario());
 			return new ClienteInactivo(usuario.getIdUsuario(), usuario.getNombre(), usuario.getApellido(),
@@ -188,11 +191,64 @@ public class ReportesService {
 	// compras, de a 10
 	@Transactional(readOnly = true)
 	public PaginaResponse<ClienteQueCompra> compradores(String desde, String hasta, TipoCliente tipo, Canal canal,
-			int pagina) {
-		PaginaResponse<CompradorFila> deLaPagina = paginar(
-				compradores(Periodo.de(desde, hasta, LocalDate.now(clock)), tipo, canal), pagina);
-		return new PaginaResponse<>(conCuenta(deLaPagina.contenido()), deLaPagina.pagina(), deLaPagina.tamano(),
+			GrupoDeCompradores grupo, int pagina) {
+		Periodo periodo = Periodo.de(desde, hasta, LocalDate.now(clock));
+		Set<Long> deAntes = compraronAntes(periodo);
+		// HU-30 RF-8: sin grupo, todos
+		List<CompradorFila> filas = compradores(periodo, tipo, canal).stream()
+				.filter(fila -> grupo == null
+						|| deAntes.contains(fila.idUsuario()) == (grupo == GrupoDeCompradores.RECURRENTES))
+				.toList();
+		PaginaResponse<CompradorFila> deLaPagina = paginar(filas, pagina);
+		return new PaginaResponse<>(conCuenta(deLaPagina.contenido(), deAntes), deLaPagina.pagina(), deLaPagina.tamano(),
 				deLaPagina.totalElementos(), deLaPagina.totalPaginas());
+	}
+
+	// HU-30 RF-7
+	@Transactional(readOnly = true)
+	public ResumenDeCompradores resumenDeCompradores(String desde, String hasta, TipoCliente tipo, Canal canal) {
+		Periodo periodo = Periodo.de(desde, hasta, LocalDate.now(clock));
+		return resumenDeCompradores(compradores(periodo, tipo, canal), compraronAntes(periodo));
+	}
+
+	private static ResumenDeCompradores resumenDeCompradores(List<CompradorFila> filas, Set<Long> deAntes) {
+		Map<Boolean, List<CompradorFila>> porGrupo = filas.stream()
+				.collect(Collectors.partitioningBy(fila -> deAntes.contains(fila.idUsuario())));
+		List<CompradorFila> nuevos = porGrupo.get(false);
+		List<CompradorFila> recurrentes = porGrupo.get(true);
+		return new ResumenDeCompradores(nuevos.size(), sumar(nuevos, CompradorFila::total), recurrentes.size(),
+				sumar(recurrentes, CompradorFila::total));
+	}
+
+	private Set<Long> compraronAntes(Periodo periodo) {
+		return reportesRepository.compraronAntes(VENDIDOS, periodo.inicio());
+	}
+
+	// HU-30 RF-2 a RF-5: del mayor total al menor. Sin paginar: una fila por persona del personal
+	@Transactional(readOnly = true)
+	public List<VentasDeEmpleado> empleados(String desde, String hasta, TipoCliente tipo, Canal canal) {
+		return empleados(Periodo.de(desde, hasta, LocalDate.now(clock)), tipo, canal);
+	}
+
+	private List<VentasDeEmpleado> empleados(Periodo periodo, TipoCliente tipo, Canal canal) {
+		List<EmpleadoFila> filas = reportesRepository.porEmpleado(VENDIDOS_O_ANULADOS, periodo.inicio(), periodo.fin(),
+				tipo, canal);
+		Map<Long, Usuario> usuarios = usuarios(filas.stream().map(EmpleadoFila::idUsuario).toList());
+		return filas.stream().map(fila -> {
+			Usuario usuario = usuarios.get(fila.idUsuario());
+			BigDecimal total = fila.efectivo().add(fila.qr()).setScale(2);
+			return new VentasDeEmpleado(usuario.getIdUsuario(), usuario.getNombre(), usuario.getApellido(),
+					usuario.estaActiva(), fila.ventas(), total, promedio(total, fila.ventas()),
+					fila.efectivo().setScale(2), fila.qr().setScale(2), fila.anuladas(),
+					fila.importeAnulado().setScale(2));
+		}).sorted(Comparator.comparing(VentasDeEmpleado::total).reversed().thenComparing(VentasDeEmpleado::nombre)
+				.thenComparing(VentasDeEmpleado::idUsuario)).toList();
+	}
+
+	// Los usuarios de una vez, sin una consulta por fila
+	private Map<Long, Usuario> usuarios(List<Long> ids) {
+		return usuarioRepository.findAllById(ids).stream()
+				.collect(Collectors.toMap(Usuario::getIdUsuario, Function.identity()));
 	}
 
 	private List<CompradorFila> compradores(Periodo periodo, TipoCliente tipo, Canal canal) {
@@ -203,18 +259,16 @@ public class ReportesService {
 				.toList();
 	}
 
-	// Las cuentas se leen de una vez. Una desactivada hoy sale igual: sus compras fueron ventas (P3)
-	private List<ClienteQueCompra> conCuenta(List<CompradorFila> filas) {
-		Map<Long, Usuario> usuarios = usuarioRepository
-				.findAllById(filas.stream().map(CompradorFila::idUsuario).toList()).stream()
-				.collect(Collectors.toMap(Usuario::getIdUsuario, Function.identity()));
+	// Una cuenta desactivada hoy sale igual: sus compras fueron ventas (P3)
+	private List<ClienteQueCompra> conCuenta(List<CompradorFila> filas, Set<Long> deAntes) {
+		Map<Long, Usuario> usuarios = usuarios(filas.stream().map(CompradorFila::idUsuario).toList());
 		return filas.stream().map(fila -> {
 			Usuario usuario = usuarios.get(fila.idUsuario());
 			BigDecimal total = fila.total().setScale(2);
 			return new ClienteQueCompra(usuario.getIdUsuario(), usuario.getNombre(), usuario.getApellido(),
 					usuario.getCorreo(), usuario.getTelefono(), usuario.getTipoCliente(), usuario.estaActiva(),
 					fila.compras(), total, promedio(total, fila.compras()), fila.primera(), fila.ultima(),
-					cadaCuanto(fila), fila.enLinea(), fila.enTienda());
+					cadaCuanto(fila), fila.enLinea(), fila.enTienda(), !deAntes.contains(fila.idUsuario()));
 		}).toList();
 	}
 
@@ -259,11 +313,13 @@ public class ReportesService {
 		Periodo periodo = Periodo.de(desde, hasta, ahora.toLocalDate());
 		Usuario autor = usuarioRepository.findById(idUsuario).orElseThrow(UsuarioNoEncontradoException::new);
 		Map<Long, LineasFila> vendidos = vendidos(periodo, tipo, canal);
+		List<CompradorFila> compradores = compradores(periodo, tipo, canal);
+		Set<Long> deAntes = compraronAntes(periodo);
 		return new ReporteCompleto(ventas(periodo, tipo, canal), perdidos(periodo, tipo, canal),
 				productos(vendidos, false), productos(vendidos, true), sinVenta(minimo, canal, ahora),
-				productosPerdidos(periodo, tipo, canal), conCuenta(compradores(periodo, tipo, canal)),
-				clientes(comprasHasta(minimo, tipo, canal, ahora)), tipo, canal,
-				minimo, ahora,
+				productosPerdidos(periodo, tipo, canal), conCuenta(compradores, deAntes),
+				resumenDeCompradores(compradores, deAntes), clientes(comprasHasta(minimo, tipo, canal, ahora)),
+				empleados(periodo, tipo, canal), tipo, canal, minimo, ahora,
 				autor.getNombre() + " " + autor.getApellido());
 	}
 

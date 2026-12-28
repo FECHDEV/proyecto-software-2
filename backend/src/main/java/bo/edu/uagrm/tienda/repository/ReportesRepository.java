@@ -3,6 +3,7 @@ package bo.edu.uagrm.tienda.repository;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
@@ -13,6 +14,7 @@ import bo.edu.uagrm.tienda.dto.reportes.CompraFila;
 import bo.edu.uagrm.tienda.dto.reportes.CompradorFila;
 import bo.edu.uagrm.tienda.dto.reportes.DescuentosFila;
 import bo.edu.uagrm.tienda.dto.reportes.DevolucionesFila;
+import bo.edu.uagrm.tienda.dto.reportes.EmpleadoFila;
 import bo.edu.uagrm.tienda.dto.reportes.EstadoFila;
 import bo.edu.uagrm.tienda.dto.reportes.LineasFila;
 import bo.edu.uagrm.tienda.dto.reportes.PerdidoFila;
@@ -63,6 +65,28 @@ public interface ReportesRepository extends Repository<Pedido, Long> {
 				and (:tipo is null or u.tipoCliente = :tipo) and (:canal is null or p.canal = :canal)
 			group by u.idUsuario""")
 	List<CompradorFila> compradores(@Param("estados") Collection<EstadoPedido> estados,
+			@Param("inicio") LocalDateTime inicio, @Param("fin") LocalDateTime fin, @Param("tipo") TipoCliente tipo,
+			@Param("canal") Canal canal);
+
+	// HU-30 RF-6: las cuentas que ya habían comprado antes del período, en cualquier canal
+	@Query("""
+			select distinct u.idUsuario from Pedido p join p.usuario u
+			where p.estado in :estados and p.pagado < :inicio""")
+	Set<Long> compraronAntes(@Param("estados") Collection<EstadoPedido> estados, @Param("inicio") LocalDateTime inicio);
+
+	// HU-30 RF-2, RF-3: lo que cobró cada persona en el mostrador. estados son las ventas y las anuladas, que van aparte
+	@Query("""
+			select new bo.edu.uagrm.tienda.dto.reportes.EmpleadoFila(v.idUsuario,
+				count(case when p.estado <> bo.edu.uagrm.tienda.entity.EstadoPedido.ANULADO then 1 end),
+				sum(case when p.estado <> bo.edu.uagrm.tienda.entity.EstadoPedido.ANULADO and p.medioPago = bo.edu.uagrm.tienda.entity.MedioPago.EFECTIVO then p.total else cast(0 as BigDecimal) end),
+				sum(case when p.estado <> bo.edu.uagrm.tienda.entity.EstadoPedido.ANULADO and p.medioPago = bo.edu.uagrm.tienda.entity.MedioPago.QR then p.total else cast(0 as BigDecimal) end),
+				count(case when p.estado = bo.edu.uagrm.tienda.entity.EstadoPedido.ANULADO then 1 end),
+				sum(case when p.estado = bo.edu.uagrm.tienda.entity.EstadoPedido.ANULADO then p.total else cast(0 as BigDecimal) end))
+			from Pedido p join p.vendidoPor v left join p.usuario u
+			where p.estado in :estados and p.pagado >= :inicio and p.pagado < :fin
+				and (:tipo is null or coalesce(u.tipoCliente, bo.edu.uagrm.tienda.entity.TipoCliente.PUBLICO_GENERAL) = :tipo) and (:canal is null or p.canal = :canal)
+			group by v.idUsuario""")
+	List<EmpleadoFila> porEmpleado(@Param("estados") Collection<EstadoPedido> estados,
 			@Param("inicio") LocalDateTime inicio, @Param("fin") LocalDateTime fin, @Param("tipo") TipoCliente tipo,
 			@Param("canal") Canal canal);
 

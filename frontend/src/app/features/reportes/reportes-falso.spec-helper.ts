@@ -9,7 +9,9 @@ import {
   ProductoPerdido,
   ProductoSinVenta,
   ProductoVendido,
+  ResumenDeCompradores,
   ResumenDePerdidos,
+  VentasDeEmpleado,
   VentasDelPeriodo,
 } from '../../core/modelos/reportes';
 
@@ -31,9 +33,13 @@ export class ReportesFalso {
   readonly sinVentaRecurso = new RecursoFalso<Pagina<ProductoSinVenta>>();
   readonly clientesRecurso = new RecursoFalso<Pagina<ClienteInactivo>>();
   readonly compradoresRecurso = new RecursoFalso<Pagina<ClienteQueCompra>>();
+  readonly resumenDeCompradoresRecurso = new RecursoFalso<ResumenDeCompradores>();
+  readonly empleadosRecurso = new RecursoFalso<VentasDeEmpleado[]>();
   readonly perdidosRecurso = new RecursoFalso<Pagina<ProductoPerdido>>();
   readonly resumenDePerdidosRecurso = new RecursoFalso<ResumenDePerdidos>();
   filtros: Signal<FiltrosDeReportes> | null = null;
+  // Los de las cifras de arriba de una lista
+  filtrosDelResumen: Signal<FiltrosDeReportes> | null = null;
   pedidas: string[] = [];
   // HU-19: de entrada, un archivo que llega enseguida
   readonly exportar = vi.fn(async (_filtros: FiltrosDeReportes, formato: string) => ({
@@ -56,7 +62,15 @@ export class ReportesFalso {
   compradores(filtros: Signal<FiltrosDeReportes>) {
     return this.pedir('compradores', filtros, this.compradoresRecurso);
   }
+  resumenDeCompradores(filtros: Signal<FiltrosDeReportes>) {
+    this.filtrosDelResumen = filtros;
+    return this.pedir('resumen-de-compradores', filtros, this.resumenDeCompradoresRecurso);
+  }
+  empleados(filtros: Signal<FiltrosDeReportes>) {
+    return this.pedir('empleados', filtros, this.empleadosRecurso);
+  }
   resumenDePerdidos(filtros: Signal<FiltrosDeReportes>) {
+    this.filtrosDelResumen = filtros;
     return this.pedir('resumen-de-perdidos', filtros, this.resumenDePerdidosRecurso);
   }
   perdidos(filtros: Signal<FiltrosDeReportes>) {

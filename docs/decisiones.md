@@ -1463,6 +1463,15 @@ después de los 30 minutos del pedido.
   Empleado. **Motivo:** el Contador veía solo a quien dejó de comprar; la
   lista de quien compra se arma con una consulta agrupada más, con los
   mismos filtros y la misma regla de venta, y cabe en el plazo.
+- *28/12/2026 (HU-30, decisión de Fabio).* **«Ventas por Empleado»,** una
+  sección nueva: lo que cobró cada persona en el mostrador (ventas, total,
+  promedio, efectivo y QR), con las anuladas aparte. Respeta los tres filtros; el
+  Empleado no ve ni lo suyo. **Clientes nuevos,** en «Clientes que compran»:
+  nuevo es quien hizo en el período la primera compra de su vida, en cualquier
+  canal y aunque el reporte esté filtrado por uno. Se ve cuántos son nuevos y
+  cuántos ya compraban, con lo que gastó cada grupo, y se puede filtrar.
+  **Motivo:** habían quedado fuera de HU-18 por el plazo; registrarse sin comprar
+  no dice si la tienda vende a más gente.
 - **Sin venderse:** productos activos con stock, por días desde la última
   venta o desde el alta, con el dinero inmovilizado (stock × costo, o × precio
   sin costo). **Clientes inactivos:** clientes activos que compraron alguna

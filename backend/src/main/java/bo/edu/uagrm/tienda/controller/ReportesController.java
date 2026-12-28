@@ -1,5 +1,7 @@
 package bo.edu.uagrm.tienda.controller;
 
+import java.util.List;
+
 import org.springframework.http.CacheControl;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -14,10 +16,13 @@ import org.springframework.web.bind.annotation.RestController;
 import bo.edu.uagrm.tienda.dto.PaginaResponse;
 import bo.edu.uagrm.tienda.dto.reportes.ClienteInactivo;
 import bo.edu.uagrm.tienda.dto.reportes.ClienteQueCompra;
+import bo.edu.uagrm.tienda.dto.reportes.GrupoDeCompradores;
 import bo.edu.uagrm.tienda.dto.reportes.ProductoPerdido;
 import bo.edu.uagrm.tienda.dto.reportes.ProductoSinVenta;
 import bo.edu.uagrm.tienda.dto.reportes.ProductoVendido;
+import bo.edu.uagrm.tienda.dto.reportes.ResumenDeCompradores;
 import bo.edu.uagrm.tienda.dto.reportes.ResumenDePerdidos;
+import bo.edu.uagrm.tienda.dto.reportes.VentasDeEmpleado;
 import bo.edu.uagrm.tienda.dto.reportes.VentasResponse;
 import bo.edu.uagrm.tienda.entity.Canal;
 import bo.edu.uagrm.tienda.entity.TipoCliente;
@@ -64,8 +69,26 @@ public class ReportesController {
 	@GetMapping("/compradores")
 	public PaginaResponse<ClienteQueCompra> compradores(@RequestParam(required = false) String desde,
 			@RequestParam(required = false) String hasta, @RequestParam(required = false) TipoCliente tipo,
-			@RequestParam(required = false) String canal, @RequestParam(required = false) String pagina) {
-		return reportesService.compradores(desde, hasta, tipo, Canal.deTexto(canal), Paginas.numeroDePagina(pagina));
+			@RequestParam(required = false) String canal, @RequestParam(required = false) String grupo,
+			@RequestParam(required = false) String pagina) {
+		return reportesService.compradores(desde, hasta, tipo, Canal.deTexto(canal), GrupoDeCompradores.deTexto(grupo),
+				Paginas.numeroDePagina(pagina));
+	}
+
+	// HU-30 RF-7: cuántos son nuevos y cuántos ya compraban, sin importar el grupo que se mira
+	@GetMapping("/compradores/resumen")
+	public ResumenDeCompradores resumenDeCompradores(@RequestParam(required = false) String desde,
+			@RequestParam(required = false) String hasta, @RequestParam(required = false) TipoCliente tipo,
+			@RequestParam(required = false) String canal) {
+		return reportesService.resumenDeCompradores(desde, hasta, tipo, Canal.deTexto(canal));
+	}
+
+	// HU-30 RF-2: lo que vendió cada persona en el mostrador
+	@GetMapping("/empleados")
+	public List<VentasDeEmpleado> empleados(@RequestParam(required = false) String desde,
+			@RequestParam(required = false) String hasta, @RequestParam(required = false) TipoCliente tipo,
+			@RequestParam(required = false) String canal) {
+		return reportesService.empleados(desde, hasta, tipo, Canal.deTexto(canal));
 	}
 
 	@GetMapping("/clientes-inactivos")

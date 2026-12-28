@@ -4,7 +4,7 @@ import { ReportesService } from '../../core/api/reportes.service';
 import { FiltrosDeReportes } from '../../core/modelos/reportes';
 import { precio } from '../../shared/formato/precios';
 import { cantidadConUnidad, porcentaje } from './formato';
-import { errorDeLectura, ultimoValor } from './lectura';
+import { errorDeLectura, soloDelPeriodo, ultimoValor } from './lectura';
 import { Paginador } from './paginador';
 
 // Los pedidos que vencieron o se cancelaron en el período, la parte de los
@@ -21,11 +21,7 @@ export class ReportesPerdidos {
 	readonly cambiar = output<Partial<FiltrosDeReportes>>();
 
 	private readonly reportes = inject(ReportesService);
-	// Las cifras no cambian de página: solo se vuelven a pedir con otro período o tipo
-	private readonly periodo = computed(() => this.filtros(), {
-		equal: (a, b) => a.desde === b.desde && a.hasta === b.hasta && a.tipo === b.tipo,
-	});
-	protected readonly recursoDelResumen = this.reportes.resumenDePerdidos(this.periodo);
+	protected readonly recursoDelResumen = this.reportes.resumenDePerdidos(soloDelPeriodo(this.filtros));
 	protected readonly resumen = ultimoValor(this.recursoDelResumen);
 	protected readonly recurso = this.reportes.perdidos(this.filtros);
 	protected readonly pagina = ultimoValor(this.recurso);

@@ -7,12 +7,13 @@ export const CANALES: readonly Canal[] = ['EN_LINEA', 'TIENDA'];
 
 // Espejo de los DTO de /api/reportes (HU-18) y la lectura de la dirección de /reportes
 
-export type Seccion = 'resumen' | 'productos' | 'sin-venta' | 'compradores' | 'clientes' | 'perdidos';
+export type Seccion = 'resumen' | 'productos' | 'sin-venta' | 'empleados' | 'compradores' | 'clientes' | 'perdidos';
 
 export const SECCIONES: readonly { valor: Seccion; nombre: string }[] = [
 	{ valor: 'resumen', nombre: 'Resumen' },
 	{ valor: 'productos', nombre: 'Productos' },
 	{ valor: 'sin-venta', nombre: 'Sin venderse' },
+	{ valor: 'empleados', nombre: 'Ventas por Empleado' }, // HU-30 RF-2
 	// HU-18 RF-27: «Clientes que compran» (nueva) y «Clientes inactivos» (la de RF-16, con su dirección de siempre)
 	{ valor: 'compradores', nombre: 'Clientes que compran' },
 	{ valor: 'clientes', nombre: 'Clientes inactivos' },
@@ -26,6 +27,14 @@ export type Orden = 'MAS' | 'MENOS';
 export type Dias = 30 | 60 | 90;
 export const DIAS: readonly Dias[] = [30, 60, 90];
 
+// Los clientes nuevos o los que ya compraban (HU-30 RF-8)
+export type GrupoDeCompradores = 'NUEVOS' | 'RECURRENTES';
+export const GRUPOS: readonly { valor: GrupoDeCompradores | null; nombre: string }[] = [
+	{ valor: null, nombre: 'Todos' },
+	{ valor: 'NUEVOS', nombre: 'Nuevos' },
+	{ valor: 'RECURRENTES', nombre: 'Ya compraban' },
+];
+
 export interface FiltrosDeReportes {
 	seccion: Seccion;
 	// AAAA-MM-DD, en días de Bolivia
@@ -37,6 +46,8 @@ export interface FiltrosDeReportes {
 	canal: Canal | null;
 	orden: Orden;
 	dias: Dias;
+	// null son todos los que compraron
+	grupo: GrupoDeCompradores | null;
 	pagina: number;
 }
 
@@ -103,6 +114,7 @@ export function leerConsultaDeReportes(
 			canal,
 			orden: valor('orden') === 'MENOS' ? 'MENOS' : 'MAS',
 			dias,
+			grupo: GRUPOS.find((cada) => cada.valor === valor('grupo'))?.valor ?? null,
 			pagina: pagina !== null && /^\d{1,6}$/.test(pagina) ? Number(pagina) : 0,
 		},
 		ajustado,
@@ -121,6 +133,7 @@ export function consultaDeReportes(filtros: FiltrosDeReportes, hoy: string): Rec
 		...(filtros.canal === null ? {} : { canal: filtros.canal }),
 		...(filtros.orden === 'MAS' ? {} : { orden: filtros.orden }),
 		...(filtros.dias === 30 ? {} : { dias: filtros.dias }),
+		...(filtros.grupo === null ? {} : { grupo: filtros.grupo }),
 		...(filtros.pagina > 0 ? { pagina: filtros.pagina } : {}),
 	};
 }
@@ -289,6 +302,32 @@ export interface ClienteQueCompra {
 	diasEntreCompras: number | null;
 	enLinea: number;
 	enTienda: number;
+	// Su primera compra es del período (HU-30 RF-6)
+	nuevo: boolean;
+}
+
+// GET /api/reportes/compradores/resumen (HU-30 RF-7)
+export interface ResumenDeCompradores {
+	nuevos: number;
+	importeNuevos: number;
+	recurrentes: number;
+	importeRecurrentes: number;
+}
+
+// GET /api/reportes/empleados (HU-30 RF-2 a RF-4): lo que vendió una persona en el mostrador. Las anuladas no suman
+// en lo demás; promedio es null si solo tiene anuladas
+export interface VentasDeEmpleado {
+	idUsuario: number;
+	nombre: string;
+	apellido: string;
+	activa: boolean;
+	ventas: number;
+	total: number;
+	promedio: number | null;
+	efectivo: number;
+	qr: number;
+	anuladas: number;
+	importeAnulado: number;
 }
 
 export interface ProductoPerdido {

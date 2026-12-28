@@ -113,6 +113,20 @@ h2 {
 	font-size: 12.5px;
 }
 
+// Una cifra con otra más chica abajo, en una celda. No es .cifra, la tarjeta del Resumen
+.apilado {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: var(--app-espacio-1);
+}
+
+// Un nombre largo sin espacios se partía fuera de la tarjeta a 320 px
+tbody th > span {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
 // thead th de _lista.scss los alinea a la izquierda: hace falta ganarle
 thead th.numero,
 td.numero {

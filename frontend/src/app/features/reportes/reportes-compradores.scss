@@ -1,5 +1,4 @@
-// La tabla y los estados de _lista.scss, como «Clientes inactivos». Las cifras apiladas son .apilado: .cifra es la
-// tarjeta del Resumen (_reporte.scss) y le ponía borde y fondo a la celda (revisión de interfaz)
+// La tabla y los estados de _lista.scss, como «Clientes inactivos».
 @use '../../../styles/lista';
 @use 'reporte';
 
@@ -8,25 +7,14 @@
 	max-width: 70ch;
 }
 
-.contacto,
-.apilado {
+.contacto {
 	display: flex;
 	flex-direction: column;
 	gap: var(--app-espacio-1);
 }
 
-.apilado {
-	align-items: flex-end;
-}
-
 .contacto a {
 	color: var(--app-acento-texto);
-	overflow-wrap: anywhere;
-}
-
-// Un nombre largo sin espacios se partía fuera de la tarjeta a 320 px
-tbody th > span {
-	min-width: 0;
 	overflow-wrap: anywhere;
 }
 
