@@ -44,7 +44,7 @@ con datos de clientes y del personal.
 
 ## Resultado
 
-*28/12/2026.* Implementada; falta la prueba manual de Fabio. Suites completas:
+*28/12/2026.* Implementada y probada a mano por Fabio. Suites completas:
 1069 pruebas en el backend y 1172 en el frontend, con lint y build sin avisos.
 
 | RF | Pruebas |
