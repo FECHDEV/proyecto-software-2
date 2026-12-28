@@ -74,6 +74,8 @@ export class InicioSesionPage {
 			this.ubicacion.replaceState(
 				'/inicio-sesion',
 				destino === null ? '' : `destino=${encodeURIComponent(destino)}`,
+				// La entrada sigue siendo del router: sin su estado, al volver no se sabe dónde estaba la página
+				this.ubicacion.getState(),
 			);
 		}
 	}

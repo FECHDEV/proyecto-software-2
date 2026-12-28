@@ -423,6 +423,19 @@ describe('InicioSesionPage', () => {
       expect(TestBed.inject(Location).path()).toBe('/inicio-sesion');
     });
 
+    // Sin ese estado, al volver no se sabe dónde estaba la página (navegacion/desplazamiento.ts)
+    it('al limpiar la URL, la entrada del historial conserva su estado', async () => {
+      parametros = { aviso: 'contrasena-actualizada' };
+      await preparar();
+      const ubicacion = TestBed.inject(Location);
+      ubicacion.replaceState('/inicio-sesion', 'aviso=contrasena-actualizada', { navigationId: 3 });
+
+      TestBed.createComponent(InicioSesionPage);
+
+      expect(ubicacion.path()).toBe('/inicio-sesion');
+      expect(ubicacion.getState()).toEqual({ navigationId: 3 });
+    });
+
     it('conserva el destino al limpiar la URL', async () => {
       parametros = { aviso: 'contrasena-actualizada' };
       destino = '/usuarios';
