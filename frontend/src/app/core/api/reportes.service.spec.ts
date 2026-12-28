@@ -15,6 +15,7 @@ const DE_ENTRADA: FiltrosDeReportes = {
   canal: null,
   orden: 'MAS',
   dias: 30,
+  grupo: null,
   pagina: 0,
 };
 
@@ -90,9 +91,30 @@ describe('ReportesService', () => {
     resumen.flush({});
   });
 
-  // HU-19 RF-2: el período, el tipo y los días de la pantalla, en cualquier sección
+  // HU-30 RF-5, RF-7, RF-8: las cifras no dependen del grupo ni de la página; las ventas por Empleado no se paginan
+  it('pide las ventas por Empleado y los clientes nuevos', () => {
+    const filtros = signal({ ...DE_ENTRADA, canal: 'TIENDA' as const, grupo: 'NUEVOS' as const, pagina: 2 });
+    TestBed.runInInjectionContext(() => {
+      servicio.empleados(filtros);
+      servicio.compradores(filtros);
+      servicio.resumenDeCompradores(filtros);
+    });
+    TestBed.tick();
+
+    const empleados = pedido('/api/reportes/empleados');
+    expect(empleados.request.params.keys().sort()).toEqual(['canal', 'desde', 'hasta']);
+    empleados.flush([]);
+    const compradores = pedido('/api/reportes/compradores');
+    expect(compradores.request.params.get('grupo')).toBe('NUEVOS');
+    compradores.flush(PAGINA);
+    const resumen = pedido('/api/reportes/compradores/resumen');
+    expect(resumen.request.params.keys().sort()).toEqual(['canal', 'desde', 'hasta']);
+    resumen.flush({});
+  });
+
+  // HU-19 RF-2: el período, el tipo y los días de la pantalla, en cualquier sección. HU-30 RF-9: sin el grupo
   it('exporta con el formato, el período, el tipo y los días', async () => {
-    const exportado = servicio.exportar({ ...DE_ENTRADA, seccion: 'sin-venta', tipo: 'TALLER', dias: 90, pagina: 3 }, 'pdf');
+    const exportado = servicio.exportar({ ...DE_ENTRADA, seccion: 'sin-venta', tipo: 'TALLER', dias: 90, grupo: 'NUEVOS', pagina: 3 }, 'pdf');
 
     const archivo = pedido('/api/reportes/exportar');
     expect(archivo.request.responseType).toBe('blob');

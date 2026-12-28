@@ -3,14 +3,43 @@
   consumidor final no aparecen acá. Muestra lo comprado, sin restar las devoluciones de productos.
 </p>
 
+<!-- HU-30 RF-7. Con un error, no quedan a la vista las cifras de otro período -->
+@if (!errorDelResumen() && resumen(); as grupos) {
+  <dl class="cifras">
+    <div class="cifra">
+      <dt>Nuevos</dt>
+      <dd class="valor">{{ grupos.nuevos }}</dd>
+      <dd class="suave">Hicieron su primera compra. Gastaron {{ precio(grupos.importeNuevos) }}</dd>
+    </div>
+    <div class="cifra">
+      <dt>Ya compraban</dt>
+      <dd class="valor">{{ grupos.recurrentes }}</dd>
+      <dd class="suave">Volvieron a comprar. Gastaron {{ precio(grupos.importeRecurrentes) }}</dd>
+    </div>
+  </dl>
+}
+
+<div class="conmutador" role="group" aria-label="Qué clientes">
+  @for (grupo of grupos; track grupo.valor) {
+    <button
+      type="button"
+      class="secundario"
+      [attr.aria-pressed]="filtros().grupo === grupo.valor"
+      (click)="cambiar.emit({ grupo: grupo.valor })"
+    >
+      {{ grupo.nombre }}
+    </button>
+  }
+</div>
+
 @if (errorDeCarga()) {
   <div class="tarjeta-error">
     <p class="aviso" role="alert">{{ errorDeCarga() }}</p>
-    <button type="button" class="secundario" (click)="recurso.reload()">Reintentar</button>
+    <button type="button" class="secundario" (click)="reintentar()">Reintentar</button>
   </div>
 } @else if (pagina(); as pagina) {
   @if (pagina.contenido.length === 0) {
-    <p class="vacio" role="status">Ningún cliente con cuenta compró en este período.</p>
+    <p class="vacio" role="status">{{ recurso.isLoading() ? 'Cargando los clientes…' : sinNadie() }}</p>
   } @else {
     <div class="contenedor-tabla">
       <table>
@@ -31,6 +60,9 @@
               <th scope="row" data-etiqueta="Cliente">
                 <span>
                   {{ fila.nombre }} {{ fila.apellido }}
+                  @if (fila.nuevo) {
+                    <span class="rotulo">Nuevo</span>
+                  }
                   <span class="codigo">{{ nombresDeTipo[fila.tipo] }}</span>
                   @if (!fila.activa) {
                     <span class="codigo">Cuenta desactivada</span>

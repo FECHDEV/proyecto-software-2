@@ -1,0 +1,67 @@
+<p class="suave">
+  Lo que vendió cada persona en el mostrador, de mayor a menor. Muestra lo vendido, sin restar las devoluciones de
+  productos. Las ventas anuladas no suman en el total.
+</p>
+
+@if (errorDeCarga()) {
+  <div class="tarjeta-error">
+    <p class="aviso" role="alert">{{ errorDeCarga() }}</p>
+    <button type="button" class="secundario" (click)="recurso.reload()">Reintentar</button>
+  </div>
+} @else if (empleados(); as empleados) {
+  @if (empleados.length === 0) {
+    <!-- Mientras cambia el filtro, la lista vacía es la del anterior -->
+    <p class="vacio" role="status">{{ recurso.isLoading() ? 'Cargando las ventas por Empleado…' : sinVentas() }}</p>
+  } @else {
+    <div class="contenedor-tabla">
+      <table>
+        <caption class="solo-lectores">Ventas por Empleado</caption>
+        <thead>
+          <tr>
+            <th scope="col">Vendió</th>
+            <th scope="col" class="numero">Ventas</th>
+            <th scope="col" class="numero">Total</th>
+            <th scope="col" class="numero">Efectivo</th>
+            <th scope="col" class="numero">QR</th>
+            <th scope="col" class="numero">Anuladas</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (fila of empleados; track fila.idUsuario) {
+            <tr>
+              <th scope="row" data-etiqueta="Vendió">
+                <span>
+                  {{ fila.nombre }} {{ fila.apellido }}
+                  @if (!fila.activa) {
+                    <span class="codigo">Cuenta desactivada</span>
+                  }
+                </span>
+              </th>
+              <td class="numero" data-etiqueta="Ventas">{{ fila.ventas }}</td>
+              <td class="numero" data-etiqueta="Total">
+                <span class="apilado">
+                  {{ precio(fila.total) }}
+                  @if (fila.promedio !== null) {
+                    <span class="codigo">promedio {{ precio(fila.promedio) }}</span>
+                  }
+                </span>
+              </td>
+              <td class="numero" data-etiqueta="Efectivo">{{ precio(fila.efectivo) }}</td>
+              <td class="numero" data-etiqueta="QR">{{ precio(fila.qr) }}</td>
+              <td class="numero" data-etiqueta="Anuladas">
+                <span class="apilado">
+                  {{ fila.anuladas }}
+                  @if (fila.anuladas > 0) {
+                    <span class="codigo">{{ precio(fila.importeAnulado) }}</span>
+                  }
+                </span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+} @else {
+  <p class="cargando" role="status">Cargando las ventas por Empleado…</p>
+}

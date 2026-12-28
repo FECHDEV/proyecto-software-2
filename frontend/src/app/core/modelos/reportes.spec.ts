@@ -14,6 +14,7 @@ const DE_ENTRADA: FiltrosDeReportes = {
   canal: null,
   orden: 'MAS',
   dias: 30,
+  grupo: null,
   pagina: 0,
 };
 
@@ -35,6 +36,7 @@ describe('consulta de reportes', () => {
       canal: 'TIENDA',
       orden: 'MENOS',
       dias: 60,
+      grupo: null,
       pagina: 2,
     };
     const consulta = consultaDeReportes(filtros, HOY);
@@ -80,6 +82,14 @@ describe('consulta de reportes', () => {
       ajustado: true,
     });
     expect(leer({ desde: '2025-10-22', hasta: '2026-10-22' }).ajustado).toBe(false);
+  });
+
+  // HU-30 RF-8: el grupo de clientes queda en la dirección; uno que no existe son todos
+  it('lee y escribe el grupo de clientes', () => {
+    const { filtros } = leer({ seccion: 'compradores', grupo: 'NUEVOS' });
+    expect(filtros.grupo).toBe('NUEVOS');
+    expect(consultaDeReportes(filtros, HOY)).toEqual({ seccion: 'compradores', grupo: 'NUEVOS' });
+    expect(leer({ grupo: 'zz' }).filtros.grupo).toBeNull();
   });
 
   // HU-18 RF-3: hoy es el de Bolivia, no el del navegador

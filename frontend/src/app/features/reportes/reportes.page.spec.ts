@@ -79,6 +79,7 @@ describe('ReportesPage', () => {
       'Resumen',
       'Productos',
       'Sin venderse',
+      'Ventas por Empleado',
       'Clientes que compran',
       'Clientes inactivos',
       'Pedidos perdidos',
@@ -93,6 +94,25 @@ describe('ReportesPage', () => {
     expect(url()).toBe('/reportes?seccion=productos');
     expect(enlace('Productos').getAttribute('aria-current')).toBe('page');
     expect(reportes.pedidas).toContain('productos');
+  });
+
+  // HU-30 RF-8: elegir un grupo cambia la dirección, vuelve a la primera página y llega a la lista
+  it('HU-30: el grupo de clientes queda en la dirección', async () => {
+    await abrir('/reportes?seccion=compradores&pagina=2');
+    boton('Nuevos').click();
+    await harness.fixture.whenStable();
+
+    expect(url()).toBe('/reportes?seccion=compradores&grupo=NUEVOS');
+    expect(reportes.filtros!().grupo).toBe('NUEVOS');
+    expect(boton('Nuevos').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  // HU-30 RF-2
+  it('HU-30: muestra «Ventas por Empleado»', async () => {
+    await abrir('/reportes?seccion=empleados');
+
+    expect(enlace('Ventas por Empleado').getAttribute('aria-current')).toBe('page');
+    expect(reportes.pedidas).toEqual(['empleados']);
   });
 
   // HU-18 RF-2

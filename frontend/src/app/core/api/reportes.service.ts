@@ -12,7 +12,9 @@ import {
 	ProductoPerdido,
 	ProductoSinVenta,
 	ProductoVendido,
+	ResumenDeCompradores,
 	ResumenDePerdidos,
+	VentasDeEmpleado,
 	VentasDelPeriodo,
 } from '../modelos/reportes';
 
@@ -96,7 +98,29 @@ export class ReportesService {
 	compradores(filtros: Signal<FiltrosDeReportes>): HttpResourceRef<Pagina<ClienteQueCompra> | undefined> {
 		return httpResource<Pagina<ClienteQueCompra>>(() => ({
 			url: `${REPORTES}/compradores`,
-			params: { ...periodo(filtros()), ...tipo(filtros()), ...canal(filtros()), ...pagina(filtros()) },
+			params: {
+				...periodo(filtros()),
+				...tipo(filtros()),
+				...canal(filtros()),
+				...grupo(filtros()),
+				...pagina(filtros()),
+			},
+		}));
+	}
+
+	// HU-30 RF-7: cuántos son nuevos y cuántos ya compraban
+	resumenDeCompradores(filtros: Signal<FiltrosDeReportes>): HttpResourceRef<ResumenDeCompradores | undefined> {
+		return httpResource<ResumenDeCompradores>(() => ({
+			url: `${REPORTES}/compradores/resumen`,
+			params: { ...periodo(filtros()), ...tipo(filtros()), ...canal(filtros()) },
+		}));
+	}
+
+	// HU-30 RF-2: lo que vendió cada persona en el mostrador
+	empleados(filtros: Signal<FiltrosDeReportes>): HttpResourceRef<VentasDeEmpleado[] | undefined> {
+		return httpResource<VentasDeEmpleado[]>(() => ({
+			url: `${REPORTES}/empleados`,
+			params: { ...periodo(filtros()), ...tipo(filtros()), ...canal(filtros()) },
 		}));
 	}
 
@@ -142,6 +166,10 @@ function tipo(filtros: FiltrosDeReportes): Record<string, string> {
 // HU-23 RF-21, RF-22: sin canal, los dos. En «Sin venderse» y «Clientes», la última venta o compra en ese canal
 function canal(filtros: FiltrosDeReportes): Record<string, string> {
 	return filtros.canal === null ? {} : { canal: filtros.canal };
+}
+
+function grupo(filtros: FiltrosDeReportes): Record<string, string> {
+	return filtros.grupo === null ? {} : { grupo: filtros.grupo };
 }
 
 function pagina(filtros: FiltrosDeReportes): Record<string, number> {

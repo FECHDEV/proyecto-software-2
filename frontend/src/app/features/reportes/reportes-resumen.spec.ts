@@ -13,6 +13,7 @@ const FILTROS: FiltrosDeReportes = {
   canal: null,
   orden: 'MAS',
   dias: 30,
+  grupo: null,
   pagina: 0,
 };
 

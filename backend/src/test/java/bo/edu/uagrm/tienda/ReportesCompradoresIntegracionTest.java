@@ -25,6 +25,8 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 import com.jayway.jsonpath.JsonPath;
 
+import bo.edu.uagrm.tienda.entity.EstadoPedido;
+import bo.edu.uagrm.tienda.entity.MedioDevolucion;
 import bo.edu.uagrm.tienda.entity.Categoria;
 import bo.edu.uagrm.tienda.entity.MedioPago;
 import bo.edu.uagrm.tienda.entity.Pedido;
@@ -156,6 +158,17 @@ class ReportesCompradoresIntegracionTest {
 		venta.agregarLinea(pieza, new BigDecimal(piezas), PrecioDeVenta.sinDescuento(pieza.getPrecio()));
 		venta.cobrarEnTienda(pago);
 		return pedidoRepository.save(venta);
+	}
+
+	// Vuelve todo el día siguiente: queda «Devuelto»
+	private void devolverTodo(Pedido pedido) {
+		pedido.entregar(personal, pedido.getPagado().plusHours(1));
+		pedido.devolverProductos(personal,
+				List.of(new Pedido.LineaQueVuelve(pedido.getLineas().getFirst(),
+						pedido.getLineas().getFirst().getCantidad(), true)),
+				"No le servía", MedioDevolucion.EFECTIVO, null, pedido.getPagado().plusDays(1));
+		assertThat(pedido.getEstado()).isEqualTo(EstadoPedido.DEVUELTO);
+		pedidoRepository.save(pedido);
 	}
 
 	private static LocalDateTime dia(int mes, int dia, int hora, int minuto) {
@@ -363,5 +376,107 @@ class ReportesCompradoresIntegracionTest {
 		assertThat(compradores(contador, OCTUBRE + "&tipo=zz")).hasStatus(HttpStatus.BAD_REQUEST);
 		assertThat(compradores(contador, OCTUBRE + "&canal=zz")).bodyJson().extractingPath("$.totalElementos")
 				.isEqualTo(2);
+	}
+
+	private MvcTestResult resumen(String token, String consulta) {
+		return mvc.get().uri(COMPRADORES + "/resumen" + consulta).header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+				.exchange();
+	}
+
+	private static void esElResumen(MvcTestResult resultado, int nuevos, double importeNuevos, int recurrentes,
+			double importeRecurrentes) {
+		assertThat(resultado).hasStatus(HttpStatus.OK);
+		assertThat(resultado).bodyJson().extractingPath("$.nuevos").isEqualTo(nuevos);
+		assertThat(resultado).bodyJson().extractingPath("$.importeNuevos").isEqualTo(importeNuevos);
+		assertThat(resultado).bodyJson().extractingPath("$.recurrentes").isEqualTo(recurrentes);
+		assertThat(resultado).bodyJson().extractingPath("$.importeRecurrentes").isEqualTo(importeRecurrentes);
+	}
+
+	// HU-30 RF-6 a RF-8, escenario «Nuevos y de antes»
+	@Test
+	void distingueALosNuevosDeLosQueYaCompraban() throws Exception {
+		enLinea(ana, dia(9, 10, 10, 0), 5);
+		enLinea(ana, dia(10, 2, 10, 0), 1);
+		enTienda(beto, dia(10, 3, 10, 0), 2);
+		enTienda(beto, dia(10, 4, 10, 0), 1);
+		enTienda(null, dia(10, 5, 10, 0), 9);
+
+		MvcTestResult todos = compradores(contador, OCTUBRE);
+		assertThat(correos(todos)).containsExactly("beto" + SUFIJO, "ana" + SUFIJO);
+		assertThat(todos).bodyJson().extractingPath("$.contenido[0].nuevo").isEqualTo(true);
+		assertThat(todos).bodyJson().extractingPath("$.contenido[1].nuevo").isEqualTo(false);
+		// El consumidor final no es de ningún grupo
+		esElResumen(resumen(contador, OCTUBRE), 1, 300.0, 1, 100.0);
+
+		MvcTestResult nuevos = compradores(contador, OCTUBRE + "&grupo=NUEVOS");
+		assertThat(correos(nuevos)).containsExactly("beto" + SUFIJO);
+		assertThat(nuevos).bodyJson().extractingPath("$.totalElementos").isEqualTo(1);
+		assertThat(correos(compradores(contador, OCTUBRE + "&grupo=RECURRENTES"))).containsExactly("ana" + SUFIJO);
+		assertThat(correos(compradores(contador, OCTUBRE + "&grupo=zz"))).hasSize(2);
+	}
+
+	// HU-30 RF-6, escenario «Nuevo en el mostrador, no en la tienda»: la primera compra es de cualquier canal
+	@Test
+	void quienComproAntesEnOtroCanalNoEsNuevo() throws Exception {
+		enLinea(ana, dia(9, 10, 10, 0), 1);
+		enTienda(ana, dia(10, 2, 10, 0), 1);
+
+		assertThat(compradores(contador, OCTUBRE + "&canal=TIENDA")).bodyJson()
+				.extractingPath("$.contenido[0].nuevo").isEqualTo(false);
+		esElResumen(resumen(contador, OCTUBRE + "&canal=TIENDA"), 0, 0.0, 1, 100.0);
+	}
+
+	// HU-30 RF-6: una primera compra devuelta entera fue una compra
+	@Test
+	void laPrimeraCompraDevueltaCuenta() throws Exception {
+		devolverTodo(enLinea(ana, dia(9, 10, 10, 0), 1));
+		enLinea(ana, dia(10, 2, 10, 0), 1);
+		devolverTodo(enLinea(beto, dia(10, 3, 10, 0), 2));
+
+		esElResumen(resumen(contador, OCTUBRE), 1, 200.0, 1, 100.0);
+	}
+
+	// HU-30 RF-6: el borde del período, y lo que no fue una compra
+	@Test
+	void soloUnaCompraDeAntesQuitaLoNuevo() throws Exception {
+		// Justo al empezar el período
+		enLinea(beto, dia(10, 1, 0, 0), 1);
+		// Una venta anulada y un pago a devolver de septiembre no fueron compras
+		Pedido anulada = enTienda(ana, dia(9, 4, 10, 0), 1);
+		anulada.anular(personal, "Error", dia(9, 4, 10, 5));
+		pedidoRepository.save(anulada);
+		Pedido aDevolver = Pedido.confirmar(ana, "Ana Paz", "70000000", null, dia(9, 5, 9, 0), dia(9, 5, 9, 30));
+		aDevolver.agregarLinea(pieza, BigDecimal.ONE, PrecioDeVenta.sinDescuento(pieza.getPrecio()));
+		aDevolver.vencer(dia(9, 5, 9, 30));
+		aDevolver.marcarPagoADevolver(dia(9, 5, 10, 0));
+		pedidoRepository.save(aDevolver);
+		enLinea(ana, dia(10, 2, 10, 0), 2);
+
+		esElResumen(resumen(contador, OCTUBRE), 2, 300.0, 0, 0.0);
+
+		// Un segundo antes del período, ya compraba
+		enLinea(beto, LocalDateTime.of(2025, 9, 30, 23, 59, 59), 1);
+		esElResumen(resumen(contador, OCTUBRE), 1, 200.0, 1, 100.0);
+	}
+
+	// HU-30 RF-7: las cifras respetan el tipo; sin compradores, en cero
+	@Test
+	void elResumenDeCompradoresRespetaElTipo() throws Exception {
+		enLinea(ana, dia(10, 2, 10, 0), 1);
+		enLinea(beto, dia(10, 3, 10, 0), 2);
+
+		esElResumen(resumen(contador, OCTUBRE + "&tipo=CONTRATISTA"), 1, 200.0, 0, 0.0);
+		esElResumen(resumen(contador, OCTUBRE + "&tipo=EMPRESA"), 0, 0.0, 0, 0.0);
+	}
+
+	// HU-30 RF-1
+	@Test
+	void elResumenDeCompradoresEsSoloParaContadorYAdministrador() throws Exception {
+		String empleado = cuentaCon("emp" + SUFIJO, "EMPLEADO");
+
+		assertThat(resumen(empleado, OCTUBRE)).hasStatus(HttpStatus.FORBIDDEN);
+		assertThat(mvc.get().uri(COMPRADORES + "/resumen" + OCTUBRE).exchange()).hasStatus(HttpStatus.UNAUTHORIZED);
+		assertThat(resumen(admin, OCTUBRE)).hasStatus(HttpStatus.OK);
+		assertThat(resumen(contador, "?desde=xx")).hasStatus(HttpStatus.BAD_REQUEST);
 	}
 }

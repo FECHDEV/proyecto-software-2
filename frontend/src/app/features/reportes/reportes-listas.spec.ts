@@ -6,6 +6,7 @@ import { FiltrosDeReportes } from '../../core/modelos/reportes';
 import { pagina, ReportesFalso } from './reportes-falso.spec-helper';
 import { ReportesClientes } from './reportes-clientes';
 import { ReportesCompradores } from './reportes-compradores';
+import { ReportesEmpleados } from './reportes-empleados';
 import { ReportesPerdidos } from './reportes-perdidos';
 import { ReportesProductos } from './reportes-productos';
 import { ReportesSinVenta } from './reportes-sin-venta';
@@ -18,6 +19,7 @@ const FILTROS: FiltrosDeReportes = {
   canal: null,
   orden: 'MAS',
   dias: 30,
+  grupo: null,
   pagina: 0,
 };
 
@@ -38,7 +40,7 @@ describe('Listas de los reportes', () => {
     TestBed.configureTestingModule({ providers: [{ provide: ReportesService, useValue: reportes }] });
     const creado = TestBed.createComponent(componente);
     creado.componentRef.setInput('filtros', { ...FILTROS, ...filtros });
-    (creado.componentInstance as { cambiar: { subscribe(fn: (c: Partial<FiltrosDeReportes>) => void): void } }).cambiar.subscribe(
+    (creado.componentInstance as { cambiar?: { subscribe(fn: (c: Partial<FiltrosDeReportes>) => void): void } }).cambiar?.subscribe(
       (cambio) => cambios.push(cambio),
     );
     fixture = creado as ComponentFixture<unknown>;
@@ -135,7 +137,7 @@ describe('Listas de los reportes', () => {
   const ANA = {
     idUsuario: 9, nombre: 'Ana', apellido: 'Paz', correo: 'ana@mail.com', telefono: '70000000', tipo: 'CONTRATISTA' as const,
     activa: true, compras: 3, total: 600, promedio: 200, primera: '2026-10-01T10:00:00', ultima: '2026-10-21T10:00:00',
-    diasEntreCompras: 10, enLinea: 3, enTienda: 0,
+    diasEntreCompras: 10, enLinea: 3, enTienda: 0, nuevo: false,
   };
 
   it('RF-23, RF-24: clientes que compran', async () => {
@@ -186,6 +188,142 @@ describe('Listas de los reportes', () => {
     });
 
     expect(filas()[0][0]).toContain('Cuenta desactivada');
+  });
+
+  // HU-30 RF-7, RF-8: las cifras de cada grupo, la marca y el filtro
+  it('HU-30: separa a los clientes nuevos de los que ya compraban', async () => {
+    await abrir(
+      ReportesCompradores,
+      (falso) => {
+        falso.resumenDeCompradoresRecurso.value.set({ nuevos: 1, importeNuevos: 300, recurrentes: 2, importeRecurrentes: 750 });
+        falso.compradoresRecurso.value.set(pagina([{ ...ANA, idUsuario: 1, nuevo: true }, { ...ANA, idUsuario: 2 }]));
+      },
+      { seccion: 'compradores' },
+    );
+
+    const cifras = Array.from(pantalla().querySelectorAll('.cifra')).map((c) => (c.textContent ?? '').replace(/\s+/g, ' ').trim());
+    expect(cifras).toEqual([expect.stringMatching(/^Nuevos ?1.*300,00/), expect.stringMatching(/^Ya compraban ?2.*750,00/)]);
+    expect(filas().map((fila) => fila[0].includes('Nuevo'))).toEqual([true, false]);
+    expect(boton('Todos').getAttribute('aria-pressed')).toBe('true');
+
+    boton('Nuevos').click();
+    boton('Ya compraban').click();
+    boton('Todos').click();
+    expect(cambios).toEqual([{ grupo: 'NUEVOS' }, { grupo: 'RECURRENTES' }, { grupo: null }]);
+  });
+
+  // HU-30 RF-10
+  it('HU-30: un grupo sin nadie lo dice, y un error de las cifras se avisa', async () => {
+    await abrir(ReportesCompradores, (falso) => falso.compradoresRecurso.value.set(pagina([])), { grupo: 'NUEVOS' });
+    expect(texto()).toContain('Ningún cliente nuevo compró en este período.');
+    TestBed.resetTestingModule();
+
+    await abrir(ReportesCompradores, (falso) => falso.compradoresRecurso.value.set(pagina([])), { grupo: 'RECURRENTES' });
+    expect(texto()).toContain('Ningún cliente que ya compraba volvió a comprar en este período.');
+    TestBed.resetTestingModule();
+
+    // El filtro pudo dejarla vacía: no se dice que nadie compró
+    await abrir(ReportesCompradores, (falso) => falso.compradoresRecurso.value.set(pagina([])), { canal: 'TIENDA' });
+    expect(texto()).toContain('Ningún cliente con cuenta compró en este período con los filtros elegidos.');
+    TestBed.resetTestingModule();
+
+    await abrir(ReportesCompradores, (falso) => {
+      falso.resumenDeCompradoresRecurso.error.set({ status: 0 });
+      falso.compradoresRecurso.value.set(pagina([ANA]));
+    });
+    boton('Reintentar').click();
+    expect(reportes.resumenDeCompradoresRecurso.reload).toHaveBeenCalled();
+    expect(reportes.compradoresRecurso.reload).not.toHaveBeenCalled();
+  });
+
+  // HU-30 RF-7: las cifras de arriba no se piden de nuevo al pasar de página o de grupo; sí con otro canal. En
+  // «Pedidos perdidos» el canal no contaba y quedaban las del anterior
+  it.each([ReportesCompradores, ReportesPerdidos])('HU-30: cuándo cambian las cifras de arriba (%o)', async (componente) => {
+    await abrir<unknown>(componente, () => undefined);
+    const deEntrada = reportes.filtrosDelResumen!();
+
+    fixture.componentRef.setInput('filtros', { ...FILTROS, pagina: 2, grupo: 'NUEVOS' });
+    expect(reportes.filtrosDelResumen!()).toBe(deEntrada);
+
+    fixture.componentRef.setInput('filtros', { ...FILTROS, canal: 'TIENDA' });
+    expect(reportes.filtrosDelResumen!().canal).toBe('TIENDA');
+  });
+
+  const EMA = {
+    idUsuario: 11,
+    nombre: 'Ema',
+    apellido: 'Soto',
+    activa: true,
+    ventas: 2,
+    total: 400,
+    promedio: 200,
+    efectivo: 100,
+    qr: 300,
+    anuladas: 1,
+    importeAnulado: 50,
+  };
+
+  // HU-30 RF-2 a RF-4
+  it('HU-30: ventas por Empleado', async () => {
+    await abrir(
+      ReportesEmpleados,
+      (falso) =>
+        falso.empleadosRecurso.value.set([
+          EMA,
+          { ...EMA, idUsuario: 12, nombre: 'Leo', activa: false, ventas: 0, total: 0, promedio: null, anuladas: 0, importeAnulado: 0 },
+        ]),
+      { seccion: 'empleados' },
+    );
+
+    const [ema, leo] = filas();
+    expect(ema[0]).toBe('Ema Soto');
+    expect(ema[1]).toBe('2');
+    expect(ema[2]).toMatch(/400,00.*promedio.*200,00/);
+    expect(ema[3]).toContain('100,00');
+    expect(ema[4]).toContain('300,00');
+    expect(ema[5]).toMatch(/^1 .*50,00/);
+    expect(leo[0]).toContain('Cuenta desactivada');
+    expect(leo[2]).not.toContain('promedio');
+    expect(leo[5]).toBe('0');
+    expect(texto()).toContain('sin restar las devoluciones de productos');
+  });
+
+  // HU-30 RF-5, RF-10
+  it('HU-30: sin ventas por Empleado lo dice, y con «En línea» explica por qué', async () => {
+    await abrir(ReportesEmpleados, (falso) => falso.empleadosRecurso.value.set([]));
+    expect(texto()).toContain('No hubo ventas en el mostrador en este período.');
+    TestBed.resetTestingModule();
+
+    await abrir(ReportesEmpleados, (falso) => falso.empleadosRecurso.value.set([]), { canal: 'EN_LINEA' });
+    expect(texto()).toContain('Estas ventas son solo del mostrador');
+    TestBed.resetTestingModule();
+
+    await abrir(ReportesEmpleados, (falso) => falso.empleadosRecurso.value.set([]), { tipo: 'EMPRESA' });
+    expect(texto()).toContain('No hubo ventas en el mostrador a clientes «Empresa» en este período.');
+    TestBed.resetTestingModule();
+
+    await abrir(ReportesEmpleados, (falso) => falso.empleadosRecurso.error.set({ status: 0 }));
+    boton('Reintentar').click();
+    expect(reportes.empleadosRecurso.reload).toHaveBeenCalled();
+  });
+
+  // HU-30 RF-10: también al cambiar de filtro con la lista vacía, que todavía es la del filtro anterior
+  it('HU-30: mientras carga lo dice', async () => {
+    await abrir(ReportesEmpleados, () => undefined);
+    expect(texto()).toContain('Cargando las ventas por Empleado…');
+    reportes.empleadosRecurso.value.set([]);
+    reportes.empleadosRecurso.isLoading.set(true);
+    await fixture.whenStable();
+    expect(texto()).toContain('Cargando las ventas por Empleado…');
+    expect(texto()).not.toContain('No hubo ventas');
+    TestBed.resetTestingModule();
+
+    await abrir(ReportesCompradores, (falso) => {
+      falso.compradoresRecurso.value.set(pagina([]));
+      falso.compradoresRecurso.isLoading.set(true);
+    });
+    expect(texto()).toContain('Cargando los clientes…');
+    expect(texto()).not.toContain('Ningún cliente');
   });
 
   // HU-18 RF-17, RF-18: las cifras y los productos de los pedidos perdidos

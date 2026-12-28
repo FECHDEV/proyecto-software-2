@@ -14,7 +14,9 @@ import bo.edu.uagrm.tienda.dto.reportes.ClienteQueCompra;
 import bo.edu.uagrm.tienda.dto.reportes.ProductoPerdido;
 import bo.edu.uagrm.tienda.dto.reportes.ProductoSinVenta;
 import bo.edu.uagrm.tienda.dto.reportes.ProductoVendido;
+import bo.edu.uagrm.tienda.dto.reportes.ResumenDeCompradores;
 import bo.edu.uagrm.tienda.dto.reportes.ResumenDePerdidos;
+import bo.edu.uagrm.tienda.dto.reportes.VentasDeEmpleado;
 import bo.edu.uagrm.tienda.dto.reportes.VentasResponse;
 import bo.edu.uagrm.tienda.dto.reportes.VentasResponse.PeriodoResponse;
 import bo.edu.uagrm.tienda.dto.reportes.VentasResponse.Totales;
@@ -114,7 +116,9 @@ final class SeccionesDelReporte {
 		hojas.add(hoja("Sin venderse", sinVenta(reporte.sinVenta(), reporte.dias())));
 		hojas.add(new Hoja("Pedidos perdidos", List.of(perdidos(reporte.perdidos()),
 				productosPerdidos(reporte.productosPerdidos()))));
-		hojas.add(hoja("Clientes que compran", compradores(reporte.clientesQueCompran())));
+		hojas.add(hoja("Ventas por Empleado", empleados(reporte)));
+		hojas.add(hoja("Clientes que compran",
+				compradores(reporte.clientesQueCompran(), reporte.resumenDeCompradores())));
 		hojas.add(hoja("Clientes inactivos", clientes(reporte.clientesInactivos(), reporte.dias())));
 		return hojas;
 	}
@@ -291,18 +295,44 @@ final class SeccionesDelReporte {
 				"No hubo pedidos perdidos en este período.");
 	}
 
+	// HU-30 RF-2 a RF-4: lo vendido en el mostrador por persona, con las anuladas aparte
+	private static Seccion empleados(ReporteCompleto reporte) {
+		// Lo que dejó la lista vacía: el canal (RF-5), el tipo de cliente o el período
+		String sinVentas = reporte.canal() == Canal.EN_LINEA
+				? "Estas ventas son solo del mostrador, y el reporte es del canal «En línea»."
+				: reporte.tipo() == null ? "No hubo ventas en el mostrador en este período."
+						: "No hubo ventas en el mostrador a clientes «%s» en este período.".formatted(tipo(reporte.tipo()));
+		return new Seccion("Ventas por Empleado",
+				List.of("Solo lo vendido en el mostrador, sin restar las devoluciones. Las ventas anuladas no suman en el total."),
+				List.of("Vendió", "Ventas", "Total", "Promedio", "Efectivo", "QR", "Anuladas", "Importe anulado"),
+				reporte.empleados().stream().map(fila -> List.of(
+						persona(fila.nombre(), fila.apellido(), fila.activa()),
+						new Numero(fila.ventas()), new Dinero(fila.total()), dineroO(fila.promedio(), NADA),
+						new Dinero(fila.efectivo()), new Dinero(fila.qr()), new Numero(fila.anuladas()),
+						(Celda) new Dinero(fila.importeAnulado()))).toList(),
+				sinVentas);
+	}
+
+	private static Celda persona(String nombre, String apellido, boolean activa) {
+		return Celda.texto(nombre + " " + apellido + (activa ? "" : " (cuenta desactivada)"));
+	}
+
 	// HU-18 RF-23 a RF-26: los que compraron en el período, con el contacto (RF-8) y la cuenta desactivada marcada
-	private static Seccion compradores(List<ClienteQueCompra> clientes) {
-		return new Seccion("Clientes que compran", List.of(AVISO_DATOS_PERSONALES),
+	private static Seccion compradores(List<ClienteQueCompra> clientes, ResumenDeCompradores resumen) {
+		// HU-30 RF-9: los dos grupos, con el texto de la pantalla
+		String grupos = "Nuevos: %d, %s. Ya compraban: %d, %s.".formatted(resumen.nuevos(),
+				new Dinero(resumen.importeNuevos()).texto(), resumen.recurrentes(),
+				new Dinero(resumen.importeRecurrentes()).texto());
+		return new Seccion("Clientes que compran", List.of(AVISO_DATOS_PERSONALES, grupos),
 				List.of("Cliente", "Correo", "Teléfono", "Tipo", "Canal", "Compras", "Total", "Promedio",
-						"Primera compra", "Última compra", "Cada cuántos días"),
+						"Primera compra", "Última compra", "Cada cuántos días", "Nuevo o de antes"),
 				clientes.stream().map(fila -> List.of(
-						Celda.texto(fila.nombre() + " " + fila.apellido() + (fila.activa() ? "" : " (cuenta desactivada)")),
+						persona(fila.nombre(), fila.apellido(), fila.activa()),
 						Celda.texto(fila.correo()), Celda.texto(fila.telefono()), Celda.texto(tipo(fila.tipo())),
 						Celda.texto(canalDeCompras(fila.enLinea(), fila.enTienda())), new Numero(fila.compras()),
 						new Dinero(fila.total()), new Dinero(fila.promedio()), new Fecha(fila.primera().toLocalDate()),
 						new Fecha(fila.ultima().toLocalDate()),
-						cadaCuanto(fila.diasEntreCompras()))).toList(),
+						cadaCuanto(fila.diasEntreCompras()), Celda.texto(fila.nuevo() ? "Nuevo" : "Ya compraba"))).toList(),
 				"Ningún cliente con cuenta compró en este período.");
 	}
 

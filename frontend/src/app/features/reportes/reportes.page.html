@@ -115,6 +115,9 @@
   @case ('sin-venta') {
     <app-reportes-sin-venta [filtros]="filtros()" (cambiar)="alCambiarSeccion($event)" />
   }
+  @case ('empleados') {
+    <app-reportes-empleados [filtros]="filtros()" />
+  }
   @case ('compradores') {
     <app-reportes-compradores [filtros]="filtros()" (cambiar)="alCambiarSeccion($event)" />
   }
