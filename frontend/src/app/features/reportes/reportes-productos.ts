@@ -4,7 +4,7 @@ import { ReportesService } from '../../core/api/reportes.service';
 import { FiltrosDeReportes, Orden } from '../../core/modelos/reportes';
 import { precio } from '../../shared/formato/precios';
 import { anchoDeBarra, cantidadConUnidad } from './formato';
-import { errorDeLectura, ultimoValor } from './lectura';
+import { conFiltros, errorDeLectura, ultimoValor } from './lectura';
 import { Paginador } from './paginador';
 
 // Los productos más y menos vendidos del período (HU-18 RF-11, RF-12)
@@ -24,6 +24,12 @@ export class ReportesProductos {
 	protected readonly errorDeCarga = errorDeLectura(this.recurso);
 	// La barra compara con el más alto de la página
 	protected readonly maximo = computed(() => Math.max(0, ...(this.pagina()?.contenido ?? []).map((fila) => fila.importe)));
+
+	protected readonly sinNada = computed(() =>
+		this.filtros().orden === 'MAS'
+			? `No hubo ventas en este período${conFiltros(this.filtros())}.`
+			: 'No hay productos a la venta.',
+	);
 
 	protected readonly ordenes: readonly { valor: Orden; nombre: string }[] = [
 		{ valor: 'MAS', nombre: 'Más vendidos' },

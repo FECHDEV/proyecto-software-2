@@ -195,14 +195,14 @@ describe('Listas de los reportes', () => {
     await abrir(
       ReportesCompradores,
       (falso) => {
-        falso.resumenDeCompradoresRecurso.value.set({ nuevos: 1, importeNuevos: 300, recurrentes: 2, importeRecurrentes: 750 });
+        falso.resumenDeCompradoresRecurso.value.set({ nuevos: 1234, importeNuevos: 300, recurrentes: 2, importeRecurrentes: 750 });
         falso.compradoresRecurso.value.set(pagina([{ ...ANA, idUsuario: 1, nuevo: true }, { ...ANA, idUsuario: 2 }]));
       },
       { seccion: 'compradores' },
     );
 
     const cifras = Array.from(pantalla().querySelectorAll('.cifra')).map((c) => (c.textContent ?? '').replace(/\s+/g, ' ').trim());
-    expect(cifras).toEqual([expect.stringMatching(/^Nuevos ?1.*300,00/), expect.stringMatching(/^Ya compraban ?2.*750,00/)]);
+    expect(cifras).toEqual([expect.stringMatching(/^Nuevos ?1\.234.*300,00/), expect.stringMatching(/^Ya compraban ?2.*750,00/)]);
     expect(filas().map((fila) => fila[0].includes('Nuevo'))).toEqual([true, false]);
     expect(boton('Todos').getAttribute('aria-pressed')).toBe('true');
 
@@ -254,7 +254,7 @@ describe('Listas de los reportes', () => {
     nombre: 'Ema',
     apellido: 'Soto',
     activa: true,
-    ventas: 2,
+    ventas: 1234,
     total: 400,
     promedio: 200,
     efectivo: 100,
@@ -277,7 +277,7 @@ describe('Listas de los reportes', () => {
 
     const [ema, leo] = filas();
     expect(ema[0]).toBe('Ema Soto');
-    expect(ema[1]).toBe('2');
+    expect(ema[1]).toBe('1.234');
     expect(ema[2]).toMatch(/400,00.*promedio.*200,00/);
     expect(ema[3]).toContain('100,00');
     expect(ema[4]).toContain('300,00');
@@ -387,6 +387,29 @@ describe('Listas de los reportes', () => {
 
     await abrir(ReportesPerdidos, (falso) => falso.perdidosRecurso.value.set(pagina([])));
     expect(texto()).toContain('No hubo pedidos perdidos en este período.');
+  });
+
+  // ponytail-review de HU-30, HU-18 RF-22: con un filtro puesto, no dice que no hubo nada; y al cambiarlo con la lista
+  // vacía, que todavía es la del filtro anterior, dice que carga
+  it.each([
+    [ReportesProductos, 'productosRecurso', 'No hubo ventas en este período'],
+    [ReportesSinVenta, 'sinVentaRecurso', 'Ningún producto lleva más de 30 días sin venderse'],
+    [ReportesClientes, 'clientesRecurso', 'Ningún cliente dejó de comprar hace más de 30 días'],
+    [ReportesPerdidos, 'perdidosRecurso', 'No hubo pedidos perdidos en este período'],
+  ] as const)('sin datos por un filtro, y mientras carga (%o)', async (componente, recurso, sinNada) => {
+    await abrir<unknown>(componente, (falso) => falso[recurso].value.set(pagina([])), { canal: 'TIENDA' });
+    expect(texto()).toContain(`${sinNada} con los filtros elegidos.`);
+
+    reportes[recurso].isLoading.set(true);
+    await fixture.whenStable();
+    expect(texto()).toContain('Cargando');
+    expect(texto()).not.toContain(sinNada);
+  });
+
+  // «Sin venderse» no depende del tipo de cliente (HU-18 RF-13)
+  it('sin venderse no nombra un filtro que no usa', async () => {
+    await abrir(ReportesSinVenta, (falso) => falso.sinVentaRecurso.value.set(pagina([])), { tipo: 'TALLER' });
+    expect(texto()).toContain('Ningún producto lleva más de 30 días sin venderse.');
   });
 
   // HU-18 RF-22: un error deja reintentar

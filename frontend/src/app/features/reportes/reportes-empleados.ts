@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { ReportesService } from '../../core/api/reportes.service';
 import { FiltrosDeReportes } from '../../core/modelos/reportes';
 import { NOMBRES_DE_TIPO } from '../../core/modelos/usuario';
-import { precio } from '../../shared/formato/precios';
+import { cantidad, precio } from '../../shared/formato/precios';
 import { errorDeLectura, ultimoValor } from './lectura';
 
 // Lo que vendió cada persona en el mostrador, de mayor a menor, con las anuladas aparte (HU-30 RF-2 a RF-5). Sin
@@ -33,4 +33,5 @@ export class ReportesEmpleados {
 	});
 
 	protected readonly precio = precio;
+	protected readonly cantidad = cantidad;
 }

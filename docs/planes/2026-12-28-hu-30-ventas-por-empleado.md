@@ -66,3 +66,10 @@ con datos de clientes y del personal.
   estilos repetidos pasaron a `_reporte.scss`.
 - **Arreglo de paso:** en «Pedidos perdidos», cambiar el canal no volvía a pedir
   las cifras de arriba y quedaban las del anterior. Con prueba.
+- **`ponytail-review` (subagente), después del merge:** nueve hallazgos, ninguno
+  grave, corregidos en otro PR. De HU-30: el archivo decía que ningún cliente
+  compró aunque fuera por el filtro, las cantidades salían sin separador de miles,
+  y se quitó repetición de estilos y de «Reintentar». De antes, con el visto bueno
+  de Fabio: ninguna sección ni hoja dice que no hubo nada si fue por un filtro, el
+  mensaje de lista vacía espera a la respuesta, el contacto de «Clientes inactivos»
+  tiene 44 px en el celular y un filtro nuevo ya no hay que sumarlo a mano.

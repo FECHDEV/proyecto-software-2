@@ -8,12 +8,12 @@
   <dl class="cifras">
     <div class="cifra">
       <dt>Nuevos</dt>
-      <dd class="valor">{{ grupos.nuevos }}</dd>
+      <dd class="valor">{{ cantidad(grupos.nuevos) }}</dd>
       <dd class="suave">Hicieron su primera compra. Gastaron {{ precio(grupos.importeNuevos) }}</dd>
     </div>
     <div class="cifra">
       <dt>Ya compraban</dt>
-      <dd class="valor">{{ grupos.recurrentes }}</dd>
+      <dd class="valor">{{ cantidad(grupos.recurrentes) }}</dd>
       <dd class="suave">Volvieron a comprar. Gastaron {{ precio(grupos.importeRecurrentes) }}</dd>
     </div>
   </dl>
@@ -79,7 +79,7 @@
               </td>
               <td class="numero" data-etiqueta="Compras">
                 <span class="apilado">
-                  {{ fila.compras }}
+                  {{ cantidad(fila.compras) }}
                   <span class="codigo">{{ canal(fila) }}</span>
                 </span>
               </td>

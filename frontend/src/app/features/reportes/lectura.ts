@@ -22,6 +22,16 @@ export function soloDelPeriodo(filtros: Signal<FiltrosDeReportes>): Signal<Filtr
 	});
 }
 
+// «Reintentar» con dos lecturas: solo la que falló, la otra ya está
+export function reintentarLoQueFallo(...recursos: HttpResourceRef<unknown>[]): void {
+	recursos.filter((recurso) => recurso.error() !== undefined).forEach((recurso) => recurso.reload());
+}
+
+// Lo que sigue a «No hubo … en este período»: si hay un filtro, pudo dejar la lista vacía él y no el período
+export function conFiltros({ tipo, canal }: Pick<FiltrosDeReportes, 'tipo' | 'canal'>): string {
+	return tipo === null && canal === null ? '' : ' con los filtros elegidos';
+}
+
 // El error de la lectura, con el diccionario; vacío si no hay (RF-22)
 export function errorDeLectura(recurso: HttpResourceRef<unknown>): Signal<string> {
 	return computed(() => {

@@ -61,6 +61,8 @@ h2 {
 }
 
 .suave {
+	margin: 0;
+	max-width: 70ch;
 	color: var(--app-texto-suave);
 	font-size: 13px;
 }
@@ -119,6 +121,27 @@ h2 {
 	flex-direction: column;
 	align-items: flex-end;
 	gap: var(--app-espacio-1);
+}
+
+// El correo y el teléfono de un cliente, para atenderlo
+.contacto {
+	display: flex;
+	flex-direction: column;
+	gap: var(--app-espacio-1);
+}
+
+.contacto a {
+	color: var(--app-acento-texto);
+	overflow-wrap: anywhere;
+}
+
+// En el celular, el correo y el teléfono son blancos tocables de 44 px
+@media (max-width: 640px) {
+	.contacto a {
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--app-area-tocable);
+	}
 }
 
 // Un nombre largo sin espacios se partía fuera de la tarjeta a 320 px

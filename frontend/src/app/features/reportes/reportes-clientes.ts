@@ -1,11 +1,11 @@
-import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 
 import { ReportesService } from '../../core/api/reportes.service';
 import { DIAS, FiltrosDeReportes } from '../../core/modelos/reportes';
 import { NOMBRES_DE_TIPO } from '../../core/modelos/usuario';
 import { fechaCorta } from '../../shared/formato/fechas';
 import { precio } from '../../shared/formato/precios';
-import { errorDeLectura, ultimoValor } from './lectura';
+import { conFiltros, errorDeLectura, ultimoValor } from './lectura';
 import { Paginador } from './paginador';
 
 // Los clientes que dejaron de comprar, con el contacto para llamarlos (HU-18
@@ -25,6 +25,10 @@ export class ReportesClientes {
 	protected readonly recurso = inject(ReportesService).clientesInactivos(this.filtros);
 	protected readonly pagina = ultimoValor(this.recurso);
 	protected readonly errorDeCarga = errorDeLectura(this.recurso);
+
+	protected readonly sinNada = computed(
+		() => `Ningún cliente dejó de comprar hace más de ${this.filtros().dias} días${conFiltros(this.filtros())}.`,
+	);
 
 	protected readonly dias = DIAS;
 	protected readonly nombresDeTipo = NOMBRES_DE_TIPO;

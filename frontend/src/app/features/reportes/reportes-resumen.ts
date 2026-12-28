@@ -7,7 +7,7 @@ import { NOMBRES_DE_CANAL } from '../../core/modelos/venta';
 import { fechaCorta } from '../../shared/formato/fechas';
 import { cantidad, precio } from '../../shared/formato/precios';
 import { comparacion, hora, NOMBRES_DE_DIA, nombreDelMes, porcentaje } from './formato';
-import { errorDeLectura, ultimoValor } from './lectura';
+import { conFiltros, errorDeLectura, ultimoValor } from './lectura';
 import { FilaDeVentas, TablaDeVentas } from './tabla-de-ventas';
 
 interface Cifra {
@@ -104,10 +104,9 @@ export class ReportesResumen {
 	);
 
 	protected readonly sinVentas = computed(() => {
-		const tipo = this.filtros().tipo;
-		return tipo === null
-			? 'No hubo ventas en este período.'
-			: `No hubo ventas a clientes «${NOMBRES_DE_TIPO[tipo]}» en este período.`;
+		const { tipo, canal } = this.filtros();
+		const aQuien = tipo === null ? '' : ` a clientes «${NOMBRES_DE_TIPO[tipo]}»`;
+		return `No hubo ventas${aQuien} en este período${conFiltros({ tipo: null, canal })}.`;
 	});
 
 	// RF-15: no depende del filtro por tipo

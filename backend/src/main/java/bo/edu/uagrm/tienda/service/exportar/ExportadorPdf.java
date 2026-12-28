@@ -23,8 +23,8 @@ import bo.edu.uagrm.tienda.service.ReporteCompleto;
 import bo.edu.uagrm.tienda.service.exportar.Celda.Texto;
 import bo.edu.uagrm.tienda.service.exportar.Seccion.Hoja;
 
-// El reporte en PDF (HU-19 RF-11), para entregar o imprimir: A4 apaisado (la tabla de sin venderse tiene diez
-// columnas), las secciones una tras otra, la fila de títulos repetida en cada página y «Página N de M» al pie.
+// El reporte en PDF (HU-19 RF-11), para entregar o imprimir: A4 apaisado (la tabla de «Clientes que compran» tiene
+// doce columnas), las secciones una tras otra, la fila de títulos repetida en cada página y «Página N de M» al pie.
 // Helvetica trae los acentos, la ñ, «», — y ×; lo que no tiene (un emoji) se omite sin romper el archivo
 @Component
 public class ExportadorPdf {
