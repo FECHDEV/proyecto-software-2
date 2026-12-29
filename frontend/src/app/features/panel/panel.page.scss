@@ -27,6 +27,72 @@ h1 {
 	font-weight: 600;
 }
 
+.falta button {
+	min-height: var(--app-area-tocable);
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	font-weight: 600;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+	cursor: pointer;
+}
+
+.pendientes {
+	margin-bottom: var(--app-espacio-6);
+}
+
+.pendientes h2 {
+	margin-bottom: var(--app-espacio-2);
+	font-size: 22px;
+	font-weight: 700;
+}
+
+.pendientes p {
+	margin: 0;
+	color: var(--app-texto-suave);
+}
+
+.pendientes ul {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+	gap: var(--app-espacio-3);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.pendientes a {
+	display: flex;
+	align-items: center;
+	gap: var(--app-espacio-3);
+	min-height: var(--app-area-tocable);
+	height: 100%;
+	padding: var(--app-espacio-2) var(--app-espacio-4);
+	border: 1px solid var(--app-ambar);
+	background: var(--app-superficie);
+	color: inherit;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.cuantos {
+	color: var(--app-acento-texto);
+	font-family: var(--app-familia-titulos);
+	font-size: 32px;
+	font-weight: 800;
+	line-height: 1;
+	font-variant-numeric: tabular-nums;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.pendientes a:hover {
+		text-decoration: underline;
+	}
+}
+
 .accesos {
 	list-style: none;
 	margin: 0;

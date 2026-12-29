@@ -41,6 +41,9 @@ public interface CompraRepository extends JpaRepository<Compra, Long> {
 	Page<Compra> lista(@Param("idProveedor") Long idProveedor, @Param("estado") EstadoCompra estado,
 			@Param("soloVencidas") boolean soloVencidas, @Param("hoy") LocalDate hoy, Pageable pagina);
 
+	// Las vencidas, para el panel (HU-09 RF-26)
+	long countByEstadoAndVenceLessThan(EstadoCompra estado, LocalDate hoy);
+
 	// Los productos de una compra, para bloquearlos por id antes de leer sus líneas
 	@Query("select l.producto.idProducto from LineaCompra l where l.compra.idCompra = :idCompra order by l.producto.idProducto")
 	List<Long> productosDe(@Param("idCompra") Long idCompra);

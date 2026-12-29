@@ -1,8 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
+import { PanelService } from '../../core/api/panel.service';
 import { TiendaService } from '../../core/api/tienda.service';
 import { DatosDeTienda } from '../../core/modelos/datos-tienda';
+import { Pendientes } from '../../core/modelos/pendientes';
 import { Sesion } from '../../core/modelos/sesion';
 import { Rol } from '../../core/modelos/usuario';
 import { SesionService } from '../../core/sesion/sesion.service';
@@ -32,14 +34,20 @@ describe('PanelPage', () => {
   let fijo: ComponentFixture<PanelPage>;
   let sesion: SesionService;
   let tienda: ReturnType<typeof recurso<DatosDeTienda>>;
+  let pendientes: ReturnType<typeof recurso<Pendientes>>;
 
   beforeEach(async () => {
     localStorage.clear();
     TestBed.resetTestingModule();
     tienda = recurso<DatosDeTienda>({ direccion: 'Calle 1', horario: 'De 8 a 18', whatsapp: null });
+    pendientes = recurso<Pendientes>();
     await TestBed.configureTestingModule({
       imports: [PanelPage],
-      providers: [provideRouter([]), { provide: TiendaService, useValue: { datos: tienda } }],
+      providers: [
+        provideRouter([]),
+        { provide: TiendaService, useValue: { datos: tienda } },
+        { provide: PanelService, useValue: { pendientes: () => pendientes } },
+      ],
     }).compileComponents();
     sesion = TestBed.inject(SesionService);
   });
@@ -66,6 +74,37 @@ describe('PanelPage', () => {
     sesion.iniciar(sesionCon('ADMINISTRADOR'));
 
     expect(crear().querySelector('.falta')?.textContent).toContain(texto);
+  });
+
+  // HU-09 RF-26
+  it('muestra lo pendiente con el enlace a su lista, sin lo que está en cero', () => {
+    pendientes.value.set({ pedidosPorEntregar: 1, pagosADevolver: 2, productosConStockBajo: 0, comprasVencidas: 3 });
+    sesion.iniciar(sesionCon('ADMINISTRADOR'));
+
+    const enlaces = Array.from(crear().querySelectorAll<HTMLAnchorElement>('.pendientes a'));
+    expect(enlaces.map((cada) => [cada.textContent?.replace(/\s+/g, ' ').trim(), cada.getAttribute('href')])).toEqual([
+      ['1 pedido por entregar', '/pedidos'],
+      ['2 pagos a devolver', '/pedidos?estado=PAGO_A_DEVOLVER'],
+      ['3 compras vencidas sin pagar', '/compras?estado=VENCIDAS'],
+    ]);
+
+    pendientes.value.set({ pedidosPorEntregar: null, pagosADevolver: null, productosConStockBajo: 4, comprasVencidas: null });
+    fijo.detectChanges();
+    expect(fijo.nativeElement.querySelector('.pendientes a').getAttribute('href')).toBe('/inventario?activo=true&bajo=true');
+  });
+
+  // HU-09 RF-26
+  it('sin nada pendiente lo dice, y si no cargó deja reintentar', () => {
+    pendientes.value.set({ pedidosPorEntregar: 0, pagosADevolver: null, productosConStockBajo: 0, comprasVencidas: null });
+    sesion.iniciar(sesionCon('EMPLEADO'));
+    expect(crear().querySelector('.pendientes')?.textContent).toContain('No hay nada pendiente.');
+
+    pendientes.value.set(undefined);
+    pendientes.error.set(new Error('sin conexión'));
+    fijo.detectChanges();
+    expect(fijo.nativeElement.querySelector('.pendientes')).toBeNull();
+    fijo.nativeElement.querySelector('.falta button').click();
+    expect(pendientes.reload).toHaveBeenCalled();
   });
 
   // HU-33 RF-4

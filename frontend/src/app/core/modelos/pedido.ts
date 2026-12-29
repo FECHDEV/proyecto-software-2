@@ -215,6 +215,10 @@ export interface PedidoResumen {
 	estado: EstadoDePedido;
 	confirmado: string;
 	cantidadProductos: number;
+	// Los primeros productos y la foto del primero, null si no tiene (RF-14)
+	nombres: string[];
+	idProducto: number;
+	imagen: string | null;
 	total: number;
 	segundosParaPagar: number;
 	canal: Canal;

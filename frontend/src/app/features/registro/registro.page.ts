@@ -23,7 +23,7 @@ import {
 } from '../../shared/formularios/primer-campo-con-error';
 import { SesionService } from '../../core/sesion/sesion.service';
 import { VerContrasena } from '../../shared/formularios/ver-contrasena';
-import { destinoInterno, parametrosDelDestino } from '../../shared/navegacion/destino-interno';
+import { destinoInterno, PARA_AGREGAR_AL_CARRITO, parametrosDelDestino } from '../../shared/navegacion/destino-interno';
 import { sinEspaciosSolos } from '../../shared/formularios/reglas-de-campo';
 import { bytesUtf8 } from '../../shared/validacion/reglas';
 
@@ -88,8 +88,15 @@ export class RegistroPage {
 	private readonly elemento = inject(ElementRef<HTMLElement>);
 
 	// A dónde iba la persona antes de crear la cuenta: vuelve ahí al entrar
-	private readonly destinoPedido = inject(ActivatedRoute).snapshot.queryParamMap.get('destino');
-	protected readonly paraIniciarSesion = parametrosDelDestino(this.destinoPedido);
+	private readonly parametros = inject(ActivatedRoute).snapshot.queryParamMap;
+	private readonly destinoPedido = this.parametros.get('destino');
+	// HU-11 RF-16
+	protected readonly aviso =
+		this.parametros.get('aviso') === PARA_AGREGAR_AL_CARRITO.clave ? PARA_AGREGAR_AL_CARRITO.texto : '';
+	protected readonly paraIniciarSesion = {
+		...parametrosDelDestino(this.destinoPedido),
+		...(this.aviso ? { aviso: PARA_AGREGAR_AL_CARRITO.clave } : {}),
+	};
 
 	private readonly datos = signal<DatosDeRegistro>({ ...SIN_DATOS });
 

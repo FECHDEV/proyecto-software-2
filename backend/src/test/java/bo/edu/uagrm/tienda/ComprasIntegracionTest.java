@@ -540,6 +540,32 @@ class ComprasIntegracionTest {
 
 	// --- Ver ---
 
+	// HU-09 RF-26: cada rol ve lo suyo; un producto inactivo no hay que reponerlo y una compra anulada no se debe
+	@Test
+	void elPanelCuentaLoPendienteDeCadaRol() throws Exception {
+		Integer inactivo = producto("Cable", "METRO");
+		assertThat(put("/api/inventario/{id}/minimo", admin, "{\"minimo\":5}", inactivo)).hasStatus(HttpStatus.OK);
+		put("/api/gestion/productos/{id}/activo", admin, "{\"activo\":false}", inactivo);
+		String manana = LocalDate.now(reloj).plusDays(1).toString();
+		comprar(aCredito("\"" + manana + "\""));
+		anular(comprar(aCredito("\"" + manana + "\"")));
+		comprar(aCredito("null"));
+		assertThat(put("/api/inventario/{id}/minimo", admin, "{\"minimo\":999}", martillo)).hasStatus(HttpStatus.OK);
+		String contador = cuentaCon("con.hu32@mail.com", "CONTADOR");
+		String cliente = cuentaCon("ana.hu32@mail.com", null);
+		assertThat(get("/api/panel/pendientes", cliente)).hasStatus(HttpStatus.FORBIDDEN);
+		assertThat(cuerpo(get("/api/panel/pendientes", contador))).contains("\"comprasVencidas\":0");
+
+		reloj.avanzar(Duration.ofDays(2));
+
+		assertThat(cuerpo(get("/api/panel/pendientes", token(ADMIN, CLAVE_ADMIN)))).isEqualTo(
+				"{\"pedidosPorEntregar\":0,\"pagosADevolver\":0,\"productosConStockBajo\":1,\"comprasVencidas\":1}");
+		assertThat(cuerpo(get("/api/panel/pendientes", token("eva.hu32@mail.com", "secreta12")))).isEqualTo(
+				"{\"pedidosPorEntregar\":0,\"pagosADevolver\":null,\"productosConStockBajo\":1,\"comprasVencidas\":null}");
+		assertThat(cuerpo(get("/api/panel/pendientes", token("con.hu32@mail.com", "secreta12")))).isEqualTo(
+				"{\"pedidosPorEntregar\":null,\"pagosADevolver\":0,\"productosConStockBajo\":null,\"comprasVencidas\":1}");
+	}
+
 	// RF-23: la más reciente primero, con sus filtros
 	@Test
 	void filtraLasCompras() throws Exception {

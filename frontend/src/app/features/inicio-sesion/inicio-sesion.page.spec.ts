@@ -255,6 +255,18 @@ describe('InicioSesionPage', () => {
     expect(etiquetas.map((etiqueta) => etiqueta.htmlFor)).toEqual(['correo', 'contrasena']);
   });
 
+  // HU-11 RF-16
+  it('explica por qué pide la sesión para agregar al carrito, y lo lleva a crear la cuenta', async () => {
+    destino = '/producto/7';
+    parametros = { aviso: 'agregar-al-carrito' };
+    await preparar();
+
+    expect(fijo.nativeElement.querySelector('.aviso')?.textContent).toContain('Para agregar al carrito, inicie sesión o cree una cuenta');
+    expect(fijo.nativeElement.querySelector('a[href^="/registro"]')?.getAttribute('href')).toBe(
+      '/registro?destino=%2Fproducto%2F7&aviso=agregar-al-carrito',
+    );
+  });
+
   // El guard deja en la URL a dónde iba la persona
   // HU-02 RF-1
   it('vuelve al destino que la persona quería', async () => {
@@ -421,6 +433,18 @@ describe('InicioSesionPage', () => {
       await preparar();
 
       expect(TestBed.inject(Location).path()).toBe('/inicio-sesion');
+    });
+
+    // HU-11 RF-16: al recargar o al volver del registro, el motivo sigue valiendo
+    it('el motivo de agregar al carrito queda en la URL', async () => {
+      await preparar();
+      const ubicacion = TestBed.inject(Location);
+      ubicacion.replaceState('/inicio-sesion', 'aviso=agregar-al-carrito');
+      parametros['aviso'] = 'agregar-al-carrito';
+
+      TestBed.createComponent(InicioSesionPage);
+
+      expect(ubicacion.path()).toBe('/inicio-sesion?aviso=agregar-al-carrito');
     });
 
     // Sin ese estado, al volver no se sabe dónde estaba la página (navegacion/desplazamiento.ts)

@@ -68,7 +68,7 @@ public class DespachoService {
 	static final int POR_PAGINA = 10;
 	static final String TODOS = "TODOS";
 	// Los que faltan entregar (HU-28 RF-14)
-	private static final Set<EstadoPedido> POR_ENTREGAR = EnumSet.of(EstadoPedido.PAGADO, EstadoPedido.LISTO);
+	static final Set<EstadoPedido> POR_ENTREGAR = EnumSet.of(EstadoPedido.PAGADO, EstadoPedido.LISTO);
 	private static final int LARGO_BUSQUEDA = 100;
 
 	private final PedidoRepository pedidoRepository;

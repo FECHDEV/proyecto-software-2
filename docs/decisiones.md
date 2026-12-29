@@ -1256,6 +1256,13 @@ sesión. El cartel de la portada se mantiene, más bajo. Los filtros puestos se 
 el panel. **Motivo:** el encabezado ocupaba 227 de 844 px y el primer precio de la portada
 aparecía a 815 px. En la PC no cambia nada.
 
+*29/12/2026 (HU-09 RF-26, HU-11 RF-16, HU-14 RF-14, decisiones de Fabio).* El panel muestra
+el trabajo pendiente según el rol; «Mis pedidos», la foto y los nombres de lo comprado; y al
+visitante que agrega al carrito se le explica por qué inicia sesión, pero el producto no se
+agrega solo al volver. **Motivo:** había que abrir cada pedido o cada lista para saber qué
+tenía, y el inicio de sesión aparecía sin explicación. El stock bajo cuenta solo productos
+activos: uno inactivo no hay que reponerlo.
+
 ### Detalle del producto
 
 *16/10/2026 (HU-10).* Cada producto que se puede listar tiene su página

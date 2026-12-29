@@ -53,7 +53,7 @@ describe('RegistroPage', () => {
   let navegaciones: string[];
 
   // El destino llega del inicio de sesión: a dónde iba la persona antes de crear la cuenta
-  async function preparar(destino: string | null = null) {
+  async function preparar(destino: string | null = null, aviso: Record<string, string> = {}) {
     TestBed.resetTestingModule();
     autenticacion = new AutenticacionFalsa();
     sesion = new SesionFalsa();
@@ -67,7 +67,7 @@ describe('RegistroPage', () => {
         { provide: SesionService, useValue: sesion },
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { queryParamMap: convertToParamMap(destino === null ? {} : { destino }) } },
+          useValue: { snapshot: { queryParamMap: convertToParamMap(destino === null ? aviso : { destino, ...aviso }) } },
         },
       ],
     }).compileComponents();
@@ -149,6 +149,18 @@ describe('RegistroPage', () => {
     await enviar();
 
     expect(navegaciones).toEqual(['/']);
+  });
+
+  // HU-11 RF-16
+  it('explica por qué pide la cuenta para agregar al carrito', async () => {
+    expect(fijo.nativeElement.querySelector('.aviso')).toBeNull();
+
+    await preparar('/producto/7', { aviso: 'agregar-al-carrito' });
+
+    expect(fijo.nativeElement.querySelector('.aviso')?.textContent).toContain('Para agregar al carrito');
+    expect(fijo.nativeElement.querySelector('a[href^="/inicio-sesion"]')?.getAttribute('href')).toBe(
+      '/inicio-sesion?destino=%2Fproducto%2F7&aviso=agregar-al-carrito',
+    );
   });
 
   it('con destino, el enlace a iniciar sesión también lo lleva', async () => {

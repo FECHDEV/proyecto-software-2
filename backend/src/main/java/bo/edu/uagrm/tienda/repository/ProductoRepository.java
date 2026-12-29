@@ -60,6 +60,10 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
 	Page<Producto> inventario(@Param("ids") Collection<Long> ids, @Param("idCategoria") Long idCategoria,
 			@Param("activo") Boolean activo, @Param("soloBajo") boolean soloBajo, Pageable paginacion);
 
+	// Los que hay que reponer, para el panel (HU-09 RF-26): los mismos que lista el inventario con «bajo» y «activos»
+	@Query("select count(p) from Producto p where p.activo = true and p.stockMinimo is not null and p.stock <= p.stockMinimo")
+	long contarActivosConStockBajo();
+
 	// HU-32: para armar una compra, activos o no
 	List<Producto> findByIdProductoIn(Collection<Long> ids, Pageable paginacion);
 

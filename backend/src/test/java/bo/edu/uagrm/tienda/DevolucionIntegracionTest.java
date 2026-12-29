@@ -239,6 +239,23 @@ class DevolucionIntegracionTest {
 		return cobro.getIdCobro();
 	}
 
+	// HU-09 RF-26: un listo también está por entregar; uno sin pagar o ya devuelto, no cuenta
+	@Test
+	void elPanelCuentaLosPedidosPorAtender() throws Exception {
+		Integer devuelto = aDevolver();
+		assertThat(devolver(admin, devuelto, transferencia("778", "null"))).hasStatus(HttpStatus.OK);
+		aDevolver();
+		Integer pagado = pedido(ana, "Ana Paz");
+		assertThat(post(PEDIDOS + "/{id}/cobro", ana, "", pagado)).hasStatus(HttpStatus.OK);
+		assertThat(get("/api/panel/pendientes", empleado)).bodyJson().extractingPath("$.pedidosPorEntregar").isEqualTo(0);
+		pagar(pagado);
+		assertThat(get("/api/panel/pendientes", empleado)).bodyJson().extractingPath("$.pedidosPorEntregar").isEqualTo(1);
+		assertThat(post(DESPACHO + "/{id}/listo", empleado, "", pagado)).hasStatus(HttpStatus.OK);
+
+		assertThat(get("/api/panel/pendientes", empleado)).bodyJson().extractingPath("$.pedidosPorEntregar").isEqualTo(1);
+		assertThat(get("/api/panel/pendientes", contador)).bodyJson().extractingPath("$.pagosADevolver").isEqualTo(1);
+	}
+
 	private static String transferencia(String comprobante, String nota) {
 		return "{\"medio\":\"TRANSFERENCIA\",\"comprobante\":\"%s\",\"nota\":\"%s\"}".formatted(comprobante, nota);
 	}

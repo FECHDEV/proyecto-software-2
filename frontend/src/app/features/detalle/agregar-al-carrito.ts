@@ -13,6 +13,7 @@ import { leerCantidad, problemaDeCantidad } from '../../shared/formato/cantidade
 import { cantidad } from '../../shared/formato/precios';
 import { PasoDeCantidad } from '../../shared/paso-de-cantidad/paso-de-cantidad';
 import { Icono } from '../../shared/icono/icono';
+import { PARA_AGREGAR_AL_CARRITO } from '../../shared/navegacion/destino-interno';
 
 // La cantidad y «Agregar al carrito» del detalle del producto (HU-11). Compra
 // el Cliente; el visitante ve el botón, que lo lleva a iniciar sesión y lo
@@ -98,7 +99,9 @@ export class AgregarAlCarrito {
 			return;
 		}
 		if (this.esVisitante()) {
-			await this.router.navigate(['/inicio-sesion'], { queryParams: { destino: this.router.url } });
+			await this.router.navigate(['/inicio-sesion'], {
+				queryParams: { destino: this.router.url, aviso: PARA_AGREGAR_AL_CARRITO.clave },
+			});
 			return;
 		}
 		this.agregado.set(false);
