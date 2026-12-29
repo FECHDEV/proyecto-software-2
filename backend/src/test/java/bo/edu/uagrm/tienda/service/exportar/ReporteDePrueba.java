@@ -88,7 +88,7 @@ final class ReporteDePrueba {
 						new ClienteQueCompra(10L, "Eva", "Rojas", "eva@mail.com", null, TipoCliente.PUBLICO_GENERAL,
 								true, 2, bs("100.00"), bs("50.00"), LocalDateTime.of(2025, 10, 7, 9, 0),
 								LocalDateTime.of(2025, 10, 7, 18, 0), bs("0.0"), 2, 0, true)),
-				new ResumenDeCompradores(2, bs("900.00"), 1, bs("600.00")),
+				new ResumenDeCompradores(1234, bs("900.00"), 1, bs("600.00")),
 				List.of(new ClienteInactivo(9L, "Ana", "Paz", "ana@mail.com", "70000000", TipoCliente.CONTRATISTA,
 						LocalDateTime.of(2025, 7, 1, 10, 0), 4, bs("1200.00"))),
 				List.of(new VentasDeEmpleado(11L, "Ema", "Soto", true, 2, bs("400.00"), bs("200.00"), bs("100.00"),

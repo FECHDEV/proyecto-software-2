@@ -19,7 +19,7 @@
   </div>
 } @else if (pagina(); as pagina) {
   @if (pagina.contenido.length === 0) {
-    <p class="vacio" role="status">Ningún cliente dejó de comprar hace más de {{ filtros().dias }} días.</p>
+    <p class="vacio" role="status">{{ recurso.isLoading() ? 'Cargando los clientes…' : sinNada() }}</p>
   } @else {
     <div class="contenedor-tabla">
       <table>

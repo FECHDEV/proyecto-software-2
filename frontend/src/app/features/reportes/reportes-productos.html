@@ -19,9 +19,7 @@
   </div>
 } @else if (pagina(); as pagina) {
   @if (pagina.contenido.length === 0) {
-    <p class="vacio" role="status">
-      {{ filtros().orden === 'MAS' ? 'No hubo ventas en este período.' : 'No hay productos a la venta.' }}
-    </p>
+    <p class="vacio" role="status">{{ recurso.isLoading() ? 'Cargando los productos…' : sinNada() }}</p>
   } @else {
     <div class="contenedor-tabla">
       <table>

@@ -5,7 +5,7 @@ import { ClienteQueCompra, FiltrosDeReportes, GRUPOS } from '../../core/modelos/
 import { NOMBRES_DE_TIPO } from '../../core/modelos/usuario';
 import { fechaCorta } from '../../shared/formato/fechas';
 import { cantidad, precio } from '../../shared/formato/precios';
-import { errorDeLectura, soloDelPeriodo, ultimoValor } from './lectura';
+import { conFiltros, errorDeLectura, reintentarLoQueFallo, soloDelPeriodo, ultimoValor } from './lectura';
 import { Paginador } from './paginador';
 
 // Los clientes que compraron en el período, del que más gastó al que menos, con el contacto para atenderlos
@@ -28,25 +28,18 @@ export class ReportesCompradores {
 	protected readonly pagina = ultimoValor(this.recurso);
 	// Si falla cualquiera de las dos lecturas, se dice, como en «Pedidos perdidos»
 	protected readonly errorDelResumen = errorDeLectura(this.recursoDelResumen);
-	protected readonly errorDeLaLista = errorDeLectura(this.recurso);
+	private readonly errorDeLaLista = errorDeLectura(this.recurso);
 	protected readonly errorDeCarga = computed(() => this.errorDelResumen() || this.errorDeLaLista());
 
-	// Solo lo que falló: la otra lectura ya está
 	protected reintentar(): void {
-		if (this.errorDelResumen()) {
-			this.recursoDelResumen.reload();
-		}
-		if (this.errorDeLaLista()) {
-			this.recurso.reload();
-		}
+		reintentarLoQueFallo(this.recursoDelResumen, this.recurso);
 	}
 
 	protected readonly grupos = GRUPOS;
 	// HU-30 RF-10
 	protected readonly sinNadie = computed(() => {
-		const { grupo, tipo, canal } = this.filtros();
-		const cuando = tipo === null && canal === null ? 'en este período' : 'en este período con los filtros elegidos';
-		switch (grupo) {
+		const cuando = `en este período${conFiltros(this.filtros())}`;
+		switch (this.filtros().grupo) {
 			case 'NUEVOS':
 				return `Ningún cliente nuevo compró ${cuando}.`;
 			case 'RECURRENTES':
@@ -58,6 +51,7 @@ export class ReportesCompradores {
 
 	protected readonly nombresDeTipo = NOMBRES_DE_TIPO;
 	protected readonly precio = precio;
+	protected readonly cantidad = cantidad;
 
 	// RF-23: en qué canal compró en el período
 	protected canal(fila: ClienteQueCompra): string {

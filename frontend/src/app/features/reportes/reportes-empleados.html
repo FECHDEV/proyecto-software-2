@@ -37,7 +37,7 @@
                   }
                 </span>
               </th>
-              <td class="numero" data-etiqueta="Ventas">{{ fila.ventas }}</td>
+              <td class="numero" data-etiqueta="Ventas">{{ cantidad(fila.ventas) }}</td>
               <td class="numero" data-etiqueta="Total">
                 <span class="apilado">
                   {{ precio(fila.total) }}
@@ -50,7 +50,7 @@
               <td class="numero" data-etiqueta="QR">{{ precio(fila.qr) }}</td>
               <td class="numero" data-etiqueta="Anuladas">
                 <span class="apilado">
-                  {{ fila.anuladas }}
+                  {{ cantidad(fila.anuladas) }}
                   @if (fila.anuladas > 0) {
                     <span class="codigo">{{ precio(fila.importeAnulado) }}</span>
                   }

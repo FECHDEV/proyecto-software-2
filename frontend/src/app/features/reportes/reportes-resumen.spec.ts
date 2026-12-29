@@ -227,6 +227,16 @@ describe('ReportesResumen', () => {
     await fixture.whenStable();
     expect(texto()).toContain('No hubo ventas a clientes «Contratista» en este período.');
     expect(pantalla().querySelectorAll('app-tabla-de-ventas')).toHaveLength(1);
+
+    // ponytail-review de HU-30: el canal también pudo dejarlo vacío
+    fixture.componentRef.setInput('filtros', { ...FILTROS, canal: 'TIENDA' });
+    await fixture.whenStable();
+    expect(texto()).toContain('No hubo ventas en este período con los filtros elegidos.');
+
+    reportes.ventasRecurso.isLoading.set(true);
+    await fixture.whenStable();
+    expect(texto()).toContain('Cargando el resumen…');
+    expect(texto()).not.toContain('No hubo ventas');
   });
 
   // HU-23 RF-22, RF-35: el resumen reparte los ingresos por canal y por medio de pago (En línea, QR y Efectivo)

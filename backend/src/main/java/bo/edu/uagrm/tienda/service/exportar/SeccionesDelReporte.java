@@ -9,10 +9,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-import bo.edu.uagrm.tienda.dto.reportes.ClienteInactivo;
-import bo.edu.uagrm.tienda.dto.reportes.ClienteQueCompra;
-import bo.edu.uagrm.tienda.dto.reportes.ProductoPerdido;
-import bo.edu.uagrm.tienda.dto.reportes.ProductoSinVenta;
 import bo.edu.uagrm.tienda.dto.reportes.ProductoVendido;
 import bo.edu.uagrm.tienda.dto.reportes.ResumenDeCompradores;
 import bo.edu.uagrm.tienda.dto.reportes.ResumenDePerdidos;
@@ -70,11 +66,18 @@ final class SeccionesDelReporte {
 		};
 	}
 
+	// Lo que sigue a «No hubo … en este período», como en la pantalla: el filtro pudo dejar la lista vacía
+	private static String conFiltros(TipoCliente tipo, Canal canal) {
+		return tipo == null && canal == null ? "" : " con los filtros elegidos";
+	}
+
 	static List<Hoja> de(ReporteCompleto reporte) {
 		VentasResponse ventas = reporte.ventas();
 		boolean sinVentas = ventas.actual().pedidos() == 0;
-		String sinVentasTexto = reporte.tipo() == null ? "No hubo ventas en este período."
-				: "No hubo ventas a clientes «%s» en este período.".formatted(tipo(reporte.tipo()));
+		String sinVentasTexto = reporte.tipo() == null
+				? "No hubo ventas en este período%s.".formatted(conFiltros(null, reporte.canal()))
+				: "No hubo ventas a clientes «%s» en este período%s.".formatted(tipo(reporte.tipo()),
+						conFiltros(null, reporte.canal()));
 		boolean porMes = "MES".equals(ventas.periodo().agrupado());
 		List<Hoja> hojas = new ArrayList<>();
 		hojas.add(new Hoja("Resumen", List.of(encabezado(reporte), cifras(ventas, sinVentas, sinVentasTexto))));
@@ -109,17 +112,16 @@ final class SeccionesDelReporte {
 				hayDeAlgunTipo ? ventas.porTipo().stream().map(fila -> List.of(Celda.texto(tipo(fila.tipo())),
 						new Numero(fila.pedidos()), new Dinero(fila.ingresos()), dineroO(fila.promedio(), NADA)))
 						.toList() : List.of(),
-				"No hubo ventas en este período.")));
+				"No hubo ventas en este período%s.".formatted(conFiltros(null, reporte.canal())))));
 		hojas.add(hoja("Más vendidos", vendidos("Productos más vendidos", reporte.masVendidos(), sinVentasTexto)));
 		hojas.add(hoja("Menos vendidos",
 				vendidos("Productos menos vendidos", reporte.menosVendidos(), "No hay productos a la venta.")));
-		hojas.add(hoja("Sin venderse", sinVenta(reporte.sinVenta(), reporte.dias())));
+		hojas.add(hoja("Sin venderse", sinVenta(reporte)));
 		hojas.add(new Hoja("Pedidos perdidos", List.of(perdidos(reporte.perdidos()),
-				productosPerdidos(reporte.productosPerdidos()))));
+				productosPerdidos(reporte))));
 		hojas.add(hoja("Ventas por Empleado", empleados(reporte)));
-		hojas.add(hoja("Clientes que compran",
-				compradores(reporte.clientesQueCompran(), reporte.resumenDeCompradores())));
-		hojas.add(hoja("Clientes inactivos", clientes(reporte.clientesInactivos(), reporte.dias())));
+		hojas.add(hoja("Clientes que compran", compradores(reporte)));
+		hojas.add(hoja("Clientes inactivos", clientes(reporte)));
 		return hojas;
 	}
 
@@ -258,18 +260,19 @@ final class SeccionesDelReporte {
 	}
 
 	// HU-18 RF-13
-	private static Seccion sinVenta(List<ProductoSinVenta> productos, int dias) {
-		return new Seccion("Productos sin venderse hace más de %d días".formatted(dias),
+	private static Seccion sinVenta(ReporteCompleto reporte) {
+		return new Seccion("Productos sin venderse hace más de %d días".formatted(reporte.dias()),
 				List.of("El dinero inmovilizado es stock × costo, o stock × precio si el producto no tiene costo."),
 				List.of("Código", "Producto", "Unidad", "Stock", "Precio", "Costo", "Última venta",
 						"Días sin venderse", "Inmovilizado", "Calculado con"),
-				productos.stream().map(fila -> List.of(Celda.texto(fila.codigo()), Celda.texto(fila.nombre()),
+				reporte.sinVenta().stream().map(fila -> List.of(Celda.texto(fila.codigo()), Celda.texto(fila.nombre()),
 						Celda.texto(unidad(fila.unidad())), cantidad(fila.stock(), fila.unidad()),
 						new Dinero(fila.precio()), dineroO(fila.costo(), SIN_COSTO),
 						fila.ultimaVenta() == null ? Celda.texto("Nunca") : new Fecha(fila.ultimaVenta().toLocalDate()),
 						new Numero(fila.diasSinVenta()), new Dinero(fila.inmovilizado()),
 						Celda.texto(fila.inmovilizadoAPrecio() ? "precio" : "costo"))).toList(),
-				"Ningún producto lleva más de %d días sin venderse.".formatted(dias));
+				"Ningún producto lleva más de %d días sin venderse%s.".formatted(reporte.dias(),
+						conFiltros(null, reporte.canal())));
 	}
 
 	// HU-18 RF-17
@@ -286,13 +289,13 @@ final class SeccionesDelReporte {
 	}
 
 	// HU-18 RF-18
-	private static Seccion productosPerdidos(List<ProductoPerdido> productos) {
+	private static Seccion productosPerdidos(ReporteCompleto reporte) {
 		return new Seccion("Productos de los pedidos perdidos", List.of(),
 				List.of("Código", "Producto", "Unidad", "Cantidad", "Importe"),
-				productos.stream().map(fila -> List.of(Celda.texto(fila.codigo()), Celda.texto(fila.nombre()),
+				reporte.productosPerdidos().stream().map(fila -> List.of(Celda.texto(fila.codigo()), Celda.texto(fila.nombre()),
 						Celda.texto(unidad(fila.unidad())), cantidad(fila.cantidad(), fila.unidad()),
 						(Celda) new Dinero(fila.importe()))).toList(),
-				"No hubo pedidos perdidos en este período.");
+				"No hubo pedidos perdidos en este período%s.".formatted(conFiltros(reporte.tipo(), reporte.canal())));
 	}
 
 	// HU-30 RF-2 a RF-4: lo vendido en el mostrador por persona, con las anuladas aparte
@@ -318,22 +321,23 @@ final class SeccionesDelReporte {
 	}
 
 	// HU-18 RF-23 a RF-26: los que compraron en el período, con el contacto (RF-8) y la cuenta desactivada marcada
-	private static Seccion compradores(List<ClienteQueCompra> clientes, ResumenDeCompradores resumen) {
+	private static Seccion compradores(ReporteCompleto reporte) {
+		ResumenDeCompradores resumen = reporte.resumenDeCompradores();
 		// HU-30 RF-9: los dos grupos, con el texto de la pantalla
-		String grupos = "Nuevos: %d, %s. Ya compraban: %d, %s.".formatted(resumen.nuevos(),
-				new Dinero(resumen.importeNuevos()).texto(), resumen.recurrentes(),
+		String grupos = "Nuevos: %s, %s. Ya compraban: %s, %s.".formatted(new Numero(resumen.nuevos()).texto(),
+				new Dinero(resumen.importeNuevos()).texto(), new Numero(resumen.recurrentes()).texto(),
 				new Dinero(resumen.importeRecurrentes()).texto());
 		return new Seccion("Clientes que compran", List.of(AVISO_DATOS_PERSONALES, grupos),
 				List.of("Cliente", "Correo", "Teléfono", "Tipo", "Canal", "Compras", "Total", "Promedio",
 						"Primera compra", "Última compra", "Cada cuántos días", "Nuevo o de antes"),
-				clientes.stream().map(fila -> List.of(
+				reporte.clientesQueCompran().stream().map(fila -> List.of(
 						persona(fila.nombre(), fila.apellido(), fila.activa()),
 						Celda.texto(fila.correo()), Celda.texto(fila.telefono()), Celda.texto(tipo(fila.tipo())),
 						Celda.texto(canalDeCompras(fila.enLinea(), fila.enTienda())), new Numero(fila.compras()),
 						new Dinero(fila.total()), new Dinero(fila.promedio()), new Fecha(fila.primera().toLocalDate()),
 						new Fecha(fila.ultima().toLocalDate()),
 						cadaCuanto(fila.diasEntreCompras()), Celda.texto(fila.nuevo() ? "Nuevo" : "Ya compraba"))).toList(),
-				"Ningún cliente con cuenta compró en este período.");
+				"Ningún cliente con cuenta compró en este período%s.".formatted(conFiltros(reporte.tipo(), reporte.canal())));
 	}
 
 	// RF-24, con los textos de la pantalla
@@ -353,14 +357,15 @@ final class SeccionesDelReporte {
 	}
 
 	// HU-18 RF-16, con el contacto para llamarlos (RF-8)
-	private static Seccion clientes(List<ClienteInactivo> clientes, int dias) {
-		return new Seccion("Clientes que no compran hace más de %d días".formatted(dias),
+	private static Seccion clientes(ReporteCompleto reporte) {
+		return new Seccion("Clientes que no compran hace más de %d días".formatted(reporte.dias()),
 				List.of(AVISO_DATOS_PERSONALES),
 				List.of("Cliente", "Correo", "Teléfono", "Tipo", "Última compra", "Pedidos", "Total comprado"),
-				clientes.stream().map(fila -> List.of(Celda.texto(fila.nombre() + " " + fila.apellido()),
+				reporte.clientesInactivos().stream().map(fila -> List.of(Celda.texto(fila.nombre() + " " + fila.apellido()),
 						Celda.texto(fila.correo()), Celda.texto(fila.telefono()),
 						Celda.texto(tipo(fila.tipo())), new Fecha(fila.ultimaCompra().toLocalDate()),
 						new Numero(fila.pedidos()), (Celda) new Dinero(fila.total()))).toList(),
-				"Ningún cliente dejó de comprar hace más de %d días.".formatted(dias));
+				"Ningún cliente dejó de comprar hace más de %d días%s.".formatted(reporte.dias(),
+						conFiltros(reporte.tipo(), reporte.canal())));
 	}
 }

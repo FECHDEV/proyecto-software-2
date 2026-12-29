@@ -164,16 +164,7 @@ export class ReportesPage {
 	}
 }
 
+// Los dos salen de leerConsultaDeReportes, con los campos en el mismo orden: un filtro nuevo se compara sin sumarlo acá
 function mismosFiltros(a: FiltrosDeReportes, b: FiltrosDeReportes): boolean {
-	return (
-		a.seccion === b.seccion &&
-		a.desde === b.desde &&
-		a.hasta === b.hasta &&
-		a.tipo === b.tipo &&
-		a.canal === b.canal &&
-		a.orden === b.orden &&
-		a.dias === b.dias &&
-		a.grupo === b.grupo &&
-		a.pagina === b.pagina
-	);
+	return JSON.stringify(a) === JSON.stringify(b);
 }

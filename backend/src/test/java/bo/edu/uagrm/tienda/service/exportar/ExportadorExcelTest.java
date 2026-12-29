@@ -213,7 +213,7 @@ class ExportadorExcelTest {
 	void losClientesQueCompranDicenSiSonNuevos() throws IOException {
 		try (Workbook libro = leer(ReporteDePrueba.conVentas())) {
 			Sheet compran = libro.getSheet("Clientes que compran");
-			assertThat(textos(compran)).contains("Nuevos: 2, Bs 900,00. Ya compraban: 1, Bs 600,00.");
+			assertThat(textos(compran)).contains("Nuevos: 1.234, Bs 900,00. Ya compraban: 1, Bs 600,00.");
 			assertThat(filaQueEmpiezaCon(compran, "Ana Paz").getCell(11).getStringCellValue()).isEqualTo("Ya compraba");
 			assertThat(filaQueEmpiezaCon(compran, "Eva Rojas").getCell(11).getStringCellValue()).isEqualTo("Nuevo");
 		}
@@ -241,6 +241,8 @@ class ExportadorExcelTest {
 		try (Workbook libro = leer(ReporteDePrueba.sinVentasDe(TipoCliente.EMPRESA, null))) {
 			assertThat(textos(libro.getSheet("Ventas por Empleado")))
 					.contains("No hubo ventas en el mostrador a clientes «Empresa» en este período.");
+			assertThat(textos(libro.getSheet("Clientes que compran")))
+					.contains("Ningún cliente con cuenta compró en este período con los filtros elegidos.");
 		}
 	}
 
@@ -256,6 +258,21 @@ class ExportadorExcelTest {
 					.contains("No hubo pedidos perdidos en este período.");
 			assertThat(textos(libro.getSheet("Clientes inactivos")))
 					.contains("Ningún cliente dejó de comprar hace más de 30 días.");
+		}
+	}
+
+	// ponytail-review de HU-30: con un canal elegido, ninguna hoja dice que no hubo nada
+	@Test
+	void sinVentasPorUnFiltroLoDice() throws IOException {
+		try (Workbook libro = leer(ReporteDePrueba.sinVentasDe(null, Canal.TIENDA))) {
+			for (String hoja : List.of("Resumen", "Por fecha", "Por tipo de cliente", "Más vendidos")) {
+				assertThat(textos(libro.getSheet(hoja))).as(hoja)
+						.contains("No hubo ventas en este período con los filtros elegidos.");
+			}
+			assertThat(textos(libro.getSheet("Pedidos perdidos")))
+					.contains("No hubo pedidos perdidos en este período con los filtros elegidos.");
+			assertThat(textos(libro.getSheet("Clientes inactivos")))
+					.contains("Ningún cliente dejó de comprar hace más de 30 días con los filtros elegidos.");
 		}
 	}
 

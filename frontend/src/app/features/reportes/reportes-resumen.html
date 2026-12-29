@@ -28,7 +28,7 @@
   }
 
   @if (ventas.actual.pedidos === 0) {
-    <p class="vacio" role="status">{{ sinVentas() }}</p>
+    <p class="vacio" role="status">{{ recurso.isLoading() ? 'Cargando el resumen…' : sinVentas() }}</p>
     @if (hayVentasDeAlgunTipo()) {
       <app-tabla-de-ventas
         titulo="Por tipo de cliente"
