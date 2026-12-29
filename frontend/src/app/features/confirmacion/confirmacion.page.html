@@ -112,7 +112,7 @@
         </div>
 
         <button type="submit" class="principal" [attr.aria-disabled]="confirmando() || recurso.isLoading() ? 'true' : null">
-          <span>{{ confirmando() ? 'Confirmando…' : recurso.isLoading() ? 'Actualizando…' : 'Confirmar pedido' }}</span>
+          <span>{{ confirmando() ? 'Confirmando…' : recurso.isLoading() ? 'Actualizando…' : 'Confirmar e ir a pagar' }}</span>
         </button>
         <p class="plazo">Al confirmar, reservamos los productos por 30 minutos para que pague el pedido.</p>
       </form>

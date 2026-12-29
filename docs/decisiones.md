@@ -554,7 +554,7 @@ acordada el 09/10/2026 en el issue #32):
   envía.
 - **El enlace funciona sin sesión** y no la inicia: muestra «Su correo quedó
   verificado» con un enlace a la tienda.
-- Solo se avisa en el carrito (en lugar de «Confirmar pedido») y en «Mis
+- Solo se avisa en el carrito (en lugar de «Continuar») y en «Mis
   datos», cada uno con «Reenviar el correo».
 - *21/10/2026 (revisión de HU-20).* **Bloqueos: primero la cuenta, después
   sus enlaces.** Reenviar y verificar bloquean la fila de la cuenta antes de
@@ -1380,6 +1380,11 @@ pedido abandonado no bloquea el stock; retirar en la tienda evita calcular
 envíos en una tienda de un solo local; todo o nada evita cobrar un pedido
 distinto del que el cliente armó.
 
+*29/12/2026 (HU-12 RF-18, crítica de diseño aprobada por Fabio).* El carrito
+dice «Continuar» y la confirmación, «Confirmar e ir a pagar». **Motivo:** los
+dos botones decían «Confirmar pedido», hacían cosas distintas y ninguno avisaba
+que faltaba pagar.
+
 ### Pagos
 
 *20/10/2026 (HU-13).* El Cliente paga con un QR su pedido pendiente de pago.
@@ -1784,6 +1789,12 @@ mismo día y con motivo, evita que quien cobró borre su propia venta.
   **Motivo:** registrar la venta a nombre del cliente es lo que la hace
   aparecer en sus pedidos y en los reportes; los límites dejan encontrar a
   quien está enfrente sin convertir la búsqueda en un listado de clientes.
+- *29/12/2026 (HU-23 RF-37 a RF-39, crítica de diseño aprobada por Fabio):*
+  **Enter agrega solo si la búsqueda encontró un producto;** con varios no
+  elige. Con mouse o teclado el cursor vuelve a la búsqueda; en una pantalla
+  táctil no. Si el efectivo no alcanza, se ve cuánto falta antes de cobrar.
+  **Motivo:** en el mostrador se escribe y se cobra apurado: elegir por el
+  Empleado entre varios cobraría otro producto.
 
 ### Descuentos
 

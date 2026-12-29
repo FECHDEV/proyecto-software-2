@@ -119,6 +119,8 @@ export class VentaPage implements ConCambiosSinGuardar {
 
 	// --- El cobro (RF-5 a RF-9) ---
 
+	// Lo que se acaba de agregar, para quien no ve la lista (RF-38)
+	protected readonly agregado = signal('');
 	protected readonly recibido = signal('');
 	protected readonly recibidoLeido = computed(() => leerMonto(this.recibido()));
 	protected readonly cambio = computed(() => {
@@ -169,6 +171,7 @@ export class VentaPage implements ConCambiosSinGuardar {
 		const indice = lineas.findIndex((linea) => linea.producto.idProducto === producto.idProducto);
 		if (indice >= 0) {
 			this.pasar(indice, 1);
+			this.agregado.set(`${producto.nombre}: ${this.lineas()[indice].texto} en la venta.`);
 			return;
 		}
 		if (lineas.length >= MAXIMO_LINEAS_DE_VENTA) {
@@ -177,6 +180,7 @@ export class VentaPage implements ConCambiosSinGuardar {
 		}
 		this.lineas.set([...lineas, { producto, texto: '1' }]);
 		this.olvidarRechazo(producto.idProducto);
+		this.agregado.set(`${producto.nombre}: 1 en la venta.`);
 	}
 
 	// --- Líneas ---
@@ -200,6 +204,7 @@ export class VentaPage implements ConCambiosSinGuardar {
 		if (this.bloqueada()) {
 			return;
 		}
+		this.olvidarAvisos();
 		const quitada = this.lineas()[indice];
 		this.lineas.set(this.lineas().filter((_, cada) => cada !== indice));
 		this.olvidarRechazo(quitada.producto.idProducto);
@@ -251,6 +256,18 @@ export class VentaPage implements ConCambiosSinGuardar {
 	}
 
 	// --- Cobro ---
+
+	// Cambió la venta: lo que se dijo del último agregado y de lo recibido ya no vale
+	private olvidarAvisos(): void {
+		this.agregado.set('');
+		this.errorDeRecibido.set('');
+	}
+
+	// RF-39: el error era de lo que se escribió antes
+	protected alEscribirRecibido(texto: string): void {
+		this.recibido.set(texto);
+		this.errorDeRecibido.set('');
+	}
 
 	// RF-5, RF-6: lo recibido no puede ser menor que el total
 	protected async cobrarEnEfectivo(): Promise<void> {
@@ -485,6 +502,7 @@ export class VentaPage implements ConCambiosSinGuardar {
 	}
 
 	private actualizar(indice: number, texto: string): void {
+		this.olvidarAvisos();
 		if (this.bloqueada()) {
 			return;
 		}

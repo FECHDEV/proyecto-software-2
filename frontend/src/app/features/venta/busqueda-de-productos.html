@@ -2,6 +2,7 @@
 <div class="campo">
   <label for="buscar-producto">Buscar producto</label>
   <input
+    #campo
     id="buscar-producto"
     type="search"
     autocomplete="off"
@@ -11,8 +12,14 @@
     [value]="textoBuscado()"
     [readOnly]="bloqueada()"
     (input)="alBuscar($any($event.target).value)"
+    (keydown.enter)="alTocarEnter($any($event))"
   />
 </div>
+<p class="varios" role="status">
+  @if (hayVarios()) {
+    Hay varios productos: elija uno o escriba más del nombre.
+  }
+</p>
 @if (resultados.hasValue()) {
   @if (resultados.value()!.length === 0) {
     <p class="vacio" role="status">No hay productos a la venta con ese nombre.</p>

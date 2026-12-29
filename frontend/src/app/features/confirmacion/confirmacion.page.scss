@@ -265,6 +265,8 @@ form .principal {
 	width: calc(100% - var(--app-espacio-3));
 	align-self: center;
 	min-height: 52px;
+	// «Confirmar e ir a pagar» entra en un renglón a 320 px
+	padding-inline: var(--app-espacio-2);
 	font-size: 22px;
 }
 

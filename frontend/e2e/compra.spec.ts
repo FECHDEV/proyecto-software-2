@@ -71,7 +71,7 @@ test('en el carrito cambia la cantidad, quita un producto y el total sigue', asy
 
 test('sin verificar el correo no puede confirmar el pedido', async () => {
   await expect(page.getByText('Verifique su correo para confirmar el pedido.')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Confirmar pedido' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Continuar' })).toHaveCount(0);
 });
 
 test('verifica el correo con el enlace que recibió', async () => {
@@ -82,13 +82,13 @@ test('verifica el correo con el enlace que recibió', async () => {
 
 test('confirma el pedido y tiene 30 minutos para pagarlo', async () => {
   await page.goto('/carrito');
-  await page.getByRole('link', { name: 'Confirmar pedido' }).click();
+  await page.getByRole('link', { name: 'Continuar' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Confirmar pedido' })).toBeVisible();
 
   // El nombre viene de la cuenta; el teléfono lo escribe
   await expect(page.getByLabel('Nombre')).not.toHaveValue('');
   await page.getByLabel('Teléfono').fill('71234567');
-  await page.getByRole('button', { name: 'Confirmar pedido' }).click();
+  await page.getByRole('button', { name: 'Confirmar e ir a pagar' }).click();
 
   const titulo = page.getByRole('heading', { level: 1, name: /^Pedido N\.º\s\d+$/ });
   await expect(titulo).toBeVisible();
@@ -182,12 +182,12 @@ test('vuelve a comprar el pedido y lo encuentra en el carrito', async () => {
 
 // HU-31 RF-1, RF-9, RF-12: el mismo carrito, ahora para que se lo lleven
 test('lo pide con delivery, el personal registra la salida y el Cliente ve quién se lo lleva', async () => {
-  await page.getByRole('link', { name: 'Confirmar pedido' }).click();
+  await page.getByRole('link', { name: 'Continuar' }).click();
   await page.getByRole('radio', { name: /^Con delivery en/ }).check();
   await page.getByLabel('Dirección').fill('Calle Sucre 45, portón verde');
   await page.getByLabel('Teléfono').fill('71234567');
   await revisarAccesibilidad(page);
-  await page.getByRole('button', { name: 'Confirmar pedido' }).click();
+  await page.getByRole('button', { name: 'Confirmar e ir a pagar' }).click();
   await page.getByRole('button', { name: 'Pagar con QR' }).click();
   await page.getByRole('button', { name: 'Simular pago' }).click();
   await expect(page.getByText('Le avisaremos por correo cuando salga.')).toBeVisible();

@@ -185,6 +185,12 @@ describe('ConfirmacionPage', () => {
     expect(carrito.carrito.reload).toHaveBeenCalled();
   });
 
+  // HU-12 RF-18
+  it('el botón dice que después falta pagar', async () => {
+    await abrir();
+    expect(texto(pantalla().querySelector('button[type="submit"]'))).toContain('Confirmar e ir a pagar');
+  });
+
   // HU-12 RF-1, RF-2: otra persona puede retirar
   it('confirma con lo escrito y el total que ve, y lleva al pedido', async () => {
     await abrir();

@@ -183,7 +183,7 @@ describe('CarritoPage', () => {
     await abrir();
 
     const confirmar = pantalla().querySelector('a[href="/confirmar-pedido"]');
-    expect(textoDe(confirmar)).toContain('Confirmar pedido');
+    expect(textoDe(confirmar)).toContain('Continuar');
   });
 
   // HU-12 RF-3, RF-4: confirmar se rechazaría; el carrito dice qué corregir

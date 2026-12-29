@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { Signal, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -73,10 +73,13 @@ class VentasFalso {
   readonly resultados = {
     value: signal<ProductoParaVenta[] | undefined>([MARTILLO, CABLE]),
     error: signal<unknown>(undefined),
+    isLoading: signal(false),
+    reload: vi.fn(() => true),
     hasValue(): boolean {
       return this.value() !== undefined;
     },
   };
+  buscado: Signal<string> = signal('');
   readonly registrar = vi.fn((_solicitud: SolicitudDeVenta): Promise<Venta> => Promise.resolve(venta()));
   readonly consultar = vi.fn((_id: number): Promise<Venta> => Promise.resolve(CON_QR));
   readonly cancelar = vi.fn((_id: number): Promise<Venta> => Promise.resolve({ ...CON_QR, estado: 'CANCELADO' }));
@@ -91,7 +94,8 @@ class VentasFalso {
   readonly precioDeHoy = vi.fn(
     (_id: number): Promise<PrecioDeHoy> => Promise.resolve({ precio: 90, precioNormal: null, descuento: null }),
   );
-  productos() {
+  productos(texto: Signal<string>) {
+    this.buscado = texto;
     return this.resultados;
   }
 }
@@ -325,6 +329,133 @@ describe('VentaPage', () => {
     await tocar('Cobrar en efectivo');
     expect(pantalla().querySelector('#error-recibido')?.textContent).toMatch(/admite hasta Bs\s999\.999,99/);
     expect(ventas.registrar).not.toHaveBeenCalled();
+  });
+
+  // HU-23 RF-39
+  it('dice cuánto falta antes de cobrar, y el error se va al corregir', async () => {
+    await abrir();
+    await tocarProducto('Martillo');
+
+    await escribirRecibido('70');
+    expect(pantalla().querySelector('#cambio')?.textContent).toMatch(/Faltan\s+Bs\s15,00/);
+    await tocar('Cobrar en efectivo');
+    expect(pantalla().querySelector('#error-recibido')).not.toBeNull();
+
+    await escribirRecibido('85');
+    expect(pantalla().querySelector('#error-recibido')).toBeNull();
+    expect(pantalla().querySelector('#cambio')?.textContent).toMatch(/Cambio\s+Bs\s0,00/);
+
+    await escribirRecibido('');
+    expect(pantalla().querySelector('#cambio')?.textContent?.trim()).toBe('');
+
+    // También si lo que cambia es la venta
+    await escribirCantidad(0, '2');
+    await escribirRecibido('85');
+    await tocar('Cobrar en efectivo');
+    expect(pantalla().querySelector('#error-recibido')).not.toBeNull();
+    await escribirCantidad(0, '1');
+    expect(pantalla().querySelector('#error-recibido')).toBeNull();
+    expect(pantalla().textContent).not.toContain('en la venta.');
+  });
+
+  describe('la búsqueda con el teclado', () => {
+    const campo = () => pantalla().querySelector<HTMLInputElement>('#buscar-producto')!;
+    const enter = async (texto: string) => {
+      campo().value = texto;
+      campo().dispatchEvent(new Event('input'));
+      campo().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      await harness.fixture.whenStable();
+    };
+
+    // HU-23 RF-38: la respuesta puede llegar después de Enter
+    it('Enter busca ya y, si hay uno solo, lo agrega y limpia la búsqueda', async () => {
+      await abrir();
+      ventas.resultados.isLoading.set(true);
+      await enter('mart');
+      expect(ventas.buscado()).toBe('mart');
+      expect(lineas()).toHaveLength(0);
+
+      ventas.resultados.value.set([MARTILLO]);
+      ventas.resultados.isLoading.set(false);
+      await harness.fixture.whenStable();
+
+      expect(lineas()).toHaveLength(1);
+      expect(campo().value).toBe('');
+      expect(ventas.buscado()).toBe('');
+      expect(pantalla().textContent).toContain('Martillo: 1 en la venta.');
+
+      await enter('mart');
+      expect(lineas()).toHaveLength(1);
+      expect(pantalla().textContent).toContain('Martillo: 2 en la venta.');
+    });
+
+    // HU-23 RF-38
+    it('con varios no elige por su cuenta, y seguir escribiendo olvida el Enter', async () => {
+      await abrir();
+      await enter('m');
+      expect(lineas()).toHaveLength(0);
+      expect(pantalla().querySelector('.varios')?.textContent).toContain('Hay varios productos');
+
+      ventas.resultados.isLoading.set(true);
+      await enter('ma');
+      campo().value = 'mar';
+      campo().dispatchEvent(new Event('input'));
+      ventas.resultados.value.set([MARTILLO]);
+      ventas.resultados.isLoading.set(false);
+      await harness.fixture.whenStable();
+      expect(lineas()).toHaveLength(0);
+      expect(pantalla().querySelector('.varios')?.textContent?.trim()).toBe('');
+    });
+
+    // HU-23 RF-38: vacío, o si la búsqueda falla
+    it('sin texto o sin respuesta, Enter no agrega nada', async () => {
+      await abrir();
+      ventas.resultados.value.set([MARTILLO]);
+      await enter('  ');
+      expect(lineas()).toHaveLength(0);
+
+      ventas.resultados.value.set(undefined);
+      ventas.resultados.error.set(new Error('sin conexión'));
+      await enter('mart');
+      expect(lineas()).toHaveLength(0);
+      expect(ventas.resultados.reload).not.toHaveBeenCalled();
+
+      // Volvió la conexión: el mismo texto se busca otra vez
+      await enter('mart');
+      expect(ventas.resultados.reload).toHaveBeenCalledTimes(1);
+    });
+
+    // HU-23 RF-38
+    it('dejar Enter apretado no agrega de más', async () => {
+      await abrir();
+      ventas.resultados.value.set([MARTILLO]);
+      campo().value = 'mart';
+      campo().dispatchEvent(new Event('input'));
+      campo().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', repeat: true }));
+      await harness.fixture.whenStable();
+      expect(lineas()).toHaveLength(0);
+    });
+
+    // HU-23 RF-37
+    it('con mouse, el foco empieza en la búsqueda y vuelve ahí al tocar un producto; con el dedo no', async () => {
+      const puntero = (fino: boolean) => vi.stubGlobal('matchMedia', () => ({ matches: fino }));
+      try {
+        puntero(true);
+        await abrir();
+        document.body.appendChild(harness.fixture.nativeElement);
+        await tocarProducto('Martillo');
+        expect(document.activeElement).toBe(campo());
+
+        puntero(false);
+        await abrir();
+        document.body.appendChild(harness.fixture.nativeElement);
+        await tocarProducto('Martillo');
+        expect(document.activeElement).not.toBe(campo());
+      } finally {
+        vi.unstubAllGlobals();
+        (harness.fixture.nativeElement as HTMLElement).remove();
+      }
+    });
   });
 
   // HU-23 RF-5 (/code-review): 85 + 8,46 da 93,46000000000001 sumando con decimales de JavaScript; lo recibido

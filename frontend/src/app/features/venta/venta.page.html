@@ -8,6 +8,7 @@
     <!-- RF-2, RF-3: cada línea con su precio de hoy, la cantidad según la unidad y el subtotal -->
     <section class="bloque" aria-labelledby="titulo-lineas">
       <h2 id="titulo-lineas">Venta</h2>
+      <p class="solo-lectores" role="status">{{ agregado() }}</p>
       @if (avisoDeLineas()) {
         <p class="aviso" role="alert">{{ avisoDeLineas() }}</p>
       }
@@ -143,7 +144,7 @@
                 [value]="recibido()"
                 [attr.aria-invalid]="errorDeRecibido() ? 'true' : null"
                 [attr.aria-describedby]="errorDeRecibido() ? 'error-recibido' : 'cambio'"
-                (input)="recibido.set($any($event.target).value)"
+                (input)="alEscribirRecibido($any($event.target).value)"
               />
             </div>
             @if (errorDeRecibido()) {
@@ -152,6 +153,8 @@
             <p class="cambio" id="cambio" aria-live="polite">
               @if (cambio() !== null && cambio()! >= 0) {
                 Cambio <strong>{{ precio(cambio()!) }}</strong>
+              } @else if (cambio() !== null) {
+                Faltan <strong>{{ precio(-cambio()!) }}</strong>
               }
             </p>
             <button
