@@ -21,6 +21,62 @@ test('el catálogo y el producto entran en el ancho del celular', async ({ page 
   await revisarAccesibilidad(page);
 });
 
+// HU-09 RF-23 a RF-25: el encabezado medía 227 px y el primer precio de la portada quedaba fuera de la vista
+test('en el celular, «Cerrar sesión» está en «Mis datos» y el encabezado sigue bajo con la sesión iniciada', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: 'Iniciar sesión' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Crear cuenta' })).toBeHidden();
+
+  await registrar(page, clienteNuevo());
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toBeHidden();
+  expect((await page.locator('app-root > header').boundingBox())!.height).toBeLessThan(160);
+
+  await page.getByRole('link', { name: /^Mis datos de/ }).click();
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await expect(page).toHaveURL(/\/inicio-sesion$/);
+});
+
+test('los productos entran en la primera vista y los filtros se ven plegados', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('app-tarjeta-producto').first()).toBeVisible();
+  expect((await page.locator('app-root > header').boundingBox())!.height).toBeLessThan(160);
+  await expect(page.locator('app-tarjeta-producto app-precio').first()).toBeInViewport();
+  // El título de la primera sección ya está en el cartel: queda solo para los lectores de pantalla
+  const titulo = page.locator('app-carrusel h2').first();
+  await expect(titulo).toBeAttached();
+  expect((await titulo.boundingBox())!.width).toBeLessThan(2);
+
+  await page.goto('/catalogo?categoria=1&marca=Truper&precioMin=1&precioMax=9999&disponibles=true');
+  await expect(page.getByRole('button', { name: 'Filtros (4)' })).toBeVisible();
+  await sinScrollHorizontal(page);
+
+  await page.goto('/catalogo?disponibles=true');
+  await expect(page.getByRole('button', { name: 'Filtros (1)' })).toBeVisible();
+  await revisarAccesibilidad(page);
+  await page.getByRole('button', { name: 'Filtros (1)' }).click();
+  await page.getByRole('button', { name: /^Ver \d+ productos?$/ }).click();
+  await expect(page.locator('app-tarjeta-producto').first()).toBeInViewport();
+  await page.getByRole('button', { name: 'Quitar Solo disponibles' }).click();
+  await expect(page).toHaveURL(/\/catalogo$/);
+});
+
+// Se detenía demasiado arriba. En una pantalla baja: con 3 productos la portada es corta y, si no, llega antes al final
+test('al tocar una sección en la cinta, queda justo debajo del letrero', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 420 });
+  await page.goto('/');
+  await page.locator('.cinta button').nth(1).click();
+  await expect
+    .poll(async () => {
+      const placa = (await page.locator('.secciones > .placa').nth(1).boundingBox())!;
+      const letrero = (await page.locator('.letrero').boundingBox())!;
+      return Math.round(placa.y - letrero.y - letrero.height);
+    })
+    .toBeLessThan(30);
+});
+
 // Defecto de HU-10 (28/12/2026): volvía arriba, porque la lista llega después
 test('al volver de un producto, el catálogo sigue donde estaba', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 420 });

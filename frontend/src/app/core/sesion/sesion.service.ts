@@ -38,6 +38,12 @@ export class SesionService {
 		this.sesion.set(null);
 	}
 
+	// «Cerrar sesión», del encabezado o de «Mis datos» (HU-09 RF-23)
+	salir(): void {
+		this.cerrar();
+		void this.router.navigate(['/inicio-sesion']);
+	}
+
 	// La sesión se cerró sola (venció el token o el servidor lo rechazó): se
 	// avisa en «Iniciar sesión» y, al volver a entrar, se vuelve a donde estaba
 	// (HU-02 RF-10). «Cerrar sesión» a pedido usa cerrar(), sin aviso.

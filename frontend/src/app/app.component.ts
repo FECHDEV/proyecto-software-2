@@ -152,7 +152,6 @@ export class AppComponent {
   }
 
   protected salir(): void {
-    this.sesion.cerrar();
-    void this.router.navigate(['/inicio-sesion']);
+    this.sesion.salir();
   }
 }

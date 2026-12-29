@@ -85,7 +85,24 @@ h2 {
 	text-align: right;
 }
 
+// En pantalla ancha está en el encabezado
+.salir {
+	display: none;
+	min-height: var(--app-area-tocable);
+	padding: 0 var(--app-espacio-4);
+	border: 1px solid var(--app-borde-control);
+	background: transparent;
+	color: var(--app-texto);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+}
+
 @media (max-width: 640px) {
+	.salir {
+		display: block;
+	}
+
 	.correo dd {
 		justify-content: flex-start;
 	}

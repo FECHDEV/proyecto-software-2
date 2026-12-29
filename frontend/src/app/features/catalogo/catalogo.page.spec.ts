@@ -162,6 +162,64 @@ describe('CatalogoPage', () => {
     expect(campo<HTMLSelectElement>('orden').selectedOptions[0].textContent?.trim()).toBe('Más recientes');
   });
 
+  // HU-09 RF-25
+  it('dice cuántos filtros hay puestos y cuáles, y cada uno se saca solo', async () => {
+    await abrir('/catalogo?q=pala&categoria=4&marca=Truper&precioMin=10&precioMax=99,5&disponibles=true');
+    const puestos = () =>
+      Array.from(pantalla().querySelectorAll<HTMLButtonElement>('app-filtros-puestos button')).map((cada) =>
+        cada.textContent?.replace(/\s+/g, ' ').trim(),
+      );
+
+    expect(pantalla().querySelector('.abrir-filtros')?.textContent?.trim()).toBe('Filtros (4)');
+    expect(puestos()).toEqual([
+      'Quitar Jardín',
+      'Quitar Truper',
+      'Quitar Bs 10,00 a Bs 99,50',
+      'Quitar Solo disponibles',
+    ]);
+
+    pantalla().querySelectorAll<HTMLButtonElement>('app-filtros-puestos button')[2].click();
+    await harness.fixture.whenStable();
+    expect(url()).toBe('/catalogo?q=pala&categoria=4&marca=Truper&disponibles=true');
+  });
+
+  // HU-09 RF-25: ni la búsqueda ni el orden son filtros
+  it('sin filtros, el botón no cuenta nada', async () => {
+    await abrir('/catalogo?q=pala&orden=NOMBRE');
+    expect(pantalla().querySelector('.abrir-filtros')?.textContent?.trim()).toBe('Filtros');
+    expect(pantalla().querySelector('app-filtros-puestos')).toBeNull();
+
+    await abrir('/catalogo?precioMin=10');
+    expect(pantalla().querySelector('app-filtros-puestos')?.textContent).toMatch(/Desde Bs\s10,00/);
+    await abrir('/catalogo?precioMax=10');
+    expect(pantalla().querySelector('app-filtros-puestos')?.textContent).toMatch(/Hasta Bs\s10,00/);
+  });
+
+  // HU-09 RF-25
+  it('«Ver N productos» pliega el panel, salvo con un precio mal escrito', async () => {
+    await abrir('/catalogo?categoria=4');
+    const abrirFiltros = pantalla().querySelector<HTMLButtonElement>('.abrir-filtros')!;
+    const ver = pantalla().querySelector<HTMLButtonElement>('.ver-resultados')!;
+    abrirFiltros.click();
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+    expect(abrirFiltros.getAttribute('aria-expanded')).toBe('true');
+    expect(pantalla().querySelector('app-filtros-puestos')).toBeNull();
+    expect(ver.textContent?.trim()).toBe('Ver 30 productos');
+
+    await escribirPrecio('precio-min', 'abc');
+    ver.click();
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+    expect(abrirFiltros.getAttribute('aria-expanded')).toBe('true');
+
+    await escribirPrecio('precio-min', '');
+    ver.click();
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+    expect(abrirFiltros.getAttribute('aria-expanded')).toBe('false');
+  });
+
   // HU-09 RF-11
   it('cambiar un filtro vuelve a la primera página', async () => {
     await abrir('/catalogo?pagina=1');

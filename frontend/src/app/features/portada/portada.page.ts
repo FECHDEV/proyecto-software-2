@@ -102,7 +102,7 @@ export class PortadaPage {
 				if (Date.now() < this.pausadoHasta) {
 					return;
 				}
-				// La misma línea donde deja una sección la cinta (scroll-margin-top de .placa)
+				// La misma línea donde deja una sección la cinta (scroll-padding-top en styles.scss)
 				const letrero = raiz.querySelector('.letrero')?.getBoundingClientRect();
 				const linea = (letrero?.bottom ?? 0) + 24;
 				const placas = Array.from(raiz.querySelectorAll<HTMLElement>('.secciones > .placa'));
@@ -184,16 +184,33 @@ export class PortadaPage {
 		// desplazarse; donde no hay scrollend, 700 ms
 		this.pausadoHasta = Date.now() + ('onscrollend' in window ? 3000 : 700);
 		this.dejarDeEsperarElFin();
+		// El foco va con la sección: el siguiente Tab sigue en su contenido
+		document.getElementById(clave)?.focus({ preventScroll: true });
+		if (this.compacto()) {
+			this.irA(clave);
+			return;
+		}
+		// Desde arriba, el letrero se achica antes de bajar: con el grande, que además crece con un nombre largo, la
+		// página se detenía lejos de la sección. Dos cuadros: uno lo dibuja y en el otro ya está medido
+		this.compacto.set(true);
+		requestAnimationFrame(() =>
+			requestAnimationFrame(() => {
+				if (this.activa() === clave) {
+					this.irA(clave);
+				}
+			}),
+		);
+	}
+
+	private irA(clave: string): void {
+		// Recién acá: antes podía ser el fin de un desplazamiento anterior, que dejaba la página sin bajar
 		this.finDelDesplazamiento = () => {
 			this.pausadoHasta = 0;
 			this.finDelDesplazamiento = null;
 		};
 		window.addEventListener('scrollend', this.finDelDesplazamiento, { once: true });
 		const reducido = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-		const placa = document.getElementById(clave);
-		placa?.scrollIntoView({ behavior: reducido ? 'auto' : 'smooth', block: 'start' });
-		// El foco va con la sección: el siguiente Tab sigue en su contenido
-		placa?.focus({ preventScroll: true });
+		document.getElementById(clave)?.scrollIntoView({ behavior: reducido ? 'auto' : 'smooth', block: 'start' });
 	}
 
 	private dejarDeEsperarElFin(): void {

@@ -93,7 +93,7 @@ const esquemaDeContrasena = schema<CambioDeContrasena>((ruta) => {
 export class MisDatosPage implements ConCambiosSinGuardar {
 	private readonly cuenta = inject(CuentaService);
 	private readonly dialogo = viewChild.required(DialogoConfirmacion);
-	private readonly sesion = inject(SesionService);
+	protected readonly sesion = inject(SesionService);
 	private readonly elemento = inject(ElementRef<HTMLElement>);
 
 	protected readonly recurso = this.cuenta.datosPersonales();

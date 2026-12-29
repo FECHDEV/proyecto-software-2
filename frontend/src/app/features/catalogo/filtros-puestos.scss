@@ -1,0 +1,62 @@
+:host {
+	display: none;
+}
+
+@media (max-width: 760px) {
+	:host {
+		display: block;
+		min-width: 0;
+	}
+}
+
+// En una sola tira, que se desplaza de costado: apiladas empujan la lista
+ul {
+	display: flex;
+	gap: var(--app-espacio-2);
+	margin: 0;
+	padding: 0;
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+	scrollbar-width: none;
+	list-style: none;
+}
+
+li {
+	// El «Quitar» de los lectores de pantalla se ubica respecto de esto: si no, escapa de la tira y ensancha la página
+	position: relative;
+	flex: none;
+	max-width: 80%;
+}
+
+button {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--app-espacio-2);
+	max-width: 100%;
+	min-height: var(--app-area-tocable);
+	padding: 0 var(--app-espacio-3);
+	border: 1px solid var(--app-borde-control);
+	background: var(--app-superficie);
+	color: var(--app-texto);
+	font: inherit;
+	font-size: 14px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+// La tira se desplaza y recorta: el contorno va por dentro
+button:focus-visible {
+	outline-offset: calc(var(--app-foco-separacion) * -2);
+}
+
+.texto {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+svg {
+	flex: none;
+	width: 16px;
+	height: 16px;
+}

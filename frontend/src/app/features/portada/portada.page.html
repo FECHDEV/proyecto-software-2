@@ -35,6 +35,7 @@
       <div class="placa" [id]="cada.clave" tabindex="-1">
         <app-carrusel
           [titulo]="cada.titulo"
+          [tituloRepetido]="$first"
           [enlace]="cada.parametros === null ? null : '/catalogo'"
           [parametros]="cada.parametros ?? {}"
         >

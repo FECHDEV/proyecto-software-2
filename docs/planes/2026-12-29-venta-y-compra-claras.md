@@ -20,7 +20,7 @@ Historias: `HU-23.md` (RF-37 a RF-39) y `HU-12.md` (RF-18). Issue #181. Un solo 
 
 ## Resultado
 
-*29/12/2026.* Implementado; falta la prueba manual de Fabio. 1275 pruebas en el
+*29/12/2026.* Implementado; Fabio hizo la prueba manual. 1275 pruebas en el
 frontend, con lint y build sin avisos; el backend no cambia. Probado en el navegador
 (venta en escritorio, celular y 320 px; compra a 320 px), con axe sin faltas.
 

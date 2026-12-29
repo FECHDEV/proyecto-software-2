@@ -10,7 +10,7 @@ test.describe('Sin sesión', () => {
 
     const tarjetas = page.locator('app-tarjeta-producto');
     await expect(tarjetas).toHaveCount(3);
-    await expect(page.getByText('3 productos')).toBeVisible();
+    await expect(page.getByText('3 productos', { exact: true })).toBeVisible();
     await expect(tarjetas.filter({ hasText: 'Cinta métrica 5 m' })).toContainText('Agotado');
     await expect(tarjetas.filter({ hasText: 'Pala de punta' })).not.toContainText('Agotado');
   });

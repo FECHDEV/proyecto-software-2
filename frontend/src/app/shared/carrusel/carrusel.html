@@ -1,6 +1,6 @@
 <section class="carrusel" [attr.aria-labelledby]="id">
   <header>
-    <h2 [id]="id">{{ titulo() }}</h2>
+    <h2 [id]="id" [class.repetido]="tituloRepetido()">{{ titulo() }}</h2>
     <div class="acciones">
       @if (desborda()) {
         <button

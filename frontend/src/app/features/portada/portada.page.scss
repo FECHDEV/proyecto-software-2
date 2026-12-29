@@ -223,7 +223,6 @@
 	border-top: 2px dashed var(--app-ambar);
 	outline: 1px solid var(--app-ambar);
 	outline-offset: -1px;
-	scroll-margin-top: calc(var(--app-alto-cabecera, 0px) + var(--app-alto-letrero, 140px) + 16px);
 }
 
 .placa:focus {
@@ -270,4 +269,33 @@
 // En el modo claro la lona clara se pierde sobre el fondo: la actual lleva borde
 :host-context([data-tema='claro']) .cinta button.actual {
 	border-color: var(--app-sobre-lona);
+}
+
+// En el celular el cartel es más bajo: los productos entran en la primera vista (HU-09 RF-24)
+@media (max-width: 640px) {
+	:host {
+		gap: var(--app-espacio-3);
+	}
+
+	.marcador {
+		margin-bottom: calc(var(--app-espacio-3) * -1 - 1px);
+	}
+
+	.letrero {
+		gap: var(--app-espacio-2);
+		padding-block: 0 var(--app-espacio-2);
+	}
+
+	.ventana {
+		flex-wrap: nowrap;
+		padding-block: var(--app-espacio-2);
+	}
+
+	.letrero:not(.compacto) .leyenda {
+		font-size: clamp(26px, 9vw, 40px);
+	}
+
+	.placa {
+		padding-top: var(--app-espacio-4);
+	}
 }

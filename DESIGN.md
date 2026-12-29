@@ -329,8 +329,9 @@ cinta y placas con 24 px entre sí. Los carruseles muestran 1.4, 2.4, 3.4 y 4.4
 placas (cortes en 560, 860 y 1100 px), con el borde de la siguiente visible y
 frenado en cada placa. El catálogo usa una columna de filtros de 240 px y una
 grilla de placas de 200 px mínimo; bajo 760 px los filtros se pliegan tras un
-botón y la grilla pasa a dos columnas. Bajo 640 px el encabezado deja de ser
-fijo, la búsqueda baja a su propia fila y las tablas del panel se vuelven
+botón, con los puestos a la vista, y la grilla pasa a dos columnas. Bajo 640 px el
+encabezado deja de ser fijo y va en tres filas bajas (marca con íconos, búsqueda y
+navegación; *29/12/2026*), y las tablas del panel se vuelven
 bloques con la etiqueta de cada dato.
 
 ### Named Rules
@@ -431,7 +432,9 @@ adentro, siempre derechos.
 - Encabezado: marca en condensada 700 mayúscula con logotipo cuadrado amarillo;
   búsqueda ancha; sesión. La navegación va en Barlow 600, 14 px, `texto-suave`;
   la sección actual se marca con raya inferior de 2 px en `acento-texto`, no
-  solo con color. En el celular, segunda fila desplazable.
+  solo con color. En el celular, tercera fila desplazable; «Cerrar sesión» está en
+  «Mis datos» y «Crear cuenta», en el inicio de sesión. Hasta 380 px, sin logotipo
+  (430 px con los íconos del Cliente, que a 320 px dejan solo el logotipo).
 
 ### Pie de página
 Solo para quien compra (*29/12/2026*, HU-33). Fondo superficie con borde arriba, a la

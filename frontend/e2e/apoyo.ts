@@ -45,7 +45,7 @@ export async function registrar(page: Page, cliente: Cliente): Promise<void> {
   await page.getByLabel('Correo').fill(cliente.correo);
   await page.getByLabel('Contraseña', { exact: true }).fill(cliente.contrasena);
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
-  await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Mis datos de/ })).toBeVisible();
 }
 
 export async function iniciarSesion(page: Page, correo: string, contrasena: string): Promise<void> {
@@ -53,7 +53,7 @@ export async function iniciarSesion(page: Page, correo: string, contrasena: stri
   await page.getByLabel('Correo').fill(correo);
   await page.getByLabel('Contraseña', { exact: true }).fill(contrasena);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Mis datos de/ })).toBeVisible();
 }
 
 // El simulador de correo escribe el token en el log de la API (NotificadorCorreoSimulado): el último para ese correo,

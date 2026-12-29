@@ -20,6 +20,21 @@ h2 {
 	text-transform: uppercase;
 }
 
+@media (max-width: 640px) {
+	.repetido {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+
+	// Sin el título, las flechas quedan a la derecha
+	.repetido + .acciones {
+		margin-left: auto;
+	}
+}
+
 .acciones {
 	display: flex;
 	align-items: center;
