@@ -42,6 +42,7 @@ public class CatalogoService {
 	private static final BigDecimal PRECIO_MAXIMO = new BigDecimal("99999.99");
 
 	private final ProductoRepository productoRepository;
+	private final BuscadorDeProductos buscador;
 	private final CategoriaRepository categoriaRepository;
 	private final PreciosDeVenta preciosDeVenta;
 	private final Clock clock;
@@ -59,9 +60,9 @@ public class CatalogoService {
 		// Una página negativa es la primera, como en la gestión (HU-07); una enorme, una que llega vacía
 		PageRequest paginacion = PageRequest.of(Busquedas.paginaValida(filtros.pagina(), POR_PAGINA), POR_PAGINA,
 				orden.orden());
-		String patron = Busquedas.patron(filtros.texto(), Producto::textoDeBusqueda);
+		List<Long> encontrados = buscador.ids(filtros.texto());
 		// HU-24 RF-13: el filtro y el orden por precio, con el precio con descuento de hoy
-		Page<Producto> pagina = productoRepository.catalogo(patron, filtros.idCategoria(), marca, filtros.precioMin(),
+		Page<Producto> pagina = productoRepository.catalogo(encontrados, filtros.idCategoria(), marca, filtros.precioMin(),
 				filtros.precioMax(), filtros.soloDisponibles(), LocalDate.now(clock), orden.porPrecio(), paginacion);
 		// HU-24 RF-12: los precios de toda la página en una sola lectura de los descuentos
 		Map<Long, PrecioDeVenta> precios = preciosDeVenta.para(pagina.getContent());

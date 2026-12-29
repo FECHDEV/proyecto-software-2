@@ -20,7 +20,7 @@ const ESPERA_DE_BUSQUEDA_MS = 300;
 				autocomplete="off"
 				spellcheck="false"
 				maxlength="100"
-				placeholder="Nombre o código del producto…"
+				placeholder="Nombre, marca o código…"
 				(input)="alBuscar($any($event.target).value)"
 			/>
 		</div>

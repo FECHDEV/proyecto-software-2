@@ -10,7 +10,7 @@ import {
 	viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, ParamMap, Router } from '@angular/router';
+import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 
 import { CatalogoService } from '../../core/api/catalogo.service';
 import { CategoriasService } from '../../core/api/categorias.service';
@@ -45,6 +45,7 @@ type CampoDePrecio = 'precioMin' | 'precioMax';
 @Component({
 	selector: 'app-catalogo',
 	imports: [
+		RouterLink,
 		TarjetaProducto,
 		Icono,
 	],
@@ -68,9 +69,9 @@ export class CatalogoPage {
 		const error = this.listado.error();
 		return error === undefined ? '' : mensajeDeError(comoErrorApi(error));
 	});
-	// La página y el orden no son filtros
+	// La búsqueda, la página y el orden no son filtros: la búsqueda tiene su propio «Borrar» (HU-09 RF-22)
 	protected readonly hayFiltros = computed(
-		() => JSON.stringify(aConsulta({ ...this.filtros(), pagina: 0, orden: 'RECIENTES' })) !== '{}',
+		() => JSON.stringify(aConsulta({ ...this.filtros(), q: '', pagina: 0, orden: 'RECIENTES' })) !== '{}',
 	);
 
 	protected readonly recursoDeCategorias = inject(CategoriasService).catalogo();
@@ -193,7 +194,24 @@ export class CatalogoPage {
 	protected quitarFiltros(): void {
 		this.cancelarEspera();
 		this.problemaDePrecio.set({});
-		this.navegar(SIN_FILTROS);
+		this.navegar({ ...SIN_FILTROS, q: this.textoEscrito() });
+		this.enfocarTitulo();
+	}
+
+	protected borrarBusqueda(): void {
+		this.cancelarEspera();
+		this.filtrar({ q: '' });
+		this.enfocarTitulo();
+	}
+
+	protected alIrACategoria(): void {
+		this.cancelarEspera();
+		this.enfocarTitulo();
+	}
+
+	// Lo que se tocó desaparece con la lista nueva: el foco va al título para no perderse
+	private enfocarTitulo(): void {
+		this.titulo()?.nativeElement.focus({ preventScroll: true });
 	}
 
 	// Las flechas usan aria-disabled y no disabled: en el extremo no hacen nada y
@@ -207,7 +225,7 @@ export class CatalogoPage {
 		if (typeof window.scrollTo === 'function') {
 			window.scrollTo({ top: 0 });
 		}
-		this.titulo()?.nativeElement.focus({ preventScroll: true });
+		this.enfocarTitulo();
 	}
 
 	// Cambiar un filtro cambia la lista entera: se vuelve a la primera página

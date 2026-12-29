@@ -77,7 +77,8 @@ class ProductoServiceTest {
 
 	@BeforeEach
 	void crearServicio() {
-		servicio = new ProductoService(productoRepository, categoriaRepository, pedidoRepository, almacen, achicador,
+		servicio = new ProductoService(productoRepository, new BuscadorDeProductos(productoRepository),
+				categoriaRepository, pedidoRepository, almacen, achicador,
 				Clock.fixed(AHORA, ZONA));
 	}
 

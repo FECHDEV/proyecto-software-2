@@ -425,6 +425,48 @@ class CatalogoIntegracionTest {
 		assertThat(nombres(get(PRODUCTOS + "?q=%25"), "$.contenido")).isEmpty();
 	}
 
+	// HU-09 RF-18: la categoría cuenta, con el nombre que tiene ahora; y se combina con los filtros
+	@Test
+	void buscaPorPalabrasYPorLaCategoria() throws Exception {
+		producto("Taladro atornillador inalámbrico", null, herramientas, "480.00", 3, false);
+		producto("Maceta de barro", null, jardin, "30.00", 3, false);
+
+		assertThat(nombres(get(PRODUCTOS + "?q=inalambricos taladro"), "$.contenido[*].nombre"))
+				.containsExactly("Taladro atornillador inalámbrico");
+		assertThat(nombres(get(PRODUCTOS + "?q=jardin macetas"), "$.contenido[*].nombre"))
+				.containsExactly("Maceta de barro");
+		assertThat(nombres(get(PRODUCTOS + "?q=maceta&categoria={id}", herramientas), "$.contenido")).isEmpty();
+
+		assertThat(mvc.put().uri("/api/gestion/categorias/{id}", jardin)
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + admin).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"nombre\":\"Patio\"}").exchange()).hasStatus(HttpStatus.OK);
+		assertThat(nombres(get(PRODUCTOS + "?q=patio"), "$.contenido[*].nombre")).containsExactly("Maceta de barro");
+		assertThat(nombres(get(PRODUCTOS + "?q=jardin"), "$.contenido")).isEmpty();
+	}
+
+	// HU-09 RF-21: el personal busca igual, y cada pantalla sigue listando los suyos
+	@Test
+	void elPersonalBuscaIgualQueElCatalogo() throws Exception {
+		producto("Destornillador plano", null, herramientas, "18.00", 3, false);
+		desactivar(producto("Destornillador estrella", null, herramientas, "18.00", 0, false));
+
+		for (String uri : List.of("/api/gestion/productos?texto=", "/api/inventario?texto=")) {
+			assertThat(nombres(conSesion(uri + "desarmadores"), "$.contenido[*].nombre")).as(uri)
+					.containsExactlyInAnyOrder("Destornillador plano", "Destornillador estrella");
+			assertThat(nombres(conSesion(uri + "desarmador plano"), "$.contenido[*].nombre")).as(uri)
+					.containsExactly("Destornillador plano");
+			assertThat(nombres(conSesion(uri + " "), "$.contenido")).as(uri).hasSize(2);
+		}
+		assertThat(nombres(conSesion("/api/ventas/productos?texto=desarmadores"), "$[*].nombre"))
+				.containsExactly("Destornillador plano");
+		assertThat(nombres(conSesion("/api/compras/productos?texto=desarmadores"), "$[*].nombre"))
+				.containsExactly("Destornillador estrella", "Destornillador plano");
+	}
+
+	private MvcTestResult conSesion(String uri) {
+		return mvc.get().uri(uri).header(HttpHeaders.AUTHORIZATION, "Bearer " + admin).exchange();
+	}
+
 	// HU-09 RF-9
 	@Test
 	void marcasDelCatalogo() throws Exception {

@@ -6,8 +6,8 @@ import java.util.function.UnaryOperator;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 
-// Lo que comparten las búsquedas por texto y los listados paginados de la gestión (productos, inventario, usuarios y
-// catálogo): el texto como patrón LIKE, con sus comodines escapados, y la página pedida dentro de los límites
+// Lo que comparten las búsquedas por texto y los listados paginados de la gestión: el texto como patrón LIKE, con
+// sus comodines escapados, y la página pedida dentro de los límites
 final class Busquedas {
 
 	static final int TAMANO_POR_DEFECTO = 20;
@@ -21,7 +21,7 @@ final class Busquedas {
 		return patron(texto, valor -> valor.strip().toLowerCase(Locale.ROOT));
 	}
 
-	// Con la normalización de quien busca (el catálogo, por ejemplo, también quita las tildes). Los repositorios usan
+	// Con la normalización de quien busca (los pedidos, por ejemplo, también quitan las tildes). Los repositorios usan
 	// ESCAPE '!': '!' primero, para no volver a escapar los que agregan las otras dos sustituciones
 	static String patron(String texto, UnaryOperator<String> normalizar) {
 		if (texto == null || texto.isBlank()) {

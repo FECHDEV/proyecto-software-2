@@ -1235,6 +1235,12 @@ línea queda con «cantidad inválida» y el pedido no se confirma.
 - **Búsqueda en nombre, marca y código,** sin importar mayúsculas ni tildes;
   filtros por categoría, marca, rango de precio y «Solo disponibles»; orden
   por recientes, precio y nombre. Todo en la dirección.
+- *29/12/2026 (HU-09 RF-18 a RF-22, decisión de Fabio).* **Se busca palabra por
+  palabra,** en cualquier orden, en singular o plural, y también en la categoría,
+  no en la descripción («madera» traería un martillo por su mango). Vale igual para
+  el personal. **Las palabras equivalentes son una lista fija en el código:** una
+  pantalla para editarlas merece su propia historia. **Motivo:** la frase exacta
+  decía que no había productos que la tienda sí tiene.
 - **Carruseles manuales:** flechas, rueda, teclado o arrastre, con freno en
   cada tarjeta; no avanzan solos.
 - **El panel del personal pasa a `/panel`,** con un enlace en el encabezado;

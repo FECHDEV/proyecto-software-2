@@ -68,7 +68,8 @@ class InventarioServiceTest {
 
 	@BeforeEach
 	void crearServicio() {
-		servicio = new InventarioService(productoRepository, movimientoRepository, pedidoRepository, usuarioRepository,
+		servicio = new InventarioService(productoRepository, new BuscadorDeProductos(productoRepository),
+				movimientoRepository, pedidoRepository, usuarioRepository,
 				Clock.fixed(AHORA, ZONA));
 		// Sin pedidos abiertos: lo contado es lo disponible (lo comprometido se prueba en InventarioIntegracionTest)
 		lenient().when(pedidoRepository.comprometidos(any())).thenReturn(List.of());

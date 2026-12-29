@@ -53,6 +53,7 @@ public class InventarioService {
 	private static final Sort ORDEN_HISTORIAL = Sort.by(Sort.Direction.DESC, "fecha", "idMovimiento");
 
 	private final ProductoRepository productoRepository;
+	private final BuscadorDeProductos buscador;
 	private final MovimientoStockRepository movimientoRepository;
 	private final PedidoRepository pedidoRepository;
 	private final UsuarioRepository usuarioRepository;
@@ -61,7 +62,7 @@ public class InventarioService {
 	@Transactional(readOnly = true)
 	public Page<InventarioResponse> listar(String texto, Long idCategoria, Boolean activo, boolean soloBajo,
 			int pagina, int tamano) {
-		Page<Producto> productos = productoRepository.inventario(Busquedas.patron(texto), idCategoria, activo,
+		Page<Producto> productos = productoRepository.inventario(buscador.ids(texto), idCategoria, activo,
 				soloBajo, Busquedas.pagina(pagina, tamano, ORDEN_INVENTARIO));
 		// Lo comprometido de la página en una sola consulta (RF-16)
 		Map<Long, BigDecimal> comprometidos = productos.isEmpty() ? Map.of()
