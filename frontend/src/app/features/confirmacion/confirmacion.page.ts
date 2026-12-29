@@ -3,10 +3,12 @@ import {
 	ChangeDetectionStrategy,
 	Component,
 	computed,
+	effect,
 	ElementRef,
 	inject,
 	Injector,
 	signal,
+	untracked,
 	viewChild,
 } from '@angular/core';
 import { form, FormField, hidden, schema, SchemaPath, submit, validate } from '@angular/forms/signals';
@@ -20,6 +22,7 @@ import { comoError, comoErrorApi, ErrorApi } from '../../core/modelos/error-api'
 import { VersionPublicada } from '../../core/navegacion/version-nueva';
 import { AVISOS_DE_RECHAZO, MotivoDeRechazo } from '../../core/modelos/pedido';
 import { SesionService } from '../../core/sesion/sesion.service';
+import { fechaYHora } from '../../shared/formato/fechas';
 import { cantidad, precio } from '../../shared/formato/precios';
 import { enfocarCampo, primerCampoConError, primerCampoRechazado } from '../../shared/formularios/primer-campo-con-error';
 import { hastaCaracteres } from '../../shared/formularios/reglas-de-campo';
@@ -80,6 +83,7 @@ export class ConfirmacionPage {
 	private readonly elemento = inject(ElementRef<HTMLElement>);
 	private readonly injector = inject(Injector);
 	private readonly avisoDeRechazo = viewChild<ElementRef<HTMLElement>>('rechazo');
+	private readonly sinConfirmar = viewChild<ElementRef<HTMLElement>>('sinConfirmar');
 
 	protected readonly recurso = this.servicioCarrito.carrito;
 	protected readonly carrito = computed(() => (this.recurso.hasValue() ? this.recurso.value() : undefined));
@@ -87,13 +91,14 @@ export class ConfirmacionPage {
 		const error = this.recurso.error();
 		return error === undefined ? '' : mensajeDeError(comoErrorApi(error));
 	});
-	// Solo se ofrece confirmar lo que el backend aceptaría (RF-3, RF-4, RF-5)
+	// Solo se ofrece confirmar lo que el backend aceptaría (RF-3, RF-4, RF-5, RF-19)
 	protected readonly comprable = computed(() => {
 		const carrito = this.carrito();
 		return (
 			carrito !== undefined &&
 			carrito.idPedidoPendiente === null &&
 			carrito.correoVerificado !== false &&
+			!carrito.confirmaDesde &&
 			carrito.lineas.length > 0 &&
 			carrito.lineas.every((linea) => linea.estado === 'DISPONIBLE')
 		);
@@ -133,11 +138,19 @@ export class ConfirmacionPage {
 
 	protected readonly avisos = AVISOS_DE_RECHAZO;
 	protected readonly precio = precio;
+	protected readonly fechaYHora = fechaYHora;
 	protected readonly cantidad = cantidad;
 
 	constructor() {
 		// Con el precio y la disponibilidad de hoy, como al abrir el carrito
 		this.recurso.reload();
+		// Si el rechazo recarga el carrito y el formulario deja su lugar al motivo, el foco lo sigue (HU-12 RF-20)
+		effect(() => {
+			const motivo = this.sinConfirmar();
+			if (motivo !== undefined && untracked(this.rechazo) !== null) {
+				motivo.nativeElement.focus();
+			}
+		});
 	}
 
 	// «Unidad» no se escribe, como en el carrito
@@ -206,8 +219,9 @@ export class ConfirmacionPage {
 
 	private rechazar(error: ErrorApi): void {
 		this.rechazo.set(error);
-		// Con el carrito pedido de nuevo queda el aviso de verificar el correo (HU-20 RF-6, RF-7)
-		if (error.codigo === 'TOTAL_CAMBIADO' || error.codigo === 'CORREO_SIN_VERIFICAR') {
+		// Con el carrito pedido de nuevo queda el aviso de verificar el correo (HU-20 RF-6, RF-7) o el de los pedidos sin
+		// pagar (HU-12 RF-20)
+		if (['TOTAL_CAMBIADO', 'CORREO_SIN_VERIFICAR', 'RESERVAS_SIN_PAGAR'].includes(error.codigo ?? '')) {
 			this.recurso.reload();
 		}
 		const campo = primerCampoRechazado(CAMPOS, error.errores);

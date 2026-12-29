@@ -237,6 +237,9 @@ input[aria-invalid='true'] {
 .nota {
 	margin: 0;
 	color: var(--app-texto-suave);
+}
+
+.nota {
 	text-align: right;
 }
 
@@ -244,13 +247,17 @@ input[aria-invalid='true'] {
 	display: inline-flex;
 	flex-wrap: wrap;
 	align-items: center;
-	justify-content: flex-end;
 	gap: var(--app-espacio-2) var(--app-espacio-3);
 	padding: var(--app-espacio-3) var(--app-espacio-4);
 	border: 1px solid var(--app-aviso);
 	background: var(--app-aviso-fondo);
 	color: var(--app-aviso);
 	font-weight: 600;
+}
+
+// Al lado del icono, también cuando ocupa más de una línea
+.pendiente span {
+	flex: 1 1 12rem;
 }
 
 .pendiente svg {
@@ -300,10 +307,8 @@ input[aria-invalid='true'] {
 		justify-content: center;
 	}
 
-	.pendiente,
 	.nota {
 		text-align: left;
-		justify-content: flex-start;
 	}
 
 	.verificacion {

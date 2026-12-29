@@ -35,10 +35,11 @@ const CON_DOS: Carrito = {
   total: 201,
   cantidadLineas: 2,
   idPedidoPendiente: null,
+  confirmaDesde: null,
   correoVerificado: true,
 };
 
-const VACIO: Carrito = { lineas: [], total: 0, cantidadLineas: 0, idPedidoPendiente: null, correoVerificado: true };
+const VACIO: Carrito = { lineas: [], total: 0, cantidadLineas: 0, idPedidoPendiente: null, confirmaDesde: null, correoVerificado: true };
 
 class CarritoFalso {
   readonly carrito = {
@@ -203,6 +204,15 @@ describe('CarritoPage', () => {
     expect(pantalla().querySelector('a[href="/confirmar-pedido"]')).toBeNull();
   });
 
+  // HU-12 RF-20
+  it('con varios pedidos sin pagar dice desde cuándo puede confirmar', async () => {
+    await abrir({ ...CON_DOS, confirmaDesde: '2026-12-30T09:05:00' });
+
+    expect(texto()).toContain('Tuvo 3 pedidos sin pagar en las últimas 24 horas');
+    expect(texto()).toContain('desde el 30/12/2026 a las 09:05');
+    expect(pantalla().querySelector('a[href="/confirmar-pedido"]')).toBeNull();
+  });
+
   // HU-20 RF-7
   it('sin el correo verificado avisa en lugar de ofrecer confirmar', async () => {
     await abrir({ ...CON_DOS, correoVerificado: false });
@@ -285,6 +295,7 @@ describe('CarritoPage', () => {
       total: 0,
       cantidadLineas: 3,
       idPedidoPendiente: null,
+      confirmaDesde: null,
       correoVerificado: true,
     });
 
@@ -434,6 +445,7 @@ describe('CarritoPage', () => {
       total: 0,
       cantidadLineas: 1,
       idPedidoPendiente: null,
+      confirmaDesde: null,
       correoVerificado: true,
     });
 
@@ -479,7 +491,7 @@ describe('CarritoPage', () => {
 
   // HU-11 RF-15
   it('− en 1 no hace nada', async () => {
-    await abrir({ lineas: [linea({ cantidad: 1, subtotal: 85.5 })], total: 85.5, cantidadLineas: 1, idPedidoPendiente: null, correoVerificado: true });
+    await abrir({ lineas: [linea({ cantidad: 1, subtotal: 85.5 })], total: 85.5, cantidadLineas: 1, idPedidoPendiente: null, confirmaDesde: null, correoVerificado: true });
 
     const restar = boton('Restar uno a Martillo');
     expect(restar.getAttribute('aria-disabled')).toBe('true');

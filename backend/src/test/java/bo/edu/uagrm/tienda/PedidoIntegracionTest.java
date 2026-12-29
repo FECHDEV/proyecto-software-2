@@ -937,6 +937,63 @@ class PedidoIntegracionTest {
 		assertThat(stock(cable)).isEqualTo(97.0);
 	}
 
+	// --- HU-12: el límite de reservas sin pagar ---
+
+	// Un pedido en línea que reserva y no se paga: se cancela o vence
+	private void reservaSinPagar(boolean cancelada) throws Exception {
+		Integer idPedido = confirmado(ana, "85.50");
+		if (cancelada) {
+			assertThat(cancelar(ana, idPedido)).hasStatus(HttpStatus.OK);
+		} else {
+			reloj.avanzar(Duration.ofMinutes(30));
+			vencimiento.vencer();
+			assertThat(estado(idPedido)).isEqualTo(EstadoPedido.VENCIDO);
+		}
+	}
+
+	// HU-12 RF-19, RF-20: cuentan los vencidos y los cancelados, y a la hora que dice el carrito ya puede
+	@Test
+	void conTresPedidosSinPagarEn24HorasNoReservaOtro() throws Exception {
+		agregar(ana, martillo, "1");
+		LocalDateTime primero = LocalDateTime.now(reloj);
+		reservaSinPagar(false);
+		reservaSinPagar(true);
+		assertThat(get(CARRITO, ana)).bodyJson().extractingPath("$.confirmaDesde").isNull();
+		// El tercero vence sin que corra la tarea: lo vence la misma confirmación, y también cuenta
+		confirmado(ana, "85.50");
+		reloj.avanzar(Duration.ofMinutes(31));
+
+		assertThat(confirmar(ana, "85.50")).hasStatus(HttpStatus.CONFLICT).bodyJson().extractingPath("$.codigo")
+				.isEqualTo("RESERVAS_SIN_PAGAR");
+
+		LocalDateTime desde = primero.plusHours(24).truncatedTo(ChronoUnit.MINUTES).plusMinutes(1);
+		String dice = JsonPath.read(get(CARRITO, ana).getResponse().getContentAsString(), "$.confirmaDesde");
+		assertThat(LocalDateTime.parse(dice)).isEqualTo(desde);
+		assertThat(stock(martillo)).isEqualTo(10.0);
+		// El límite es de cada cliente
+		agregar(beto, martillo, "1");
+		confirmado(beto, "85.50");
+
+		reloj.avanzar(Duration.between(LocalDateTime.now(reloj), desde));
+		ana = token("ana.hu12@mail.com", "secreta12");
+		assertThat(get(CARRITO, ana)).bodyJson().extractingPath("$.confirmaDesde").isNull();
+		confirmado(ana, "85.50");
+	}
+
+	// HU-12 RF-19: lo que se pagó no cuenta, ni una venta del mostrador a su nombre
+	@Test
+	void losPagadosYElMostradorNoCuentanComoReservasSinPagar() throws Exception {
+		agregar(ana, martillo, "1");
+		reservaSinPagar(true);
+		reservaSinPagar(true);
+		Integer pagado = confirmado(ana, "85.50");
+		jdbc.update("update pedido set estado = 'PAGADO' where id_pedido = ?", pagado);
+		Long venta = ventaConQrDeAna();
+		jdbc.update("update pedido set estado = 'VENCIDO' where id_pedido = ?", venta);
+		agregar(ana, martillo, "1");
+
+		confirmado(ana, "85.50");
+	}
 
 	// --- HU-24: el pedido con descuento ---
 

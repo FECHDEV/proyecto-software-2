@@ -41,6 +41,12 @@ describe('mensajeDeError', () => {
     expect(mensajeDeError(error(codigo))).not.toMatch(/stock/i);
   });
 
+  // HU-12 RF-19
+  it('explica el límite de pedidos sin pagar y dónde ver desde cuándo puede', () => {
+    expect(mensajeDeError(error('RESERVAS_SIN_PAGAR'))).toContain('3 pedidos sin pagar en las últimas 24 horas');
+    expect(mensajeDeError(error('RESERVAS_SIN_PAGAR'))).toContain('En su carrito');
+  });
+
   // HU-12 RF-3, RF-4, RF-5, RF-12, RF-15: cada rechazo del pedido explica qué hacer, de usted y sin
   // decir cuánto stock hay
   it.each([

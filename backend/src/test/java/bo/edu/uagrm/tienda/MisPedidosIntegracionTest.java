@@ -16,6 +16,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -84,6 +85,9 @@ class MisPedidosIntegracionTest {
 
 	@Autowired
 	private MovimientoStockRepository movimientoRepository;
+
+	@Autowired
+	private JdbcTemplate jdbc;
 
 	@Autowired
 	private PedidoRepository pedidoRepository;
@@ -349,7 +353,8 @@ class MisPedidosIntegracionTest {
 	@Test
 	void paginasDeA10YUnaPaginaFueraDeRangoMuestraLaUltima() throws Exception {
 		for (int i = 0; i < 12; i++) {
-			cancelado(ana);
+			// Sin que cuenten como reservas sin pagar (HU-12 RF-19)
+			jdbc.update("update pedido set estado = 'PAGO_DEVUELTO' where id_pedido = ?", cancelado(ana));
 		}
 
 		MvcTestResult primera = lista(ana);
