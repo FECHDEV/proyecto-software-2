@@ -125,7 +125,7 @@ test.describe('Accesibilidad sin sesión', () => {
       if (tema === 'claro') {
         await page.addInitScript(() => localStorage.setItem('app.tema', 'claro'));
       }
-      for (const ruta of ['/', '/catalogo', '/catalogo?q=zzzz', '/producto/1', '/producto/2', '/registro', '/recuperacion', '/no-existe']) {
+      for (const ruta of ['/', '/catalogo', '/catalogo?q=zzzz', '/ayuda', '/producto/1', '/producto/2', '/registro', '/recuperacion', '/no-existe']) {
         await page.goto(ruta);
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
         await revisarAccesibilidad(page);

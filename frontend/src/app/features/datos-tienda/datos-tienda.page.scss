@@ -1,0 +1,20 @@
+@use '../../../styles/formulario';
+@use '../../../styles/pagina';
+
+:host {
+	@include pagina.pagina-angosta(var(--app-ancho-formulario));
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: var(--app-espacio-4);
+}
+
+.tarjeta > p {
+	margin: 0;
+}
+
+.ayuda {
+	margin: 0;
+	color: var(--app-texto-suave);
+	font-size: 14px;
+}

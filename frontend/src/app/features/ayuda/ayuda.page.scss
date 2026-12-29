@@ -1,0 +1,80 @@
+h1 {
+	margin-bottom: var(--app-espacio-8);
+}
+
+h2 {
+	font-size: 24px;
+	font-weight: 700;
+}
+
+p,
+ul {
+	margin: 0;
+}
+
+ul {
+	padding-left: var(--app-espacio-6);
+}
+
+.cuerpo {
+	display: grid;
+	gap: var(--app-espacio-8);
+}
+
+.tienda {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: var(--app-espacio-4);
+	padding: var(--app-espacio-6);
+	border: 1px solid var(--app-borde);
+	background: var(--app-superficie);
+}
+
+.dudas {
+	display: grid;
+	gap: var(--app-espacio-8);
+	max-width: 68ch;
+}
+
+.dudas section {
+	display: grid;
+	gap: var(--app-espacio-2);
+}
+
+.aviso {
+	padding: var(--app-espacio-3);
+	border: 1px solid var(--app-error);
+	background: var(--app-error-fondo);
+	color: var(--app-error);
+}
+
+.secundario {
+	min-height: var(--app-area-tocable);
+	padding: 0 var(--app-espacio-4);
+	border: 2px solid currentColor;
+	background: transparent;
+	color: var(--app-texto);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+// Los datos de la tienda quedan al lado y a la vista mientras se leen las dudas
+@media (min-width: 900px) {
+	.cuerpo {
+		grid-template-columns: minmax(0, 1fr) 320px;
+		align-items: start;
+		gap: var(--app-espacio-12);
+	}
+
+	.tienda {
+		grid-area: 1 / 2;
+		position: sticky;
+		top: calc(var(--app-alto-cabecera, 0px) + var(--app-espacio-6));
+	}
+
+	.dudas {
+		grid-area: 1 / 1;
+	}
+}

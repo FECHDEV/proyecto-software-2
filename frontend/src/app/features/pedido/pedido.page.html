@@ -272,6 +272,17 @@
               </div>
             }
           }
+          @if (whatsapp(); as enlace) {
+            <!-- HU-33 RF-8 -->
+            <div>
+              <dt><svg appIcono="message-circle" aria-hidden="true"></svg>¿Tiene una duda?</dt>
+              <dd>
+                <a class="salida" [href]="enlace" target="_blank" rel="noopener"
+                  >Escribir por WhatsApp<span class="solo-lectores"> (se abre en otra pestaña)</span></a
+                >
+              </dd>
+            </div>
+          }
         </dl>
       </section>
       }

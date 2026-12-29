@@ -13,6 +13,8 @@ export const ROLES_DE = {
 	productos: ['ADMINISTRADOR'],
 	// HU-24 RF-7
 	descuentos: ['ADMINISTRADOR'],
+	// HU-33 RF-1
+	tienda: ['ADMINISTRADOR'],
 	// HU-08, HU-17: el Contador ve el inventario y los pedidos sin poder registrar
 	inventario: PERSONAL,
 	pedidos: PERSONAL,

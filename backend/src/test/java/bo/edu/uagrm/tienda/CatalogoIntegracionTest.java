@@ -668,6 +668,7 @@ class CatalogoIntegracionTest {
 		assertThat(xml).startsWith("<?xml version=\"1.0\" encoding=\"UTF-8\"?>")
 				.contains("<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">")
 				.contains("<loc>http://localhost:4200/</loc>", "<loc>http://localhost:4200/catalogo</loc>",
+						"<loc>http://localhost:4200/ayuda</loc>",
 						"<loc>http://localhost:4200/producto/" + martillo + "</loc>",
 						"<loc>http://localhost:4200/producto/" + agotado + "</loc>")
 				.doesNotContain("/producto/" + desactivado + "<", "/producto/" + oculto + "<");

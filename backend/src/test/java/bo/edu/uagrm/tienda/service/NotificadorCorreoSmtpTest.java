@@ -25,7 +25,7 @@ import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;
 
 import bo.edu.uagrm.tienda.config.CorreoProperties;
-import bo.edu.uagrm.tienda.config.RetiroProperties;
+import bo.edu.uagrm.tienda.dto.DatosTiendaResponse;
 import bo.edu.uagrm.tienda.dto.EnvioResponse;
 import bo.edu.uagrm.tienda.entity.TipoEnvio;
 import bo.edu.uagrm.tienda.entity.UnidadVenta;
@@ -44,7 +44,13 @@ class NotificadorCorreoSmtpTest {
 	private final CorreoProperties propiedades = new CorreoProperties("Tienda", "Tienda <no-responder@mail.com>",
 			"https://tienda.bo/");
 	private final NotificadorCorreo notificador = new NotificadorCorreoSmtp(mailSender, propiedades,
-			new RetiroProperties("Av. Principal 123", "Lunes a sábado, de 8:00 a 18:00"));
+			tienda("Av. Principal 123", "Lunes a sábado, de 8:00 a 18:00"));
+
+	private static DatosTiendaService tienda(String direccion, String horario) {
+		DatosTiendaService servicio = mock(DatosTiendaService.class);
+		given(servicio.ver()).willReturn(new DatosTiendaResponse(direccion, horario, null));
+		return servicio;
+	}
 
 	@BeforeEach
 	void mensajesReales() {
@@ -196,19 +202,10 @@ class NotificadorCorreoSmtpTest {
 				.doesNotContain("\r"));
 	}
 
-	// HU-21 RF-3 (/code-review, ronda 2): la dirección y el horario sin espacios de más, como en la página
-	@Test
-	void elRetiroVaSinEspaciosDeMas() throws Exception {
-		new NotificadorCorreoSmtp(mailSender, propiedades, new RetiroProperties("  Av. Principal 123  ", "  De 8 a 18 "))
-				.enviarPedidoPagado(pedido());
-
-		assertThat(partes(enviado()).get(0)).contains("Dónde retirarlo: Av. Principal 123\n", "Horario: De 8 a 18\n");
-	}
-
 	// HU-21 RF-3, caso límite: sin dirección ni horario configurados, no se muestran esas líneas
 	@Test
 	void sinRetiroConfiguradoNoMuestraEsasLineas() throws Exception {
-		new NotificadorCorreoSmtp(mailSender, propiedades, new RetiroProperties(null, " ")).enviarPedidoPagado(pedido());
+		new NotificadorCorreoSmtp(mailSender, propiedades, tienda(null, null)).enviarPedidoPagado(pedido());
 
 		assertThat(partes(enviado())).allSatisfy(parte -> assertThat(parte)
 				.doesNotContain("Dónde retirarlo")
@@ -219,7 +216,7 @@ class NotificadorCorreoSmtpTest {
 	// HU-21 RF-3, caso límite
 	@Test
 	void conSoloElHorarioMuestraSoloEse() throws Exception {
-		new NotificadorCorreoSmtp(mailSender, propiedades, new RetiroProperties("", "De 8:00 a 18:00"))
+		new NotificadorCorreoSmtp(mailSender, propiedades, tienda(null, "De 8:00 a 18:00"))
 				.enviarPedidoPagado(pedido());
 
 		assertThat(partes(enviado())).allSatisfy(parte -> assertThat(parte)

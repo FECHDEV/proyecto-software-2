@@ -433,6 +433,11 @@ adentro, siempre derechos.
   la sección actual se marca con raya inferior de 2 px en `acento-texto`, no
   solo con color. En el celular, segunda fila desplazable.
 
+### Pie de página
+Solo para quien compra (*29/12/2026*, HU-33). Fondo superficie con borde arriba, a la
+medida del contenido: la marca, la dirección, el horario, el WhatsApp y «Ayuda». Lo que
+no está cargado no aparece, y no se imprime. Sin columnas de enlaces de relleno.
+
 ### Carrusel
 - Título en condensada, flechas cuadradas de 44 px en sesgo, «Ver todo» en
   rótulo con flecha que avanza 3 px al pasar el mouse; pista con frenado en

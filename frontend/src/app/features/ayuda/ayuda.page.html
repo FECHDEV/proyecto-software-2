@@ -1,0 +1,79 @@
+<h1>Ayuda</h1>
+
+<div class="cuerpo">
+  <section class="tienda" aria-labelledby="titulo-tienda">
+    <h2 id="titulo-tienda">La tienda</h2>
+    @if (datos.hasValue()) {
+      @let tienda = datos.value();
+      @if (tienda.direccion || tienda.horario || tienda.whatsapp) {
+        <app-contacto [datos]="tienda" />
+      } @else {
+        <p>Todavía no publicamos la dirección ni el contacto.</p>
+      }
+    } @else if (datos.error()) {
+      <p class="aviso" role="alert">No pudimos cargar la dirección y el contacto.</p>
+      <button type="button" class="secundario" (click)="datos.reload()">Reintentar</button>
+    } @else {
+      <p role="status">Cargando…</p>
+    }
+  </section>
+
+  <div class="dudas">
+    <section>
+      <h2>¿Cómo compro?</h2>
+      <p>
+        Con su cuenta, agregue los productos del <a routerLink="/catalogo">catálogo</a> a su carrito y confirme el
+        pedido. Para confirmarlo, su correo tiene que estar verificado.
+      </p>
+      <p>Al confirmar, le reservamos los productos por 30 minutos para que pague.</p>
+    </section>
+    <section>
+      <h2>¿Cómo pago?</h2>
+      <p>
+        Con un código QR, desde la app de su banco. Lo genera en la página del pedido, que se actualiza sola cuando llega
+        el pago. También le avisamos por correo.
+      </p>
+      <p>Si compra en el mostrador de la tienda, puede pagar con QR o en efectivo.</p>
+    </section>
+    <section>
+      <h2>¿Cómo retiro mi pedido?</h2>
+      <p>
+        Venga a la tienda en el horario de atención y dé el número del pedido y su código de retiro. Los dos están en la
+        página del pedido, en <a routerLink="/mis-pedidos">Mis pedidos</a>.
+      </p>
+      <p>Si no tiene el código a mano, traiga el documento de la persona que retira.</p>
+    </section>
+    <section>
+      <h2>¿Hacen envíos?</h2>
+      <p>Sí. Lo elige al confirmar el pedido:</p>
+      <ul>
+        <li>Dentro de la ciudad, con un delivery. Usted le paga la carrera cuando lo recibe.</li>
+        <li>Fuera de la ciudad, por trufi. El envío lo paga la tienda, y puede pedir una compra mínima.</li>
+      </ul>
+    </section>
+    <section>
+      <h2>¿Puedo cancelar un pedido?</h2>
+      <p>
+        Mientras no lo haya pagado, sí: desde la página del pedido. Los productos vuelven a su carrito. Si pasan los 30
+        minutos sin pagar, el pedido vence solo.
+      </p>
+    </section>
+    <section>
+      <h2>Pagué y el pedido no figura pagado</h2>
+      <p>
+        Espere unos minutos: la tienda consulta el pago sola. Si llegó cuando el pedido ya había vencido y no quedan
+        productos, le devolvemos el dinero.
+      </p>
+    </section>
+    <section>
+      <h2>¿Puedo devolver un producto?</h2>
+      <p>
+        Comuníquese con la tienda hasta 7 días después de la entrega, con el número del pedido. En un envío, los 7 días
+        se cuentan desde que el pedido salió de la tienda.
+      </p>
+      <p>
+        Si se acepta la devolución, le devolvemos lo que pagó por el producto, en efectivo o por transferencia.
+      </p>
+    </section>
+  </div>
+</div>

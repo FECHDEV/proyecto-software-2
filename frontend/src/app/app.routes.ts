@@ -59,6 +59,16 @@ export const routes: Routes = [
     },
     loadComponent: () => import('./features/catalogo/catalogo.page').then((m) => m.CatalogoPage),
   },
+  // Los datos de la tienda y las dudas frecuentes (HU-33 RF-9): pública
+  {
+    path: 'ayuda',
+    title: `Ayuda · ${MARCA.nombre}`,
+    data: {
+      descripcion:
+        `Dónde está ${MARCA.nombre}, cuándo atiende y cómo escribirle. Cómo comprar, pagar, retirar, pedir un envío y devolver.`,
+    },
+    loadComponent: () => import('./features/ayuda/ayuda.page').then((m) => m.AyudaPage),
+  },
   // El detalle de un producto (HU-10): público; el título lo pone la pantalla
   // con el nombre del producto
   {
@@ -248,6 +258,15 @@ export const routes: Routes = [
     canActivate: [rolGuard],
     data: { roles: ROLES_DE.compras },
     loadComponent: () => import('./features/compras/compra.page').then((m) => m.CompraPage),
+  },
+  // HU-33 RF-1
+  {
+    path: 'datos-de-la-tienda',
+    title: `Datos de la tienda · ${MARCA.nombre}`,
+    canActivate: [rolGuard],
+    canDeactivate: [cambiosSinGuardarGuard],
+    data: { roles: ROLES_DE.tienda },
+    loadComponent: () => import('./features/datos-tienda/datos-tienda.page').then((m) => m.DatosTiendaPage),
   },
   // Los reportes: el Contador y el Administrador; el Empleado no (HU-18 RF-1)
   {

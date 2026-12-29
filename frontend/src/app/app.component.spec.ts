@@ -4,6 +4,8 @@ import { provideRouter, Router } from '@angular/router';
 
 import { AppComponent } from './app.component';
 import { CarritoService } from './core/api/carrito.service';
+import { TiendaService } from './core/api/tienda.service';
+import { recurso } from './shared/recursos/recurso-falso.spec-helper';
 import { MARCA } from './core/marca';
 import { Rol } from './core/modelos/usuario';
 import { Sesion } from './core/modelos/sesion';
@@ -53,6 +55,7 @@ describe('AppComponent', () => {
           { path: 'mis-pedidos', component: PantallaVacia },
         ]),
         { provide: CarritoService, useValue: { cantidadLineas: lineasEnElCarrito } },
+        { provide: TiendaService, useValue: { datos: recurso() } },
       ],
     }).compileComponents();
   });
@@ -133,6 +136,18 @@ describe('AppComponent', () => {
 
   it('deja lugar para las pantallas', () => {
     expect(crear().nativeElement.querySelector('router-outlet')).toBeTruthy();
+  });
+
+  // HU-33 RF-6
+  it('el pie es del visitante y del cliente, no del personal', () => {
+    const fijo = crear();
+    const pie = () => (fijo.nativeElement as HTMLElement).querySelector('app-pie-de-pagina');
+    expect(pie()).not.toBeNull();
+    for (const [rol, seVe] of [['CLIENTE', true], ['EMPLEADO', false], ['ADMINISTRADOR', false]] as const) {
+      TestBed.inject(SesionService).iniciar(sesionVigente(rol));
+      fijo.detectChanges();
+      expect(pie() !== null, rol).toBe(seVe);
+    }
   });
 
   it('sin sesión no ofrece cerrarla', () => {

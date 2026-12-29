@@ -1,5 +1,13 @@
 <h1>Hola, {{ nombre() }}</h1>
 
+@if (faltaDeLaTienda(); as falta) {
+  <!-- HU-33 RF-4 -->
+  <p class="falta" role="status">
+    <span>Falta cargar {{ falta }} de la tienda: quien compra no sabe a dónde ni cuándo venir.</span>
+    <a routerLink="/datos-de-la-tienda">Completar los datos</a>
+  </p>
+}
+
 <ul class="accesos">
   <li>
     <a class="acceso" routerLink="/mis-datos">
@@ -38,6 +46,12 @@
       <a class="acceso" routerLink="/descuentos">
         <span class="titulo">Descuentos</span>
         <span class="detalle">Rebajas por producto o por categoría, con sus fechas.</span>
+      </a>
+    </li>
+    <li>
+      <a class="acceso" routerLink="/datos-de-la-tienda">
+        <span class="titulo">Datos de la tienda</span>
+        <span class="detalle">Dirección, horario y WhatsApp que ven los clientes.</span>
       </a>
     </li>
   }
