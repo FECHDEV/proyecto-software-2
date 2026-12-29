@@ -90,16 +90,19 @@
       </select>
     </div>
   }
-  <!-- HU-23 RF-21, RF-22: en todas las secciones; en «Sin venderse» y «Clientes», la última venta en ese canal -->
-  <div class="campo">
-    <label for="filtro-canal">Canal</label>
-    <select id="filtro-canal" name="canal" (change)="alElegirCanal($any($event.target).value)">
-      <option value="" [selected]="filtros().canal === null">En línea y en tienda</option>
-      @for (canal of canales; track canal) {
-        <option [value]="canal" [selected]="filtros().canal === canal">{{ nombresDeCanal[canal] }}</option>
-      }
-    </select>
-  </div>
+  <!-- HU-23 RF-21, RF-22: en todas las secciones de ventas; en «Sin venderse» y «Clientes», la última venta en ese
+       canal -->
+  @if (usaCanal()) {
+    <div class="campo">
+      <label for="filtro-canal">Canal</label>
+      <select id="filtro-canal" name="canal" (change)="alElegirCanal($any($event.target).value)">
+        <option value="" [selected]="filtros().canal === null">En línea y en tienda</option>
+        @for (canal of canales; track canal) {
+          <option [value]="canal" [selected]="filtros().canal === canal">{{ nombresDeCanal[canal] }}</option>
+        }
+      </select>
+    </div>
+  }
 </form>
 
 <div role="status" class="avisos">
@@ -126,6 +129,9 @@
   }
   @case ('perdidos') {
     <app-reportes-perdidos [filtros]="filtros()" (cambiar)="alCambiarSeccion($event)" />
+  }
+  @case ('compras') {
+    <app-reportes-compras [filtros]="filtros()" />
   }
   @default {
     <app-reportes-resumen [filtros]="filtros()" />

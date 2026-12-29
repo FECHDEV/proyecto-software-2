@@ -1,8 +1,6 @@
 import { HttpResourceRef } from '@angular/common/http';
 import { computed, linkedSignal, Signal } from '@angular/core';
 
-import { mensajeDeError } from '../../core/api/mensajes-error';
-import { comoErrorApi } from '../../core/modelos/error-api';
 import { FiltrosDeReportes } from '../../core/modelos/reportes';
 
 // Lo que muestra una sección de los reportes mientras su lectura cambia: queda
@@ -30,12 +28,4 @@ export function reintentarLoQueFallo(...recursos: HttpResourceRef<unknown>[]): v
 // Lo que sigue a «No hubo … en este período»: si hay un filtro, pudo dejar la lista vacía él y no el período
 export function conFiltros({ tipo, canal }: Pick<FiltrosDeReportes, 'tipo' | 'canal'>): string {
 	return tipo === null && canal === null ? '' : ' con los filtros elegidos';
-}
-
-// El error de la lectura, con el diccionario; vacío si no hay (RF-22)
-export function errorDeLectura(recurso: HttpResourceRef<unknown>): Signal<string> {
-	return computed(() => {
-		const error = recurso.error();
-		return error === undefined ? '' : mensajeDeError(comoErrorApi(error));
-	});
 }

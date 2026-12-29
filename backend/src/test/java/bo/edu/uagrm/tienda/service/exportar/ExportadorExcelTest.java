@@ -64,7 +64,23 @@ class ExportadorExcelTest {
 			libro.forEach(hoja -> nombres.add(hoja.getSheetName()));
 			assertThat(nombres).containsExactly("Resumen", "Por fecha", "Por día de la semana", "Por hora",
 					"Por categoría", "Por tipo de cliente", "Más vendidos", "Menos vendidos", "Sin venderse",
-					"Pedidos perdidos", "Ventas por Empleado", "Clientes que compran", "Clientes inactivos");
+					"Pedidos perdidos", "Ventas por Empleado", "Clientes que compran", "Clientes inactivos",
+					"Compras");
+		}
+	}
+
+	// HU-32 RF-25: lo comprado y lo que se debe; sin compras, lo dice
+	@Test
+	void lasComprasYLoQueSeDebe() throws IOException {
+		try (Workbook libro = leer(ReporteDePrueba.conVentas())) {
+			Sheet compras = libro.getSheet("Compras");
+			assertThat(textos(compras)).contains("Aceros Núñez", "Mayorista",
+					"Se debe Bs 1.500,00; de eso, vencido: Bs 300,00.");
+			assertThat(filaQueEmpiezaCon(compras, "Mayorista").getCell(2).getNumericCellValue()).isEqualTo(700.0);
+		}
+		try (Workbook libro = leer(ReporteDePrueba.sinVentas())) {
+			assertThat(textos(libro.getSheet("Compras"))).contains("No hubo compras en este período.",
+					"No se le debe a ningún proveedor.");
 		}
 	}
 

@@ -90,7 +90,7 @@ public class Caja {
 		if (!tipo.esManual()) {
 			throw new IllegalArgumentException("No se anota a mano: " + tipo);
 		}
-		sumar(new MovimientoCaja(this, tipo, monto, Objects.requireNonNull(motivo), null, quien, ahora));
+		sumar(new MovimientoCaja(this, tipo, monto, Objects.requireNonNull(motivo), null, null, quien, ahora));
 	}
 
 	// Una venta, una anulación o una devolución en efectivo (RF-4, RF-6)
@@ -98,7 +98,18 @@ public class Caja {
 		if (tipo.esManual()) {
 			throw new IllegalArgumentException("No es de un pedido: " + tipo);
 		}
-		sumar(new MovimientoCaja(this, tipo, monto, null, Objects.requireNonNull(pedido), quien, ahora));
+		sumar(new MovimientoCaja(this, tipo, monto, null, Objects.requireNonNull(pedido), null, quien, ahora));
+	}
+
+	// HU-32 RF-15: lo que se le pagó a un proveedor
+	public void pagar(Compra compra, Usuario quien, LocalDateTime ahora) {
+		sumar(new MovimientoCaja(this, TipoMovimientoCaja.COMPRA, compra.getTotal(), null, null, compra, quien, ahora));
+	}
+
+	// HU-32 RF-21: vuelve al anular la compra
+	public void reintegrar(Compra compra, Usuario quien, LocalDateTime ahora) {
+		sumar(new MovimientoCaja(this, TipoMovimientoCaja.REINTEGRO, compra.getTotal(), null, null, compra, quien,
+				ahora));
 	}
 
 	private void sumar(MovimientoCaja movimiento) {

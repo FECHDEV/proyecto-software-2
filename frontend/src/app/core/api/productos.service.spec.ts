@@ -153,10 +153,11 @@ describe('ProductosService', () => {
 
   // HU-07 RF-5
   it('edita por su identificador', async () => {
-    const promesa = servicio.editar(7, DATOS);
+    const promesa = servicio.editar(7, DATOS, true);
 
     const peticion = http.expectOne('/api/gestion/productos/7');
     expect(peticion.request.method).toBe('PUT');
+    expect(peticion.request.body.conservarCosto).toBe(true);
     peticion.flush(TALADRO);
 
     await promesa;

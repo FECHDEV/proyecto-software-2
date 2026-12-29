@@ -18,16 +18,17 @@ public record CajaResponse(Long idCaja, String cajero, boolean propia, LocalDate
 		String nota, Totales totales, List<Movimiento> movimientos) {
 
 	public record Totales(BigDecimal ventas, BigDecimal ingresos, BigDecimal retiros, BigDecimal anulaciones,
-			BigDecimal devoluciones, BigDecimal esperado) {
+			BigDecimal devoluciones, BigDecimal compras, BigDecimal reintegros, BigDecimal esperado) {
 	}
 
 	public record Movimiento(Long idMovimientoCaja, TipoMovimientoCaja tipo, BigDecimal monto, String motivo,
-			Long idPedido, LocalDateTime fecha) {
+			Long idPedido, Long idCompra, LocalDateTime fecha) {
 
 		private static Movimiento from(MovimientoCaja movimiento) {
 			return new Movimiento(movimiento.getIdMovimientoCaja(), movimiento.getTipo(), movimiento.getMonto(),
 					movimiento.getMotivo(),
 					movimiento.getPedido() == null ? null : movimiento.getPedido().getIdPedido(),
+					movimiento.getCompra() == null ? null : movimiento.getCompra().getIdCompra(),
 					movimiento.getFecha());
 		}
 	}
@@ -36,7 +37,8 @@ public record CajaResponse(Long idCaja, String cajero, boolean propia, LocalDate
 		Totales totales = !veLoEsperado ? null
 				: new Totales(caja.total(TipoMovimientoCaja.VENTA), caja.total(TipoMovimientoCaja.INGRESO),
 						caja.total(TipoMovimientoCaja.RETIRO), caja.total(TipoMovimientoCaja.ANULACION),
-						caja.total(TipoMovimientoCaja.DEVOLUCION), caja.esperado());
+						caja.total(TipoMovimientoCaja.DEVOLUCION), caja.total(TipoMovimientoCaja.COMPRA),
+						caja.total(TipoMovimientoCaja.REINTEGRO), caja.esperado());
 		return new CajaResponse(caja.getIdCaja(), nombre(caja.getUsuario()), propia, caja.getAbierta(),
 				caja.getMontoInicial(), caja.sirveEl(hoy), caja.getCerrada(),
 				caja.getCerradaPor() == null ? null : nombre(caja.getCerradaPor()), caja.getContado(),

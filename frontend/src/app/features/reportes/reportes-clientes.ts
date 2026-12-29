@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 
+import { errorDeLectura } from '../../core/api/error-de-lectura';
 import { ReportesService } from '../../core/api/reportes.service';
 import { DIAS, FiltrosDeReportes } from '../../core/modelos/reportes';
 import { NOMBRES_DE_TIPO } from '../../core/modelos/usuario';
 import { fechaCorta } from '../../shared/formato/fechas';
 import { precio } from '../../shared/formato/precios';
-import { conFiltros, errorDeLectura, ultimoValor } from './lectura';
+import { conFiltros, ultimoValor } from './lectura';
 import { Paginador } from './paginador';
 
 // Los clientes que dejaron de comprar, con el contacto para llamarlos (HU-18

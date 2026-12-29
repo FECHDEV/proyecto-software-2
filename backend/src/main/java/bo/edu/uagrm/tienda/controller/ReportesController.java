@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 import bo.edu.uagrm.tienda.dto.PaginaResponse;
 import bo.edu.uagrm.tienda.dto.reportes.ClienteInactivo;
 import bo.edu.uagrm.tienda.dto.reportes.ClienteQueCompra;
+import bo.edu.uagrm.tienda.dto.reportes.ComprasDelPeriodo;
 import bo.edu.uagrm.tienda.dto.reportes.GrupoDeCompradores;
 import bo.edu.uagrm.tienda.dto.reportes.ProductoPerdido;
 import bo.edu.uagrm.tienda.dto.reportes.ProductoSinVenta;
@@ -89,6 +90,13 @@ public class ReportesController {
 			@RequestParam(required = false) String hasta, @RequestParam(required = false) TipoCliente tipo,
 			@RequestParam(required = false) String canal) {
 		return reportesService.empleados(desde, hasta, tipo, Canal.deTexto(canal));
+	}
+
+	// HU-32 RF-24
+	@GetMapping("/compras")
+	public ComprasDelPeriodo compras(@RequestParam(required = false) String desde,
+			@RequestParam(required = false) String hasta) {
+		return reportesService.compras(desde, hasta);
 	}
 
 	@GetMapping("/clientes-inactivos")

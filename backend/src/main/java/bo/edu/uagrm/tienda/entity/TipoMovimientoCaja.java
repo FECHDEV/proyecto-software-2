@@ -6,7 +6,10 @@ public enum TipoMovimientoCaja {
 	INGRESO(true),
 	RETIRO(false),
 	ANULACION(false),
-	DEVOLUCION(false);
+	DEVOLUCION(false),
+	// Lo pagado a un proveedor y lo que vuelve al anular esa compra (HU-32 RF-15, RF-21)
+	COMPRA(false),
+	REINTEGRO(true);
 
 	private final boolean suma;
 
@@ -18,7 +21,7 @@ public enum TipoMovimientoCaja {
 		return suma;
 	}
 
-	// Lo que anota a mano el dueño de la caja; lo demás lo anotan las ventas y las devoluciones (RF-5)
+	// Lo que anota a mano el dueño de la caja; lo demás lo anotan las ventas, las devoluciones y las compras (RF-5)
 	public boolean esManual() {
 		return this == INGRESO || this == RETIRO;
 	}

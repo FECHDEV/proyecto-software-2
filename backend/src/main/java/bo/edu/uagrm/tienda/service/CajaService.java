@@ -20,6 +20,7 @@ import bo.edu.uagrm.tienda.dto.MiCajaResponse;
 import bo.edu.uagrm.tienda.dto.MovimientoCajaRequest;
 import bo.edu.uagrm.tienda.dto.PaginaResponse;
 import bo.edu.uagrm.tienda.entity.Caja;
+import bo.edu.uagrm.tienda.entity.MedioDevolucion;
 import bo.edu.uagrm.tienda.entity.Rol;
 import bo.edu.uagrm.tienda.entity.Usuario;
 import bo.edu.uagrm.tienda.exception.CajaCerradaException;
@@ -145,6 +146,18 @@ public class CajaService {
 	Caja paraDevolver(Long idCaja, LocalDate hoy) {
 		return cajaRepository.findConBloqueoByIdCaja(idCaja).filter(caja -> caja.sirveEl(hoy))
 				.orElseThrow(CajaNoDisponibleException::new);
+	}
+
+	// HU-27 RF-6, RF-7: de la que sale el efectivo de una devolución o de una compra; nula si no salió de ninguna o fue
+	// transferencia
+	Caja deLaQueSale(MedioDevolucion medio, Long idCaja, LocalDate hoy) {
+		return medio != MedioDevolucion.EFECTIVO || idCaja == null ? null : paraDevolver(idCaja, hoy);
+	}
+
+	static void exigirComprobante(MedioDevolucion medio, String comprobante) {
+		if (medio == MedioDevolucion.TRANSFERENCIA && comprobante == null) {
+			throw new CamposInvalidosException("comprobante", "es obligatorio en una transferencia");
+		}
 	}
 
 	private static void exigirAbierta(Caja caja) {

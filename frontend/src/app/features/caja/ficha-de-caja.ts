@@ -26,11 +26,13 @@ import {
 	TotalesDeCaja,
 } from '../../core/modelos/caja';
 import { comoError, ErrorApi } from '../../core/modelos/error-api';
+import { puedeEntrar } from '../../core/sesion/modulos';
+import { SesionService } from '../../core/sesion/sesion.service';
 import { DialogoConfirmacion } from '../../shared/dialogo-confirmacion/dialogo-confirmacion';
-import { fechaCorta, horaCorta } from '../../shared/formato/fechas';
+import { fechaYHora } from '../../shared/formato/fechas';
 import { leerMonto, precio, problemaDelMonto } from '../../shared/formato/precios';
 import { enfocarCampo, primerCampoRechazado } from '../../shared/formularios/primer-campo-con-error';
-import { hastaCaracteres, sinEspaciosSolos } from '../../shared/formularios/reglas-de-campo';
+import { comoProblema, hastaCaracteres, sinEspaciosSolos } from '../../shared/formularios/reglas-de-campo';
 import { estadoDeCaja } from './estado-de-caja';
 
 const SIN_SABER = 'El servidor no respondió y no sabemos si se guardó. Revise la caja antes de repetirlo.';
@@ -64,10 +66,6 @@ const REGLAS_DEL_CIERRE = schema<DatosDelCierre>((ruta) => {
 	hastaCaracteres(ruta.nota, 200, 'La nota admite hasta 200 caracteres.');
 });
 
-function comoProblema(message: string | null): { kind: string; message: string } | null {
-	return message === null ? null : { kind: 'monto', message };
-}
-
 // Una caja (HU-27): abierta, su dueño le anota retiros e ingresos y la cierra con lo contado; cerrada, lo que dio el
 // cierre. La usan «Caja» y la ficha. Lo esperado llega del servidor solo a quien ya puede verlo (RF-9)
 @Component({
@@ -94,6 +92,10 @@ export class FichaDeCaja {
 	private readonly datosDelCierre = signal(SIN_CIERRE);
 	protected readonly cierre = form(this.datosDelCierre, REGLAS_DEL_CIERRE);
 
+	// HU-32 RF-26: el Empleado ve el número de la compra, sin entrar a su ficha
+	private readonly sesion = inject(SesionService);
+	protected readonly veCompras = computed(() => puedeEntrar(this.sesion.rol(), 'compras'));
+
 	protected readonly enviando = signal(false);
 	private readonly rechazo = signal<ErrorApi | null>(null);
 	// Se reinician con otra caja en la misma pantalla
@@ -110,11 +112,8 @@ export class FichaDeCaja {
 	});
 	protected readonly textoSiNoCoincide = mensajeDelCodigo('CAJA_NO_COINCIDE');
 	protected readonly precio = precio;
+	protected readonly cuando = fechaYHora;
 	protected readonly nombres = NOMBRES_DE_MOVIMIENTO_DE_CAJA;
-
-	protected cuando(fechaHora: string): string {
-		return `${fechaCorta(fechaHora)} a las ${horaCorta(fechaHora.slice(11))}`;
-	}
 
 	protected conSigno({ tipo, monto }: MovimientoDeCaja): string {
 		return `${SUMA_EN_CAJA[tipo] ? '+' : '−'} ${precio(monto)}`;
@@ -250,5 +249,7 @@ function conceptosDe(totales: TotalesDeCaja): { nombre: string; monto: string }[
 		{ nombre: 'Retiros', monto: `− ${precio(totales.retiros)}` },
 		{ nombre: 'Anulaciones', monto: `− ${precio(totales.anulaciones)}` },
 		{ nombre: 'Devoluciones', monto: `− ${precio(totales.devoluciones)}` },
+		{ nombre: 'Compras', monto: `− ${precio(totales.compras)}` },
+		{ nombre: 'Compras anuladas', monto: `+ ${precio(totales.reintegros)}` },
 	];
 }

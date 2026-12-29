@@ -219,6 +219,36 @@ export const routes: Routes = [
     data: { roles: ROLES_DE.caja },
     loadComponent: () => import('./features/caja/caja-ficha.page').then((m) => m.CajaFichaPage),
   },
+  // Los proveedores y las compras (HU-32): el Contador los ve y registra solo el Administrador
+  {
+    path: 'proveedores',
+    title: `Proveedores · ${MARCA.nombre}`,
+    canActivate: [rolGuard],
+    data: { roles: ROLES_DE.compras },
+    loadComponent: () => import('./features/proveedores/proveedores.page').then((m) => m.ProveedoresPage),
+  },
+  {
+    path: 'compras',
+    title: `Compras · ${MARCA.nombre}`,
+    canActivate: [rolGuard],
+    data: { roles: ROLES_DE.compras },
+    loadComponent: () => import('./features/compras/compras.page').then((m) => m.ComprasPage),
+  },
+  {
+    path: 'compras/nueva',
+    title: `Registrar compra · ${MARCA.nombre}`,
+    canActivate: [rolGuard],
+    canDeactivate: [cambiosSinGuardarGuard],
+    data: { roles: ['ADMINISTRADOR'] },
+    loadComponent: () => import('./features/compras/nueva-compra.page').then((m) => m.NuevaCompraPage),
+  },
+  {
+    path: 'compras/:id',
+    title: `Compra · ${MARCA.nombre}`,
+    canActivate: [rolGuard],
+    data: { roles: ROLES_DE.compras },
+    loadComponent: () => import('./features/compras/compra.page').then((m) => m.CompraPage),
+  },
   // Los reportes: el Contador y el Administrador; el Empleado no (HU-18 RF-1)
   {
     path: 'reportes',

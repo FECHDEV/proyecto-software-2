@@ -8,6 +8,11 @@ export function sinEspaciosSolos(ruta: SchemaPath<string>, message: string): voi
 	);
 }
 
+// El texto de un problema, como error del campo; null si no hay
+export function comoProblema(message: string | null): { kind: string; message: string } | null {
+	return message === null ? null : { kind: 'dato', message };
+}
+
 // Sin maxLength, que recorta lo pegado sin avisar: un comprobante cortado quedaría así para siempre. Los espacios de
 // alrededor no cuentan, como en el backend (HU-25, revisión de código)
 export function hastaCaracteres(ruta: SchemaPath<string>, maximo: number, message: string): void {

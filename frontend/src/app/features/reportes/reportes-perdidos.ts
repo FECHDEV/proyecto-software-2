@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 
+import { errorDeLectura } from '../../core/api/error-de-lectura';
 import { ReportesService } from '../../core/api/reportes.service';
 import { FiltrosDeReportes } from '../../core/modelos/reportes';
 import { precio } from '../../shared/formato/precios';
 import { cantidadConUnidad, porcentaje } from './formato';
-import { conFiltros, errorDeLectura, reintentarLoQueFallo, soloDelPeriodo, ultimoValor } from './lectura';
+import { conFiltros, reintentarLoQueFallo, soloDelPeriodo, ultimoValor } from './lectura';
 import { Paginador } from './paginador';
 
 // Los pedidos que vencieron o se cancelaron en el período, la parte de los

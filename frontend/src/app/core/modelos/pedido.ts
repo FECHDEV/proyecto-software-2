@@ -257,6 +257,9 @@ export interface LineaRechazada {
 	motivo: MotivoDeRechazo;
 	// Solo en la venta del mostrador: el personal ya ve el stock (HU-23 RF-12)
 	disponible?: number;
+	// Solo en la compra que no se puede anular (HU-32 RF-19)
+	nombre?: string;
+	otraUnidad?: boolean;
 }
 
 export const AVISOS_DE_RECHAZO: Record<MotivoDeRechazo, string> = {

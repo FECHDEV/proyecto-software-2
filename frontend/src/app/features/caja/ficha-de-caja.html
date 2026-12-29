@@ -178,6 +178,13 @@
             @if (cada.idPedido !== null) {
               <a [routerLink]="['/pedidos', cada.idPedido]">N.º&nbsp;{{ cada.idPedido }}</a>
             }
+            @if (cada.idCompra !== null) {
+              @if (veCompras()) {
+                <a [routerLink]="['/compras', cada.idCompra]">N.º&nbsp;{{ cada.idCompra }}</a>
+              } @else {
+                N.º&nbsp;{{ cada.idCompra }}
+              }
+            }
             @if (cada.motivo) {
               <span class="motivo">{{ cada.motivo }}</span>
             }

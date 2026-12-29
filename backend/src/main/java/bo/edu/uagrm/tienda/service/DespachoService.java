@@ -33,7 +33,6 @@ import bo.edu.uagrm.tienda.entity.Canal;
 import bo.edu.uagrm.tienda.entity.Devolucion;
 import bo.edu.uagrm.tienda.entity.EstadoPedido;
 import bo.edu.uagrm.tienda.entity.LineaPedido;
-import bo.edu.uagrm.tienda.entity.MedioDevolucion;
 import bo.edu.uagrm.tienda.entity.MovimientoStock;
 import bo.edu.uagrm.tienda.entity.Pedido;
 import bo.edu.uagrm.tienda.entity.Pedido.LineaQueVuelve;
@@ -198,7 +197,7 @@ public class DespachoService {
 	// La devolución del dinero de un «Pago a devolver», ya hecha fuera del sistema (HU-25 RF-4). Sin correo ni stock
 	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public PedidoDespachoResponse devolver(Long idPedido, Long idAdministrador, DevolucionRequest datos) {
-		revisarComprobante(datos.medio(), datos.comprobante()); // HU-25 RF-3
+		CajaService.exigirComprobante(datos.medio(), datos.comprobante()); // HU-25 RF-3
 		Pedido pedido = bloquear(idPedido);
 		if (pedido.getEstado() != EstadoPedido.PAGO_A_DEVOLVER) {
 			throw new PedidoNoDevolvibleException(); // HU-25 RF-5: otro estado, o ya devuelto
@@ -206,7 +205,7 @@ public class DespachoService {
 		LocalDateTime ahora = LocalDateTime.now(clock);
 		Usuario administrador = usuarioRepository.getReferenceById(idAdministrador);
 		pedido.devolverPago(administrador, datos.medio(), datos.comprobante(), datos.nota(), ahora);
-		Caja caja = cajaDe(datos.medio(), datos.idCaja(), ahora);
+		Caja caja = cajaService.deLaQueSale(datos.medio(), datos.idCaja(), ahora.toLocalDate());
 		if (caja != null) {
 			caja.anotar(TipoMovimientoCaja.DEVOLUCION, pedido.getTotal(), pedido, administrador, ahora);
 		}
@@ -218,7 +217,7 @@ public class DespachoService {
 	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public PedidoDespachoResponse devolverProductos(Long idPedido, Long idAdministrador,
 			DevolucionProductosRequest datos) {
-		revisarComprobante(datos.medio(), datos.comprobante());
+		CajaService.exigirComprobante(datos.medio(), datos.comprobante());
 		Pedido pedido = bloquear(idPedido);
 		LocalDateTime ahora = LocalDateTime.now(clock);
 		// Primero si hubo otra: la que devolvió todo deja el pedido «Devuelto», y el aviso útil es ese
@@ -230,7 +229,7 @@ public class DespachoService {
 		}
 		List<LineaQueVuelve> vuelven = lineasQueVuelven(pedido, datos.lineas());
 		Usuario administrador = usuarioRepository.getReferenceById(idAdministrador);
-		Caja caja = cajaDe(datos.medio(), datos.idCaja(), ahora); // antes de bloquear los productos
+		Caja caja = cajaService.deLaQueSale(datos.medio(), datos.idCaja(), ahora.toLocalDate()); // antes de bloquear los productos
 		sumarAlStock(pedido, vuelven, administrador, ahora);
 		Devolucion devolucion = pedido.devolverProductos(administrador, vuelven, datos.motivo(), datos.medio(),
 				datos.comprobante(), ahora);
@@ -284,18 +283,6 @@ public class DespachoService {
 								MovimientoStock.devolucion(producto, suma, nuevo, pedido, ahora, administrador));
 					}
 				});
-	}
-
-	// HU-27 RF-6, RF-7: la caja de la que salió el efectivo, bloqueada; nula si no salió de ninguna o fue transferencia
-	private Caja cajaDe(MedioDevolucion medio, Long idCaja, LocalDateTime ahora) {
-		return medio != MedioDevolucion.EFECTIVO || idCaja == null ? null
-				: cajaService.paraDevolver(idCaja, ahora.toLocalDate());
-	}
-
-	private static void revisarComprobante(MedioDevolucion medio, String comprobante) {
-		if (medio == MedioDevolucion.TRANSFERENCIA && comprobante == null) {
-			throw new CamposInvalidosException("comprobante", "es obligatorio en una transferencia");
-		}
 	}
 
 	private static CamposInvalidosException lineasInvalidas(String mensaje) {

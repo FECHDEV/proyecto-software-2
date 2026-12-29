@@ -62,8 +62,11 @@ export class ProductosService {
 		return escribir(this.http.post<Producto>(GESTION, solicitud(datos)));
 	}
 
-	editar(idProducto: number, datos: DatosDeProducto): Promise<Producto> {
-		return escribir(this.http.put<Producto>(`${GESTION}/${idProducto}`, solicitud(datos)));
+	// Sin tocar el costo queda el guardado, que una compra pudo cambiar mientras tanto (HU-32 RF-6)
+	editar(idProducto: number, datos: DatosDeProducto, conservarCosto: boolean): Promise<Producto> {
+		return escribir(
+			this.http.put<Producto>(`${GESTION}/${idProducto}`, { ...solicitud(datos), conservarCosto }),
+		);
 	}
 
 	cambiarActivo(idProducto: number, activo: boolean): Promise<Producto> {

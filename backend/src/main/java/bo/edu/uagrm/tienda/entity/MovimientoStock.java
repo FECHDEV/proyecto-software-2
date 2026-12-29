@@ -83,6 +83,12 @@ public class MovimientoStock {
 	@JoinColumn(name = "id_pedido")
 	private Pedido pedido;
 
+	// Solo en la entrada de una compra a un proveedor y en su anulación (HU-32 RF-6, RF-18). Una entrada sin compra es
+	// la que se carga suelta
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "id_compra")
+	private Compra compra;
+
 	public static MovimientoStock entrada(Producto producto, BigDecimal cantidad, BigDecimal stockResultante,
 			Usuario usuario, LocalDateTime fecha, String nota) {
 		return new MovimientoStock(producto, TipoMovimiento.ENTRADA, null, cantidad, stockResultante, usuario, fecha,
@@ -130,6 +136,23 @@ public class MovimientoStock {
 		MovimientoStock movimiento = new MovimientoStock(producto, TipoMovimiento.DEVOLUCION, null, cantidad,
 				stockResultante, quien, fecha, null);
 		movimiento.pedido = pedido;
+		return movimiento;
+	}
+
+	public static MovimientoStock compra(LineaCompra linea, BigDecimal stockResultante) {
+		Compra compra = linea.getCompra();
+		MovimientoStock movimiento = new MovimientoStock(linea.getProducto(), TipoMovimiento.ENTRADA, null,
+				linea.getCantidad(), stockResultante, compra.getRegistradaPor(), compra.getFecha(), null);
+		movimiento.compra = compra;
+		return movimiento;
+	}
+
+	// Con la compra ya anulada: el movimiento es de quien la anuló
+	public static MovimientoStock anulacionDeCompra(LineaCompra linea, BigDecimal stockResultante) {
+		Compra compra = linea.getCompra();
+		MovimientoStock movimiento = new MovimientoStock(linea.getProducto(), TipoMovimiento.ANULACION, null,
+				linea.getCantidad().negate(), stockResultante, compra.getAnuladaPor(), compra.getAnulada(), null);
+		movimiento.compra = compra;
 		return movimiento;
 	}
 

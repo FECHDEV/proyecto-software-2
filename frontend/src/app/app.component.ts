@@ -34,6 +34,7 @@ const MODULOS: readonly { ruta: string; nombre: string; modulo: Modulo }[] = [
   // HU-23 RF-24
   { ruta: '/ventas/nueva', nombre: 'Nueva venta', modulo: 'ventas' },
   { ruta: '/caja', nombre: 'Caja', modulo: 'caja' }, // HU-27 RF-17
+  { ruta: '/compras', nombre: 'Compras', modulo: 'compras' }, // HU-32
   { ruta: '/reportes', nombre: 'Reportes', modulo: 'reportes' },
 ];
 

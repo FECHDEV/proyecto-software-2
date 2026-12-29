@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import bo.edu.uagrm.tienda.dto.reportes.ComprasDelPeriodo;
 import bo.edu.uagrm.tienda.dto.reportes.ProductoVendido;
 import bo.edu.uagrm.tienda.dto.reportes.ResumenDeCompradores;
 import bo.edu.uagrm.tienda.dto.reportes.ResumenDePerdidos;
@@ -122,6 +123,7 @@ final class SeccionesDelReporte {
 		hojas.add(hoja("Ventas por Empleado", empleados(reporte)));
 		hojas.add(hoja("Clientes que compran", compradores(reporte)));
 		hojas.add(hoja("Clientes inactivos", clientes(reporte)));
+		hojas.add(new Hoja("Compras", List.of(compras(reporte.compras()), deudas(reporte.compras()))));
 		return hojas;
 	}
 
@@ -314,6 +316,27 @@ final class SeccionesDelReporte {
 						new Dinero(fila.efectivo()), new Dinero(fila.qr()), new Numero(fila.anuladas()),
 						(Celda) new Dinero(fila.importeAnulado()))).toList(),
 				sinVentas);
+	}
+
+	// HU-32 RF-24, RF-25
+	private static Seccion compras(ComprasDelPeriodo compras) {
+		return new Seccion("Compras a proveedores",
+				List.of("Compras del período: %s, por %s. No cuentan las anuladas ni se filtran por tipo de cliente o canal."
+						.formatted(new Numero(compras.compras()).texto(), new Dinero(compras.total()).texto())),
+				List.of("Proveedor", "Compras", "Total"),
+				compras.proveedores().stream().map(fila -> List.of(Celda.texto(fila.nombre()),
+						new Numero(fila.compras()), (Celda) new Dinero(fila.total()))).toList(),
+				"No hubo compras en este período.");
+	}
+
+	private static Seccion deudas(ComprasDelPeriodo compras) {
+		return new Seccion("Por pagar hoy",
+				List.of("Se debe %s; de eso, vencido: %s.".formatted(new Dinero(compras.deuda()).texto(),
+						new Dinero(compras.vencido()).texto())),
+				List.of("Proveedor", "Compras", "Se debe", "Vencido"),
+				compras.deudas().stream().map(fila -> List.of(Celda.texto(fila.nombre()), new Numero(fila.compras()),
+						new Dinero(fila.total()), (Celda) new Dinero(fila.vencido()))).toList(),
+				"No se le debe a ningún proveedor.");
 	}
 
 	private static Celda persona(String nombre, String apellido, boolean activa) {

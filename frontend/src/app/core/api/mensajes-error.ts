@@ -81,6 +81,10 @@ const MENSAJES: Record<string, string> = {
 	CAJA_NO_COINCIDE: 'Lo contado no coincide con lo esperado. Vuelva a contar, o escriba qué pasó para cerrar así.',
 	// HU-28
 	PEDIDO_NO_PREPARABLE: 'Este pedido ya no se puede marcar listo: otra persona lo hizo o cambió de estado.',
+	PROVEEDOR_NO_ENCONTRADO: 'No encontramos ese proveedor.',
+	COMPRA_NO_ENCONTRADA: 'No encontramos esa compra.',
+	COMPRA_NO_PENDIENTE: 'Esta compra ya está pagada o anulada.',
+	COMPRA_YA_ANULADA: 'Esta compra ya está anulada.',
 	CAJA_NO_ENCONTRADA: 'No encontramos esa caja.',
 	// HU-31
 	PEDIDO_NO_ENVIABLE: 'Este pedido ya no se puede enviar: ya salió, se entregó o cambió de estado.',
@@ -156,6 +160,13 @@ const NOMBRES_DE_CAMPO: Record<string, string> = {
 	tipo: 'El tipo',
 	monto: 'El monto',
 	contado: 'Lo contado',
+	contacto: 'El contacto',
+	nit: 'El NIT',
+	idProveedor: 'El proveedor',
+	factura: 'El número de factura',
+	lineas: 'Los productos',
+	vence: 'La fecha límite',
+	medio: 'El medio de pago',
 	envio: 'El envío por trufi',
 	destino: 'El destino',
 	transporte: 'El nombre',
@@ -163,7 +174,8 @@ const NOMBRES_DE_CAMPO: Record<string, string> = {
 };
 
 export function mensajeDeCampo(campo: string, mensaje: string): string {
-	const nombre = NOMBRES_DE_CAMPO[campo];
+	// «lineas[2].costo» se nombra como «costo»
+	const nombre = NOMBRES_DE_CAMPO[campo.slice(campo.lastIndexOf('.') + 1)];
 	const frase = nombre === undefined ? mensaje : `${nombre} ${mensaje}`;
 	return frase.endsWith('.') ? frase : `${frase}.`;
 }

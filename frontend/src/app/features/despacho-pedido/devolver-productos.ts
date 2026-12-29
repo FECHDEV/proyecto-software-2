@@ -4,6 +4,8 @@ import { applyEach, form, FormField, hidden, required, schema, validate } from '
 import { CajasService } from '../../core/api/cajas.service';
 import { DespachoService } from '../../core/api/despacho.service';
 import { mensajeDelCampo, primerMensaje } from '../../core/api/mensajes-error';
+import { DialogoDeRegistro } from '../../core/formularios/dialogo-de-registro';
+import { comoErrorDeCaja, reglasDelDinero } from '../../core/formularios/reglas-del-dinero';
 import {
 	FichaDePedido,
 	NOMBRES_DE_MEDIO_DE_DEVOLUCION,
@@ -19,8 +21,6 @@ import { fechaCorta } from '../../shared/formato/fechas';
 import { cantidad, enCentavos, precio } from '../../shared/formato/precios';
 import { primerCampoRechazado } from '../../shared/formularios/primer-campo-con-error';
 import { hastaCaracteres, sinEspaciosSolos } from '../../shared/formularios/reglas-de-campo';
-import { DialogoDeFicha } from './dialogo-de-ficha';
-import { comoErrorDeCaja, reglasDelDinero } from './reglas-del-dinero';
 
 type Destino = 'VENTA' | 'DANADO';
 
@@ -85,7 +85,7 @@ const ESQUEMA = schema<DatosDelFormulario>((ruta) => {
 	styleUrls: ['./registrar-devolucion.scss', './devolver-productos.scss'],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class DevolverProductos extends DialogoDeFicha<DatosDelFormulario> {
+export class DevolverProductos extends DialogoDeRegistro<DatosDelFormulario, FichaDePedido> {
 	private readonly despacho = inject(DespachoService);
 
 	protected readonly prefijo = 'productos';
@@ -186,7 +186,7 @@ export class DevolverProductos extends DialogoDeFicha<DatosDelFormulario> {
 		return CAMPOS.find((campo) => this.formulario[campo]().invalid()) ?? null;
 	}
 
-	protected pedir(idPedido: number, datos: DatosDelFormulario): Promise<FichaDePedido> {
+	protected pedir({ idPedido }: FichaDePedido, datos: DatosDelFormulario): Promise<FichaDePedido> {
 		const { lineas, motivo, medio, comprobante, caja } = datos;
 		return this.despacho.devolverProductos(idPedido, {
 			devolucionesVistas: this.vistas,
@@ -210,12 +210,12 @@ export class DevolverProductos extends DialogoDeFicha<DatosDelFormulario> {
 			: primerCampoRechazado(CAMPOS, error.errores);
 	}
 
-	protected override alRechazar(idPedido: number, motivo: ErrorApi): void {
+	protected override alRechazar(ficha: FichaDePedido, motivo: ErrorApi): void {
 		const error = comoErrorDeCaja(motivo);
 		if (this.campoRechazado(error) === 'caja') {
 			this.formulario.caja().reset('');
 			this.cajas.reload();
 		}
-		super.alRechazar(idPedido, error);
+		super.alRechazar(ficha, error);
 	}
 }

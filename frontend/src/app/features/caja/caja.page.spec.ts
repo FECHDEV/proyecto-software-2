@@ -9,6 +9,7 @@ import { Caja, CajaEnLista, DatosDeMovimientoDeCaja, MiCaja } from '../../core/m
 import { Pagina } from '../../core/modelos/pagina';
 import { Rol } from '../../core/modelos/usuario';
 import { SesionService } from '../../core/sesion/sesion.service';
+import { recurso } from '../../shared/recursos/recurso-falso.spec-helper';
 import { CajaFichaPage } from './caja-ficha.page';
 import { CajaPage } from './caja.page';
 
@@ -36,10 +37,10 @@ const CERRADA: Caja = {
   contado: 260,
   diferencia: -10,
   nota: 'Faltó un vuelto',
-  totales: { ventas: 200, ingresos: 20, retiros: 50, anulaciones: 0, devoluciones: 0, esperado: 270 },
+  totales: { ventas: 200, ingresos: 20, retiros: 50, anulaciones: 0, devoluciones: 0, compras: 0, reintegros: 0, esperado: 270 },
   movimientos: [
-    { idMovimientoCaja: 1, tipo: 'VENTA', monto: 200, motivo: null, idPedido: 31, fecha: '2026-12-27T09:00:00' },
-    { idMovimientoCaja: 2, tipo: 'RETIRO', monto: 50, motivo: 'Banco', idPedido: null, fecha: '2026-12-27T10:00:00' },
+    { idMovimientoCaja: 1, tipo: 'VENTA', monto: 200, motivo: null, idPedido: 31, idCompra: null, fecha: '2026-12-27T09:00:00' },
+    { idMovimientoCaja: 2, tipo: 'RETIRO', monto: 50, motivo: 'Banco', idPedido: null, idCompra: null, fecha: '2026-12-27T10:00:00' },
   ],
 };
 
@@ -52,18 +53,6 @@ const EN_LISTA: CajaEnLista = {
   diferencia: null,
   sirveHoy: true,
 };
-
-function recurso<T>(inicial: T) {
-  return {
-    value: signal<T | undefined>(inicial),
-    error: signal<unknown>(undefined),
-    isLoading: signal(false),
-    reload: vi.fn(() => true),
-    hasValue(): boolean {
-      return this.value() !== undefined;
-    },
-  };
-}
 
 class CajasFalso {
   readonly propia = recurso<MiCaja>({ caja: null });
@@ -334,6 +323,28 @@ describe('Caja', () => {
     }
     expect(pantalla().querySelector('.movimientos a')?.getAttribute('href')).toBe('/pedidos/31');
     expect(campo('caja-contado')).toBeNull();
+  });
+
+  // HU-32 RF-27: la ficha de la compra la abren los que pueden verla
+  it('HU-32: las compras y sus anulaciones, con su número', async () => {
+    const conCompras = (falso: CajasFalso) =>
+      falso.una.value.set({
+        ...CERRADA,
+        totales: { ...CERRADA.totales!, compras: 700, reintegros: 300 },
+        movimientos: [
+          { ...CERRADA.movimientos[0], tipo: 'COMPRA', monto: 700, idPedido: null, idCompra: 9 },
+          { ...CERRADA.movimientos[1], tipo: 'REINTEGRO', monto: 300, motivo: null, idCompra: 8 },
+        ],
+      });
+    await abrir('/caja/5', 'CONTADOR', conCompras);
+    expect(texto()).toContain('Compras− Bs 700,00');
+    expect(texto()).toContain('Compras anuladas+ Bs 300,00');
+    expect(pantalla().querySelector('.movimientos a')?.getAttribute('href')).toBe('/compras/9');
+    expect(texto()).toMatch(/Compra anulada N.º 8.*\+ Bs 300,00/);
+
+    await abrir('/caja/5', 'EMPLEADO', conCompras);
+    expect(texto()).toContain('Compra N.º 9');
+    expect(pantalla().querySelector('.movimientos a')).toBeNull();
   });
 
   it('RF-16: la que no existe, o un número que no es, no se encuentra', async () => {

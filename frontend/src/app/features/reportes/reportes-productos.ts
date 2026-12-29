@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 
+import { errorDeLectura } from '../../core/api/error-de-lectura';
 import { ReportesService } from '../../core/api/reportes.service';
 import { FiltrosDeReportes, Orden } from '../../core/modelos/reportes';
 import { precio } from '../../shared/formato/precios';
 import { anchoDeBarra, cantidadConUnidad } from './formato';
-import { conFiltros, errorDeLectura, ultimoValor } from './lectura';
+import { conFiltros, ultimoValor } from './lectura';
 import { Paginador } from './paginador';
 
 // Los productos más y menos vendidos del período (HU-18 RF-11, RF-12)

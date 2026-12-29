@@ -8,6 +8,7 @@ import { Pagina } from '../modelos/pagina';
 import {
 	ClienteInactivo,
 	ClienteQueCompra,
+	ComprasDelPeriodo,
 	FiltrosDeReportes,
 	ProductoPerdido,
 	ProductoSinVenta,
@@ -122,6 +123,11 @@ export class ReportesService {
 			url: `${REPORTES}/empleados`,
 			params: { ...periodo(filtros()), ...tipo(filtros()), ...canal(filtros()) },
 		}));
+	}
+
+	// HU-32 RF-24: ni el tipo de cliente ni el canal cuentan en una compra
+	compras(filtros: Signal<FiltrosDeReportes>): HttpResourceRef<ComprasDelPeriodo | undefined> {
+		return httpResource<ComprasDelPeriodo>(() => ({ url: `${REPORTES}/compras`, params: periodo(filtros()) }));
 	}
 
 	resumenDePerdidos(filtros: Signal<FiltrosDeReportes>): HttpResourceRef<ResumenDePerdidos | undefined> {

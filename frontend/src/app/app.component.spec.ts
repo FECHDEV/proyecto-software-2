@@ -237,6 +237,7 @@ describe('AppComponent', () => {
         'Pedidos',
         'Nueva venta',
         'Caja',
+        'Compras',
         'Reportes',
       ]);
       expect(enlacesDelMenu(fijo)[3].getAttribute('href')).toBe('/usuarios');
@@ -261,12 +262,12 @@ describe('AppComponent', () => {
       expect(enlacesDelMenu(fijo)[4].getAttribute('href')).toBe('/pedidos');
     });
 
-    // HU-18 RF-1: los reportes, el Contador y el Administrador; el Empleado no (arriba)
+    // HU-18 RF-1, HU-32 RF-26: las compras y los reportes, el Contador y el Administrador; el Empleado no (arriba)
     it('el contador ve «Reportes»', async () => {
       const fijo = await en('/', 'CONTADOR');
 
-      expect(nombres(enlacesDelMenu(fijo))).toEqual(['Inicio', 'Catálogo', 'Panel', 'Inventario', 'Pedidos', 'Caja', 'Reportes']);
-      expect(enlacesDelMenu(fijo)[6].getAttribute('href')).toBe('/reportes');
+      expect(nombres(enlacesDelMenu(fijo))).toEqual(['Inicio', 'Catálogo', 'Panel', 'Inventario', 'Pedidos', 'Caja', 'Compras', 'Reportes']);
+      expect(enlacesDelMenu(fijo)[7].getAttribute('href')).toBe('/reportes');
     });
 
     // HU-23 RF-24: «Nueva venta», para el Empleado y el Administrador; el Contador y el Cliente no la ven

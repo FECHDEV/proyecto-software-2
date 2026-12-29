@@ -1,0 +1,115 @@
+<div class="cabecera">
+  <h1>Compras</h1>
+  <a class="enlace" routerLink="/proveedores">Ver los proveedores</a>
+  @if (registra()) {
+    <a class="principal" routerLink="/compras/nueva">Registrar compra</a>
+  }
+</div>
+
+<form class="filtros" role="search" aria-label="Filtrar las compras" (submit)="$event.preventDefault()">
+  <div class="campo">
+    <label for="filtro-proveedor">Proveedor</label>
+    <select id="filtro-proveedor" name="proveedor" (change)="alElegirProveedor($any($event.target).value)">
+      <option value="" [selected]="filtros().proveedor === null">Todos</option>
+      @for (proveedor of proveedores(); track proveedor.idProveedor) {
+        <option [value]="proveedor.idProveedor" [selected]="filtros().proveedor === proveedor.idProveedor">
+          {{ proveedor.nombre }}
+        </option>
+      }
+    </select>
+  </div>
+  <div class="campo">
+    <label for="filtro-estado">Estado</label>
+    <select id="filtro-estado" name="estado" (change)="alElegirEstado($any($event.target).value)">
+      <option value="" [selected]="filtros().estado === null">Todas</option>
+      @for (estado of estados; track estado) {
+        <option [value]="estado" [selected]="filtros().estado === estado">{{ nombresDeEstado[estado] }}</option>
+      }
+    </select>
+  </div>
+</form>
+@if (errorDeProveedores()) {
+  <div class="tarjeta-error">
+    <p class="aviso" role="alert">No se pudieron traer los proveedores del filtro. {{ errorDeProveedores() }}</p>
+    <button type="button" class="secundario" (click)="todos.reload()">Traer los proveedores</button>
+  </div>
+}
+
+<!-- El error primero: la página que quedó es de otro filtro y lo taparía -->
+@if (errorDeCarga()) {
+  <div class="tarjeta-error">
+    <p class="aviso" role="alert">{{ errorDeCarga() }}</p>
+    <button type="button" class="secundario" (click)="recurso.reload()">Reintentar</button>
+  </div>
+} @else if (pagina(); as pagina) {
+  <p class="solo-lectores" role="status">@if (recurso.isLoading()) {Cargando las compras…}</p>
+  @if (pagina.contenido.length === 0) {
+    <p class="vacio" role="status">
+      {{ sinFiltros() ? 'Todavía no hay compras.' : 'No hay compras con ese filtro.' }}
+    </p>
+  } @else {
+    <div class="contenedor-tabla">
+      <table>
+        <caption class="solo-lectores">Compras, la más reciente primero</caption>
+        <thead>
+          <tr>
+            <th scope="col">Compra</th>
+            <th scope="col">Proveedor</th>
+            <th scope="col">Fecha</th>
+            <th scope="col">Factura</th>
+            <th scope="col">Total</th>
+            <th scope="col">Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (compra of pagina.contenido; track compra.idCompra) {
+            @let estado = estadoDe(compra);
+            <tr>
+              <th scope="row" data-etiqueta="Compra">
+                <a [routerLink]="['/compras', compra.idCompra]">N.º&nbsp;{{ compra.idCompra }}</a>
+              </th>
+              <td class="largo" data-etiqueta="Proveedor"><span>{{ compra.proveedor }}</span></td>
+              <td class="numero" data-etiqueta="Fecha">{{ fecha(compra.fecha) }}</td>
+              <td class="largo" data-etiqueta="Factura"><span>{{ compra.factura ?? '—' }}</span></td>
+              <td class="numero total" data-etiqueta="Total">{{ precio(compra.total) }}</td>
+              <td data-etiqueta="Estado">
+                <span>
+                  <span class="estado" [class]="'tono-' + estado.tono">{{ estado.texto }}</span>
+                  @if (compra.estado === 'POR_PAGAR' && compra.vence) {
+                    <span class="vence">{{ compra.vencida ? 'Venció' : 'Vence' }} el {{ fecha(compra.vence) }}</span>
+                  }
+                </span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  @if (pagina.totalPaginas > 1) {
+    <nav class="paginacion" aria-label="Páginas de la lista">
+      <button
+        type="button"
+        class="secundario"
+        [attr.aria-disabled]="pagina.pagina === 0 || recurso.isLoading() ? 'true' : null"
+        (click)="irAPagina(pagina.pagina - 1)"
+      >
+        Anterior
+      </button>
+      <p class="numero">
+        Página {{ pagina.pagina + 1 }} de {{ pagina.totalPaginas }} · {{ pagina.totalElementos }} compras
+      </p>
+      <button
+        type="button"
+        class="secundario"
+        [attr.aria-disabled]="pagina.pagina + 1 >= pagina.totalPaginas || recurso.isLoading() ? 'true' : null"
+        (click)="irAPagina(pagina.pagina + 1)"
+      >
+        Siguiente
+      </button>
+    </nav>
+  }
+} @else {
+  <p class="cargando" role="status">Cargando las compras…</p>
+}

@@ -1,0 +1,56 @@
+@let datos = producto();
+<div class="titulo">
+  <p class="nombre">{{ datos.nombre }}</p>
+  <button type="button" class="quitar" [attr.aria-label]="'Quitar ' + datos.nombre" (click)="quitar.emit()">
+    <svg appIcono="trash" aria-hidden="true"></svg>
+  </button>
+</div>
+<p class="detalle" [id]="id('detalle')">
+  Hay {{ cantidad(datos.stock) }} {{ unidadPara(datos.unidad, datos.stock) }} ·
+  {{ datos.costo === null ? 'Sin costo cargado' : 'Costo actual ' + precio(datos.costo) }} · Se vende a
+  {{ precio(datos.precio) }}
+</p>
+<!-- RF-9: avisa y no impide -->
+@if (datos.entradas; as entradas) {
+  <p class="entradas" [id]="id('entradas')">
+    En los últimos 7 días ya entraron {{ cantidad(entradas.cantidad) }}
+    {{ unidadPara(datos.unidad, entradas.cantidad) }} sin compra, la última vez el {{ fecha(entradas.ultima) }}. Si es
+    esta mercadería, el stock se sumaría dos veces.
+  </p>
+}
+@if (mensajeDelProducto()) {
+  <p class="error" role="alert">{{ mensajeDelProducto() }}</p>
+}
+<div class="numeros">
+  <div class="campo">
+    <label [for]="id('cantidad')">Cantidad ({{ pluralDeUnidad(datos.unidad) }})</label>
+    <input
+      [id]="id('cantidad')"
+      type="text"
+      inputmode="decimal"
+      autocomplete="off"
+      [formField]="campos().cantidad"
+      [attr.aria-invalid]="mensajeDe('cantidad') ? 'true' : null"
+      [attr.aria-describedby]="(mensajeDe('cantidad') ? id('error-cantidad') : id('detalle')) + (datos.entradas ? ' ' + id('entradas') : '')"
+    />
+    @if (mensajeDe('cantidad'); as mensaje) {
+      <p class="error" [id]="id('error-cantidad')" role="alert">{{ mensaje }}</p>
+    }
+  </div>
+  <div class="campo">
+    <label [for]="id('costo')">Costo por {{ unidadPara(datos.unidad, 1) }} (Bs)</label>
+    <input
+      [id]="id('costo')"
+      type="text"
+      inputmode="decimal"
+      autocomplete="off"
+      [formField]="campos().costo"
+      [attr.aria-invalid]="mensajeDe('costo') ? 'true' : null"
+      [attr.aria-describedby]="mensajeDe('costo') ? id('error-costo') : null"
+    />
+    @if (mensajeDe('costo'); as mensaje) {
+      <p class="error" [id]="id('error-costo')" role="alert">{{ mensaje }}</p>
+    }
+  </div>
+  <p class="importe">{{ importe() }}</p>
+</div>

@@ -1,0 +1,85 @@
+@use '../../../styles/controles';
+
+:host {
+	display: flex;
+	flex-direction: column;
+	gap: var(--app-espacio-2);
+	padding-block: var(--app-espacio-4);
+	border-top: 1px solid var(--app-borde);
+}
+
+p {
+	margin: 0;
+}
+
+.titulo {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) var(--app-area-tocable);
+	align-items: center;
+}
+
+.nombre {
+	font-weight: 600;
+	overflow-wrap: anywhere;
+}
+
+.quitar {
+	display: inline-grid;
+	place-items: center;
+	height: var(--app-area-tocable);
+	border: 0;
+	background: transparent;
+	color: inherit;
+	cursor: pointer;
+
+	svg {
+		width: var(--app-icono);
+		height: var(--app-icono);
+	}
+}
+
+.detalle {
+	color: var(--app-texto-suave);
+	font-size: 14px;
+}
+
+.entradas {
+	padding: var(--app-espacio-2) var(--app-espacio-3);
+	background: var(--app-aviso-fondo);
+	color: var(--app-aviso);
+	font-size: 14px;
+}
+
+.error {
+	color: var(--app-error);
+	font-size: 14px;
+}
+
+input[aria-invalid='true'] {
+	border: 2px solid var(--app-error);
+}
+
+.numeros {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(7rem, auto);
+	gap: var(--app-espacio-3);
+	align-items: start;
+}
+
+// A la altura del texto de los campos, sin contar la etiqueta
+.importe {
+	align-self: center;
+	font-variant-numeric: tabular-nums;
+	font-weight: 600;
+	text-align: right;
+}
+
+@media (max-width: 560px) {
+	.numeros {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.importe {
+		grid-column: 1 / -1;
+	}
+}

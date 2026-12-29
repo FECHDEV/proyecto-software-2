@@ -59,7 +59,7 @@ class ProductosFalso {
   id: Signal<number | null> | null = null;
   respuesta: Promise<Producto> = Promise.resolve(TALADRO);
   creados: DatosDeProducto[] = [];
-  editados: { id: number; datos: DatosDeProducto }[] = [];
+  editados: { id: number; datos: DatosDeProducto; conservarCosto: boolean }[] = [];
   subidas: { id: number; archivo: File }[] = [];
   ordenes: { id: number; imagenes: readonly string[] }[] = [];
   quitadas: string[] = [];
@@ -74,8 +74,8 @@ class ProductosFalso {
     this.creados.push(datos);
     return this.respuesta;
   }
-  editar(id: number, datos: DatosDeProducto) {
-    this.editados.push({ id, datos });
+  editar(id: number, datos: DatosDeProducto, conservarCosto: boolean) {
+    this.editados.push({ id, datos, conservarCosto });
     return this.respuesta;
   }
   agregarImagen(id: number, archivo: File) {
@@ -347,10 +347,18 @@ describe('ProductoPage', () => {
 
     await escribir('costo', '310');
     await pulsar('Guardar cambios');
-    expect(productos.editados[0].datos.costo).toBe('310');
+    expect(productos.editados[0]).toMatchObject({ datos: { costo: '310' }, conservarCosto: false });
 
     await abrir('/productos/7', (falso) => falso.recurso.value.set({ ...TALADRO, costo: null }));
     expect(campo('costo').value).toBe('');
+  });
+
+  // HU-32 RF-6: una compra pudo cambiarlo desde que se abrió la pantalla
+  it('sin tocar el costo, pide conservar el guardado', async () => {
+    await abrir('/productos/7', (falso) => falso.recurso.value.set(TALADRO));
+    await escribir('nombre', 'Taladro nuevo');
+    await pulsar('Guardar cambios');
+    expect(productos.editados[0].conservarCosto).toBe(true);
   });
 
   // HU-18 RF-19: las reglas del precio, con el nombre del costo

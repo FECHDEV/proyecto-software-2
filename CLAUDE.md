@@ -90,6 +90,13 @@ de asumir.
   cerrar. Al devolver o anular en efectivo, el Administrador elige de qué caja
   salió el dinero.
 
+### Proveedores y compras
+- *29/12/2026, HU-32.* El Administrador registra lo que compra la tienda cuando
+  llega, y el Contador lo ve. La compra sube el stock y el costo del producto pasa a
+  ser el de esa compra. Al contado o a crédito («Por pagar»), se paga entera, en
+  efectivo o por transferencia. Un error se corrige anulándola entera, si el stock
+  alcanza.
+
 ### Entrega
 - **«Listo para retirar» y código de retiro** (*27/12/2026*, HU-28): el personal
   puede marcar listo un pedido «Pagado», y el Cliente recibe un correo. Al

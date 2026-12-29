@@ -1,0 +1,84 @@
+// La lista de compras: la tabla, los filtros y la paginación de _lista.scss, con el estado como el de las cajas
+@use '../../../styles/lista';
+@use '../../../styles/tonos';
+
+:host {
+	display: flex;
+	flex-direction: column;
+	gap: var(--app-espacio-6);
+}
+
+.cabecera {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--app-espacio-3) var(--app-espacio-6);
+}
+
+h1 {
+	flex: 1 1 auto;
+	margin: 0;
+}
+
+.enlace,
+tbody th a {
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--app-area-tocable);
+	color: var(--app-acento-texto);
+	font-weight: 600;
+}
+
+.principal {
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--app-area-tocable);
+	padding: 0 var(--app-espacio-6);
+	background: var(--app-ambar);
+	color: var(--app-sobre-ambar);
+	font-family: var(--app-familia-titulos);
+	font-size: 20px;
+	font-weight: 800;
+	text-decoration: none;
+	text-transform: uppercase;
+	transition: background-color var(--app-transicion);
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.principal:hover {
+		background: var(--app-ambar-fuerte);
+	}
+}
+
+.filtros {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 320px));
+	gap: var(--app-espacio-4);
+}
+
+.largo > span {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.total {
+	white-space: nowrap;
+}
+
+.vence {
+	display: block;
+	margin-top: var(--app-espacio-1);
+	color: var(--app-texto-suave);
+	font-size: 13px;
+}
+
+@media (max-width: 640px) {
+	.filtros {
+		grid-template-columns: 1fr;
+	}
+
+	// La etiqueta queda a la altura del enlace, que mide lo que el área tocable
+	tbody th {
+		align-items: center;
+	}
+}

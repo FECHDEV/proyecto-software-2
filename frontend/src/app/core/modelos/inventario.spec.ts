@@ -11,6 +11,7 @@ function movimiento(cambios: Partial<Movimiento>): Movimiento {
     usuario: 'Ana Paz',
     nota: null,
     idPedido: null,
+    idCompra: null,
     contado: null,
     comprometido: null,
     canal: null,

@@ -1,21 +1,20 @@
 import { DestroyRef, Directive, ElementRef, inject, input, output, Signal, signal, viewChild } from '@angular/core';
 import { FieldTree, submit } from '@angular/forms/signals';
 
-import { FichaDePedido } from '../../core/modelos/despacho';
-import { comoError, ErrorApi } from '../../core/modelos/error-api';
+import { comoError, ErrorApi } from '../modelos/error-api';
 import { enfocarCampo } from '../../shared/formularios/primer-campo-con-error';
 
-// Lo que comparten los cuatro diálogos de la ficha que registran algo: entregar, enviar y las dos devoluciones. Acá está
-// cómo se registra, se rechaza y se cierra; cada uno pone sus campos, sus reglas y su llamada a la API
+// Lo que comparten los diálogos que registran algo sobre lo que muestra su ficha: los cuatro del pedido y los dos de la
+// compra. Acá está cómo se registra, se rechaza y se cierra; cada uno pone sus campos, sus reglas y su llamada a la API
 @Directive()
-export abstract class DialogoDeFicha<T> {
+export abstract class DialogoDeRegistro<T, F> {
 	private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef);
 	private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
 
-	readonly ficha = input.required<FichaDePedido>();
-	readonly registrado = output<FichaDePedido>();
+	readonly ficha = input.required<F>();
+	readonly registrado = output<F>();
 	// Lo que no es de un campo: la ficha lo dice y se pone al día
-	readonly rechazado = output<{ idPedido: number; error: ErrorApi }>();
+	readonly rechazado = output<{ ficha: F; error: ErrorApi }>();
 
 	protected readonly enviando = signal(false);
 	protected readonly rechazo = signal<ErrorApi | null>(null);
@@ -27,7 +26,7 @@ export abstract class DialogoDeFicha<T> {
 	protected abstract readonly prefijo: string;
 
 	protected abstract vaciar(): void;
-	protected abstract pedir(idPedido: number, datos: T): Promise<FichaDePedido>;
+	protected abstract pedir(ficha: F, datos: T): Promise<F>;
 	// En el orden de la pantalla; null si no hay ninguno
 	protected abstract primerError(): string | null;
 	protected abstract campoRechazado(error: ErrorApi): string | null;
@@ -60,10 +59,10 @@ export abstract class DialogoDeFicha<T> {
 		}
 		this.rechazo.set(null);
 		this.enviando.set(true);
-		const { idPedido } = this.ficha();
+		const ficha = this.ficha();
 		await submit(this.formulario, {
 			action: async () => {
-				await this.enviar(idPedido, this.datos());
+				await this.enviar(ficha, this.datos());
 				return undefined;
 			},
 		});
@@ -74,29 +73,29 @@ export abstract class DialogoDeFicha<T> {
 		}
 	}
 
-	private async enviar(idPedido: number, datos: T): Promise<void> {
+	private async enviar(ficha: F, datos: T): Promise<void> {
 		try {
-			const ficha = await this.pedir(idPedido, datos);
+			const nueva = await this.pedir(ficha, datos);
 			// Se salió de la pantalla mientras tanto: ya no hay a quién avisar
 			if (!this.destruido) {
 				this.dialogo().nativeElement.close();
-				this.registrado.emit(ficha);
+				this.registrado.emit(nueva);
 			}
 		} catch (motivo: unknown) {
 			if (!this.destruido) {
-				this.alRechazar(idPedido, comoError(motivo));
+				this.alRechazar(ficha, comoError(motivo));
 			}
 		}
 	}
 
-	protected alRechazar(idPedido: number, error: ErrorApi): void {
+	protected alRechazar(ficha: F, error: ErrorApi): void {
 		const campo = this.campoRechazado(error);
 		if (campo !== null) {
 			this.mostrar(error, campo);
 			return;
 		}
 		this.dialogo().nativeElement.close();
-		this.rechazado.emit({ idPedido, error });
+		this.rechazado.emit({ ficha, error });
 	}
 
 	protected mostrar(error: ErrorApi | null, campo: string): void {

@@ -1,11 +1,13 @@
 import { Type } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { ReportesService } from '../../core/api/reportes.service';
 import { FiltrosDeReportes } from '../../core/modelos/reportes';
 import { pagina, ReportesFalso } from './reportes-falso.spec-helper';
 import { ReportesClientes } from './reportes-clientes';
 import { ReportesCompradores } from './reportes-compradores';
+import { ReportesCompras } from './reportes-compras';
 import { ReportesEmpleados } from './reportes-empleados';
 import { ReportesPerdidos } from './reportes-perdidos';
 import { ReportesProductos } from './reportes-productos';
@@ -37,7 +39,7 @@ describe('Listas de los reportes', () => {
     reportes = new ReportesFalso();
     preparar(reportes);
     cambios = [];
-    TestBed.configureTestingModule({ providers: [{ provide: ReportesService, useValue: reportes }] });
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: ReportesService, useValue: reportes }] });
     const creado = TestBed.createComponent(componente);
     creado.componentRef.setInput('filtros', { ...FILTROS, ...filtros });
     (creado.componentInstance as { cambiar?: { subscribe(fn: (c: Partial<FiltrosDeReportes>) => void): void } }).cambiar?.subscribe(
@@ -305,6 +307,43 @@ describe('Listas de los reportes', () => {
     await abrir(ReportesEmpleados, (falso) => falso.empleadosRecurso.error.set({ status: 0 }));
     boton('Reintentar').click();
     expect(reportes.empleadosRecurso.reload).toHaveBeenCalled();
+  });
+
+  // HU-32 RF-24
+  it('HU-32: lo comprado por proveedor y lo que se debe', async () => {
+    await abrir(ReportesCompras, (falso) =>
+      falso.comprasRecurso.value.set({
+        compras: 3,
+        total: 2100,
+        proveedores: [
+          { idProveedor: 1, nombre: 'Aceros Núñez', compras: 2, total: 1400 },
+          { idProveedor: 2, nombre: 'Mayorista', compras: 1, total: 700 },
+        ],
+        deuda: 900,
+        vencido: 700,
+        deudas: [
+          { idProveedor: 1, nombre: 'Aceros Núñez', compras: 1, total: 700, vencido: 700 },
+          { idProveedor: 2, nombre: 'Mayorista', compras: 1, total: 200, vencido: 0 },
+        ],
+      }),
+    );
+    expect(filas()[0]).toEqual(['Aceros Núñez', '2', expect.stringContaining('1.400,00')]);
+    expect(filas()[2][3]).toContain('700,00');
+    expect(filas()[3][3]).toBe('—');
+    expect(texto()).toMatch(/Por pagar ?Bs 900,00/);
+    expect(pantalla().querySelector('tbody a')?.getAttribute('href')).toBe('/compras?proveedor=1&estado=POR_PAGAR');
+    TestBed.resetTestingModule();
+
+    await abrir(ReportesCompras, (falso) =>
+      falso.comprasRecurso.value.set({ compras: 0, total: 0, proveedores: [], deuda: 0, vencido: 0, deudas: [] }),
+    );
+    expect(texto()).toContain('No hubo compras en este período.');
+    expect(texto()).toContain('No se le debe a ningún proveedor.');
+    TestBed.resetTestingModule();
+
+    await abrir(ReportesCompras, (falso) => falso.comprasRecurso.error.set({ status: 0 }));
+    boton('Reintentar').click();
+    expect(reportes.comprasRecurso.reload).toHaveBeenCalled();
   });
 
   // HU-30 RF-10: también al cambiar de filtro con la lista vacía, que todavía es la del filtro anterior

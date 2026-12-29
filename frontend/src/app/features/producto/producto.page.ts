@@ -277,7 +277,7 @@ export class ProductoPage implements ConCambiosSinGuardar {
 					if (id === null) {
 						await this.creado(await this.productos.crear(enviados));
 					} else {
-						const guardado = await this.productos.editar(id, enviados);
+						const guardado = await this.productos.editar(id, enviados, enviados.costo === this.base()?.costo);
 						// Las fotos y el modelo tienen sus propias operaciones, que pudieron responder antes
 						this.producto.update((producto) =>
 							producto === undefined
