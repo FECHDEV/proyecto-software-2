@@ -1,5 +1,10 @@
-<button type="button" class="principal abrir" [attr.aria-disabled]="enviando() ? 'true' : null" (click)="abrir()">
-  Registrar entrega
+<button
+  type="button"
+  [class]="ficha().envio ? 'secundario' : 'principal abrir'"
+  [attr.aria-disabled]="enviando() ? 'true' : null"
+  (click)="abrir()"
+>
+  {{ ficha().envio ? 'Lo retiran en la tienda' : 'Registrar entrega' }}
 </button>
 
 <dialog #dialogo aria-labelledby="titulo-entrega" aria-describedby="mensaje-entrega" (cancel)="cancelar($event)">

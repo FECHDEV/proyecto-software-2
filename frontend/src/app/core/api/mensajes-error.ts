@@ -82,6 +82,8 @@ const MENSAJES: Record<string, string> = {
 	// HU-28
 	PEDIDO_NO_PREPARABLE: 'Este pedido ya no se puede marcar listo: otra persona lo hizo o cambió de estado.',
 	CAJA_NO_ENCONTRADA: 'No encontramos esa caja.',
+	// HU-31
+	PEDIDO_NO_ENVIABLE: 'Este pedido ya no se puede enviar: ya salió, se entregó o cambió de estado.',
 	SIN_CONEXION: 'No pudimos conectar con el servidor. Intente de nuevo.',
 	ERROR_SERVIDOR: 'El servidor tuvo un problema. Vuelva a intentarlo en un momento.',
 };
@@ -144,8 +146,8 @@ const NOMBRES_DE_CAMPO: Record<string, string> = {
 	motivo: 'El motivo',
 	nota: 'La nota',
 	estado: 'El estado',
-	nombreRetira: 'El nombre de quien retira',
-	telefonoRetira: 'El teléfono de quien retira',
+	nombreRetira: 'El nombre de quien lo recibe',
+	telefonoRetira: 'El teléfono de quien lo recibe',
 	totalEsperado: 'El total',
 	porcentaje: 'El porcentaje',
 	inicio: 'La fecha de inicio',
@@ -154,6 +156,10 @@ const NOMBRES_DE_CAMPO: Record<string, string> = {
 	tipo: 'El tipo',
 	monto: 'El monto',
 	contado: 'Lo contado',
+	envio: 'El envío por trufi',
+	destino: 'El destino',
+	transporte: 'El nombre',
+	lugar: 'El lugar de llegada',
 };
 
 export function mensajeDeCampo(campo: string, mensaje: string): string {

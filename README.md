@@ -161,7 +161,8 @@ solo funciona con el sitio publicado; en `localhost` alcanzan la pantalla y la
 revisión de cada minuto.
 
 Otras variables opcionales del `.env.example`: `TIENDA_RETIRO_DIRECCION` y
-`TIENDA_RETIRO_HORARIO` (dónde y cuándo se retiran los pedidos) y
+`TIENDA_RETIRO_HORARIO` (dónde y cuándo se retiran los pedidos),
+`TIENDA_ENVIO_CIUDAD` y `TIENDA_ENVIO_MINIMO_TRUFI` (el envío a domicilio) y
 `TIENDA_DEMO_DIRECTORIO` (el catálogo de demostración).
 
 ## Despliegue con Docker

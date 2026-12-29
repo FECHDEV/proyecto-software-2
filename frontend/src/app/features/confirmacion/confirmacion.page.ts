@@ -9,7 +9,7 @@ import {
 	signal,
 	viewChild,
 } from '@angular/core';
-import { form, FormField, schema, submit, validate } from '@angular/forms/signals';
+import { form, FormField, hidden, schema, SchemaPath, submit, validate } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 
 import { CarritoService } from '../../core/api/carrito.service';
@@ -22,24 +22,26 @@ import { AVISOS_DE_RECHAZO, MotivoDeRechazo } from '../../core/modelos/pedido';
 import { SesionService } from '../../core/sesion/sesion.service';
 import { cantidad, precio } from '../../shared/formato/precios';
 import { enfocarCampo, primerCampoConError, primerCampoRechazado } from '../../shared/formularios/primer-campo-con-error';
+import { hastaCaracteres } from '../../shared/formularios/reglas-de-campo';
 import { Icono } from '../../shared/icono/icono';
+import { DatosDeEntrega, FormaDeEntrega } from './forma-de-entrega';
 
-interface DatosDeRetiro {
-	nombreRetira: string;
-	telefonoRetira: string;
-	nota: string;
-}
+// Con el nombre que tienen en ConfirmacionRequest: `envio` es la entrega, y `destino`, la dirección o la localidad
+type Campo = 'envio' | 'destino' | 'nombreRetira' | 'telefonoRetira' | 'nota';
 
-type Campo = keyof DatosDeRetiro;
-
-const CAMPOS: readonly Campo[] = ['nombreRetira', 'telefonoRetira', 'nota'];
+const CAMPOS: readonly Campo[] = ['envio', 'destino', 'nombreRetira', 'telefonoRetira', 'nota'];
 
 // Las de ConfirmacionRequest (HU-12 RF-6): los espacios de alrededor no cuentan
-const esquema = schema<DatosDeRetiro>((ruta) => {
+const esquema = schema<DatosDeEntrega>((ruta) => {
+	// HU-31 RF-3
+	hidden(ruta.direccion, ({ valueOf }) => valueOf(ruta.entrega) !== 'DELIVERY');
+	hidden(ruta.localidad, ({ valueOf }) => valueOf(ruta.entrega) !== 'TRUFI');
+	destino(ruta.direccion, 'Escriba la dirección donde lo recibe.');
+	destino(ruta.localidad, 'Escriba la localidad a donde se lo enviamos.');
 	validate(ruta.nombreRetira, ({ value }) => {
 		const nombre = value().trim();
 		if (nombre === '') {
-			return { kind: 'required', message: 'Escriba el nombre de quien retira.' };
+			return { kind: 'required', message: 'Escriba el nombre de quien lo recibe.' };
 		}
 		return nombre.length > 160 ? { kind: 'maxLength', message: 'El nombre admite hasta 160 caracteres.' } : null;
 	});
@@ -55,12 +57,17 @@ const esquema = schema<DatosDeRetiro>((ruta) => {
 	);
 });
 
+function destino(ruta: SchemaPath<string>, falta: string): void {
+	validate(ruta, ({ value }) => (value().trim() === '' ? { kind: 'required', message: falta } : null));
+	hastaCaracteres(ruta, 200, 'Admite hasta 200 caracteres.');
+}
+
 // La confirmación del pedido (HU-12): lo que se compra con el precio de hoy,
-// dónde retirarlo y quién lo retira. Se confirma todo o nada; si el backend
+// cómo lo recibe (lo retira o se lo envían, HU-31) y quién. Se confirma todo o nada; si el backend
 // rechaza, la pantalla dice por qué y cómo seguir
 @Component({
 	selector: 'app-confirmacion',
-	imports: [FormField, RouterLink, Icono],
+	imports: [FormField, FormaDeEntrega, RouterLink, Icono],
 	templateUrl: './confirmacion.page.html',
 	styleUrl: './confirmacion.page.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -92,17 +99,12 @@ export class ConfirmacionPage {
 		);
 	});
 
-	protected readonly recursoDeRetiro = this.pedidos.retiro();
-	protected readonly datosDeRetiro = computed(() =>
-		this.recursoDeRetiro.hasValue() ? this.recursoDeRetiro.value() : undefined,
-	);
-
 	// Llenos con los de la cuenta; se pueden cambiar por los de otra persona (RF-1)
-	private readonly datos = signal<DatosDeRetiro>(datosDeLaCuenta(inject(SesionService)));
+	private readonly datos = signal<DatosDeEntrega>(datosDeLaCuenta(inject(SesionService)));
 	protected readonly formulario = form(this.datos, esquema);
 
 	protected readonly confirmando = signal(false);
-	private readonly rechazo = signal<ErrorApi | null>(null);
+	protected readonly rechazo = signal<ErrorApi | null>(null);
 	// Las líneas que el backend no aceptó, con su motivo (RF-3)
 	protected readonly rechazadas = computed(() => {
 		const marcadas: Partial<Record<number, MotivoDeRechazo>> = {};
@@ -162,8 +164,15 @@ export class ConfirmacionPage {
 			action: async (campos) => {
 				let idPedido: number;
 				try {
-					idPedido = (await this.pedidos.confirmar({ ...campos().value(), totalEsperado: carrito.total }))
-						.idPedido;
+					const { entrega, direccion, localidad, ...quien } = campos().value();
+					idPedido = (
+						await this.pedidos.confirmar({
+							...quien,
+							envio: entrega === 'RETIRO' ? null : entrega,
+							destino: entrega === 'TRUFI' ? localidad : direccion,
+							totalEsperado: carrito.total,
+						})
+					).idPedido;
 				} catch (error: unknown) {
 					this.rechazar(comoError(error));
 					return undefined;
@@ -185,6 +194,8 @@ export class ConfirmacionPage {
 			enfocarCampo(
 				this.elemento.nativeElement,
 				primerCampoConError(CAMPOS, {
+					envio: false,
+					destino: this.formulario.direccion().invalid() || this.formulario.localidad().invalid(),
 					nombreRetira: this.formulario.nombreRetira().invalid(),
 					telefonoRetira: this.formulario.telefonoRetira().invalid(),
 					nota: this.formulario.nota().invalid(),
@@ -209,9 +220,12 @@ export class ConfirmacionPage {
 	}
 }
 
-function datosDeLaCuenta(sesion: SesionService): DatosDeRetiro {
+function datosDeLaCuenta(sesion: SesionService): DatosDeEntrega {
 	const usuario = sesion.usuario();
 	return {
+		entrega: 'RETIRO',
+		direccion: '',
+		localidad: '',
 		// Nombre y apellido admiten 80 cada uno: juntos pueden pasar de los 160 del pedido
 		// (sin partir un emoji al cortar)
 		nombreRetira:

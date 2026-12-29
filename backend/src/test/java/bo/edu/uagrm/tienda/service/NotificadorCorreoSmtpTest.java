@@ -26,6 +26,8 @@ import org.springframework.mail.javamail.JavaMailSender;
 
 import bo.edu.uagrm.tienda.config.CorreoProperties;
 import bo.edu.uagrm.tienda.config.RetiroProperties;
+import bo.edu.uagrm.tienda.dto.EnvioResponse;
+import bo.edu.uagrm.tienda.entity.TipoEnvio;
 import bo.edu.uagrm.tienda.entity.UnidadVenta;
 import jakarta.mail.BodyPart;
 import jakarta.mail.MessagingException;
@@ -177,7 +179,7 @@ class NotificadorCorreoSmtpTest {
 						new BigDecimal("85.00"), new BigDecimal("170.00")),
 						new CorreoDelPedido.Linea("Wincha de 5 m", UnidadVenta.UNIDAD, new BigDecimal("1"),
 								new BigDecimal("1045.50"), new BigDecimal("1045.50"))),
-				new BigDecimal("1215.50"), nombreRetira, "70012345");
+				new BigDecimal("1215.50"), nombreRetira, "70012345", null);
 	}
 
 	private static CorreoDelPedido pedido() {
@@ -249,7 +251,7 @@ class NotificadorCorreoSmtpTest {
 		CorreoDelPedido cable = new CorreoDelPedido("ana@mail.com", "Ana", 15L, LocalDateTime.of(2026, 10, 26, 9, 0),
 				List.of(new CorreoDelPedido.Linea("Cable 2,5 mm", UnidadVenta.METRO, new BigDecimal("2.50"),
 						new BigDecimal("12.00"), new BigDecimal("30.00"))),
-				new BigDecimal("30.00"), "Ana Pérez", "70012345");
+				new BigDecimal("30.00"), "Ana Pérez", "70012345", null);
 
 		notificador.enviarPedidoPagado(cable);
 
@@ -355,5 +357,49 @@ class NotificadorCorreoSmtpTest {
 			textos.add(texto);
 		}
 		return textos;
+	}
+
+	private static CorreoDelPedido conEnvio(EnvioResponse envio) {
+		CorreoDelPedido base = pedido("Martillo", "Ana <Pérez>");
+		return new CorreoDelPedido(base.correo(), base.nombre(), base.numero(), base.fechaPago(), base.lineas(),
+				base.total(), base.nombreRetira(), base.telefonoRetira(), envio);
+	}
+
+	// HU-31 RF-18: a dónde va y quién paga la carrera, sin cómo retirarlo
+	@Test
+	void elPedidoPagadoConEnvioDiceADondeVa() throws Exception {
+		notificador.enviarPedidoPagado(
+				conEnvio(new EnvioResponse(TipoEnvio.DELIVERY, "Calle Sucre 45", null, null, null)));
+
+		assertThat(partes(enviado())).hasSize(2).allSatisfy(parte -> assertThat(parte)
+				.contains("Calle Sucre 45", "70012345", "Le avisaremos por correo cuando salga", "Bs 1.215,50")
+				.contains("La carrera se le paga al delivery")
+				.doesNotContain("Av. Principal 123", "Al retirarlo", "código de retiro"));
+	}
+
+	// HU-31 RF-11: el HTML escapa lo que escribió alguien
+	@Test
+	void elPedidoEnCaminoDiceQuienLoLleva() throws Exception {
+		notificador.enviarPedidoEnCamino(
+				conEnvio(new EnvioResponse(TipoEnvio.DELIVERY, "Calle <b>Sucre", "Luis Rojas", "71234567", null)));
+
+		MimeMessage mensaje = enviado();
+		assertThat(mensaje.getSubject()).isEqualTo("Pedido N.º 12 en camino");
+		assertThat(partes(mensaje)).hasSize(2).allSatisfy(parte -> assertThat(parte)
+				.contains("Luis Rojas", "71234567", "La carrera se le paga al delivery",
+						"https://tienda.bo/mis-pedidos/12")
+				.doesNotContain("Dónde llega"));
+		assertThat(partes(mensaje).get(1)).contains("Calle &lt;b&gt;Sucre").doesNotContain("<b>Sucre");
+	}
+
+	// HU-31 RF-11: por trufi, la empresa y dónde llega; el teléfono, solo si hay
+	@Test
+	void elPedidoPorTrufiDiceDondeLlega() throws Exception {
+		notificador.enviarPedidoEnCamino(
+				conEnvio(new EnvioResponse(TipoEnvio.TRUFI, "Yapacaní", "Trans Norte", null, "Frente a la plaza")));
+
+		assertThat(partes(enviado())).allSatisfy(parte -> assertThat(parte)
+				.contains("Trans Norte", "Frente a la plaza", "Yapacaní", "El envío lo paga la tienda")
+				.doesNotContain("Teléfono", "carrera"));
 	}
 }

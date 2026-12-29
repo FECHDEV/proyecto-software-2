@@ -5,7 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { mensajeDeError } from '../../core/api/mensajes-error';
 import { PedidosService } from '../../core/api/pedidos.service';
 import { comoErrorApi } from '../../core/modelos/error-api';
-import { MisPedidos, NOMBRES_DE_ESTADO, TONO_DE_ESTADO } from '../../core/modelos/pedido';
+import { MisPedidos, nombreDelEstado, NOMBRES_DE_ENVIO, TONO_DE_ESTADO } from '../../core/modelos/pedido';
 import { fechaCorta } from '../../shared/formato/fechas';
 import { precio } from '../../shared/formato/precios';
 import { comoReloj } from '../../shared/formato/tiempo';
@@ -62,7 +62,8 @@ export class MisPedidosPage {
 	// todavía está arriba: espera la consulta de su cobro (HU-13 RF-7)
 	protected readonly sinTiempo = computed(() => this.hayPendiente() && this.reloj() === '00:00');
 
-	protected readonly nombresDeEstado = NOMBRES_DE_ESTADO;
+	protected readonly nombreDelEstado = nombreDelEstado;
+	protected readonly nombresDeEnvio = NOMBRES_DE_ENVIO;
 	protected readonly tono = TONO_DE_ESTADO;
 	protected readonly fecha = fechaCorta;
 	protected readonly precio = precio;

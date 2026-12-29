@@ -39,6 +39,7 @@ const FICHA: FichaDePedido = {
   listoPor: null,
   intentosDeCodigo: 5,
   motivoSinCodigo: null,
+  envio: null,
 };
 
 const PAGINA = { contenido: [], pagina: 0, tamano: 10, totalElementos: 0, totalPaginas: 0 };
@@ -140,6 +141,17 @@ describe('DespachoService', () => {
     } as const;
     const respuesta = servicio.devolverProductos(12, { ...datos, lineas: [...datos.lineas] });
     const pedido = http.expectOne('/api/despacho/pedidos/12/devoluciones');
+    expect(pedido.request.method).toBe('POST');
+    expect(pedido.request.body).toEqual(datos);
+    pedido.flush(FICHA);
+    expect(await respuesta).toEqual(FICHA);
+  });
+
+  // HU-31 RF-9
+  it('registra la salida de un envío', async () => {
+    const datos = { transporte: 'Luis Rojas', telefono: '71234567', lugar: null };
+    const respuesta = servicio.enviar(12, datos);
+    const pedido = http.expectOne('/api/despacho/pedidos/12/envio');
     expect(pedido.request.method).toBe('POST');
     expect(pedido.request.body).toEqual(datos);
     pedido.flush(FICHA);

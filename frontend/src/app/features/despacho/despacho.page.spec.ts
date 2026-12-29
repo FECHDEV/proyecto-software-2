@@ -19,6 +19,8 @@ function fila(cambios: Partial<PedidoEnDespacho>): PedidoEnDespacho {
     cantidadProductos: 2,
     total: 213,
     canal: 'EN_LINEA',
+    envio: null,
+    enviado: false,
     ...cambios,
   };
 }
@@ -112,7 +114,7 @@ describe('DespachoPage', () => {
     expect(opciones).toEqual([
       'Por entregar',
       'Pagado',
-      'Listo para retirar',
+      'Listo',
       'Entregado',
       'Pendiente de pago',
       'Pago a devolver',
@@ -246,5 +248,30 @@ describe('DespachoPage', () => {
 
     await abrir(pagina([]), '/pedidos?canal=EN_LINEA');
     expect(pantalla().querySelector('.vacio')?.textContent).not.toContain('Todos');
+  });
+
+  // HU-31 RF-7, RF-8, RF-10
+  it('distingue los envíos y cómo salieron', async () => {
+    await abrir(
+      pagina([
+        fila({ idPedido: 1, estado: 'LISTO', envio: 'DELIVERY' }),
+        fila({ idPedido: 2, estado: 'ENTREGADO', envio: 'DELIVERY', enviado: true }),
+        fila({ idPedido: 3, estado: 'ENTREGADO', envio: 'TRUFI', enviado: true }),
+        // Pasó a retirarlo antes de que saliera
+        fila({ idPedido: 4, estado: 'ENTREGADO', envio: 'TRUFI' }),
+        fila({ idPedido: 5, estado: 'LISTO' }),
+      ]),
+    );
+
+    const filas = Array.from(pantalla().querySelectorAll('a.fila'));
+    expect(filas.map((cada) => cada.querySelector('.estado')?.textContent?.trim())).toEqual([
+      'Listo para enviar',
+      'Entregado al delivery',
+      'Enviado por trufi',
+      'Entregado',
+      'Listo para retirar',
+    ]);
+    expect(filas[0].querySelector('.detalle')?.textContent).toContain('Envío con delivery');
+    expect(filas[4].querySelector('.detalle')?.textContent).not.toContain('Envío');
   });
 });

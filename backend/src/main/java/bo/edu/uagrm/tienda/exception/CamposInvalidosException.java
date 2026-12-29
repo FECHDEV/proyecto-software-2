@@ -17,6 +17,10 @@ public class CamposInvalidosException extends RuntimeException {
 		this.errores = List.copyOf(errores);
 	}
 
+	public CamposInvalidosException(String campo, String mensaje) {
+		this(List.of(new CampoInvalido(campo, mensaje)));
+	}
+
 	public record CampoInvalido(String campo, String mensaje) {
 	}
 }

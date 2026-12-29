@@ -27,6 +27,7 @@ import bo.edu.uagrm.tienda.dto.EntregaRequest;
 import bo.edu.uagrm.tienda.dto.PaginaResponse;
 import bo.edu.uagrm.tienda.dto.PedidoDespachoResponse;
 import bo.edu.uagrm.tienda.dto.PedidoDespachoResumenResponse;
+import bo.edu.uagrm.tienda.dto.SalidaRequest;
 import bo.edu.uagrm.tienda.entity.Caja;
 import bo.edu.uagrm.tienda.entity.Canal;
 import bo.edu.uagrm.tienda.entity.Devolucion;
@@ -37,6 +38,7 @@ import bo.edu.uagrm.tienda.entity.MovimientoStock;
 import bo.edu.uagrm.tienda.entity.Pedido;
 import bo.edu.uagrm.tienda.entity.Pedido.LineaQueVuelve;
 import bo.edu.uagrm.tienda.entity.Producto;
+import bo.edu.uagrm.tienda.entity.TipoEnvio;
 import bo.edu.uagrm.tienda.entity.TipoMovimientoCaja;
 import bo.edu.uagrm.tienda.entity.Usuario;
 import bo.edu.uagrm.tienda.exception.CamposInvalidosException;
@@ -47,6 +49,7 @@ import bo.edu.uagrm.tienda.exception.DevolucionDesactualizadaException;
 import bo.edu.uagrm.tienda.exception.PedidoNoDevolvibleException;
 import bo.edu.uagrm.tienda.exception.PedidoNoEncontradoException;
 import bo.edu.uagrm.tienda.exception.PedidoNoEntregableException;
+import bo.edu.uagrm.tienda.exception.PedidoNoEnviableException;
 import bo.edu.uagrm.tienda.exception.PedidoNoPreparableException;
 import bo.edu.uagrm.tienda.exception.ProductosNoDevolviblesException;
 import bo.edu.uagrm.tienda.repository.MovimientoStockRepository;
@@ -57,8 +60,9 @@ import bo.edu.uagrm.tienda.repository.ProductoRepository;
 import bo.edu.uagrm.tienda.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
 
-// Los pedidos de todos los clientes, para el personal (HU-17): verlos, marcarlos listos y entregarlos (HU-28), y
-// registrar la devolución de un «Pago a devolver» (HU-25) o de productos entregados (HU-26). Quién puede cada cosa lo decide SecurityConfig
+// Los pedidos de todos los clientes, para el personal (HU-17): verlos, marcarlos listos, entregarlos
+// (HU-28) o enviarlos (HU-31), y registrar la devolución de un «Pago a devolver» (HU-25) o de productos entregados
+// (HU-26). Quién puede cada cosa lo decide SecurityConfig
 @Service
 @RequiredArgsConstructor
 public class DespachoService {
@@ -102,7 +106,7 @@ public class DespachoService {
 		}
 		return PaginaResponse.from(filas, fila -> new PedidoDespachoResumenResponse(fila.idPedido(), fila.estado(),
 				fila.confirmado(), fila.pagado(), fila.nombreRetira(), fila.cantidadProductos(), fila.total(),
-				fila.canal()));
+				fila.canal(), fila.envio(), fila.transporte() != null));
 	}
 
 	private static Set<EstadoPedido> estadosDe(String estado) {
@@ -127,9 +131,32 @@ public class DespachoService {
 			throw new PedidoNoPreparableException();
 		}
 		pedido.marcarListo(usuarioRepository.getReferenceById(idPersonal), LocalDateTime.now(clock));
+		if (pedido.getEnvio() == null) { // con envío no viene a buscarlo: se le avisa cuando sale (HU-31 RF-8)
+			CorreoDelPedido correo = CorreoDelPedido.de(pedido, pedido.getUsuario());
+			String codigo = pedido.getCodigoRetiro();
+			TrasElCommit.ejecutar(() -> notificadorCorreo.enviarPedidoListo(correo, codigo));
+		}
+		return respuesta(pedido);
+	}
+
+	// HU-31 RF-9 a RF-14: el segundo que llega ya lo ve entregado, así que sale un solo correo
+	@Transactional(isolation = Isolation.READ_COMMITTED)
+	public PedidoDespachoResponse enviar(Long idPedido, Long idPersonal, SalidaRequest datos) {
+		Pedido pedido = bloquear(idPedido);
+		if (!pedido.admiteEnvio()) {
+			throw new PedidoNoEnviableException();
+		}
+		boolean porTrufi = pedido.getEnvio() == TipoEnvio.TRUFI;
+		if (porTrufi && datos.lugar() == null) {
+			throw new CamposInvalidosException("lugar", "es obligatorio");
+		}
+		if (!porTrufi && datos.telefono() == null) {
+			throw new CamposInvalidosException("telefono", "es obligatorio");
+		}
+		pedido.enviar(usuarioRepository.getReferenceById(idPersonal), datos.transporte(), datos.telefono(),
+				porTrufi ? datos.lugar() : null, LocalDateTime.now(clock));
 		CorreoDelPedido correo = CorreoDelPedido.de(pedido, pedido.getUsuario());
-		String codigo = pedido.getCodigoRetiro();
-		TrasElCommit.ejecutar(() -> notificadorCorreo.enviarPedidoListo(correo, codigo));
+		TrasElCommit.ejecutar(() -> notificadorCorreo.enviarPedidoEnCamino(correo));
 		return respuesta(pedido);
 	}
 
@@ -150,10 +177,10 @@ public class DespachoService {
 		String codigo = datos == null ? null : datos.codigo();
 		String motivo = datos == null ? null : datos.motivoSinCodigo();
 		if (codigo == null && motivo == null) {
-			throw campoInvalido("codigo", "es obligatorio si no se dice por qué se entrega sin él");
+			throw new CamposInvalidosException("codigo", "es obligatorio si no se dice por qué se entrega sin él");
 		}
 		if (codigo != null && motivo != null) {
-			throw campoInvalido("motivoSinCodigo", "va solo si se entrega sin el código");
+			throw new CamposInvalidosException("motivoSinCodigo", "va solo si se entrega sin el código");
 		}
 		if (motivo != null) {
 			pedido.entregarSinCodigo(personal, motivo, ahora);
@@ -167,10 +194,6 @@ public class DespachoService {
 		}
 		pedido.entregar(personal, ahora);
 		return respuesta(pedido);
-	}
-
-	private static CamposInvalidosException campoInvalido(String campo, String mensaje) {
-		return new CamposInvalidosException(List.of(new CampoInvalido(campo, mensaje)));
 	}
 
 	// La devolución del dinero de un «Pago a devolver», ya hecha fuera del sistema (HU-25 RF-4). Sin correo ni stock
@@ -278,7 +301,7 @@ public class DespachoService {
 	}
 
 	private static CamposInvalidosException lineasInvalidas(String mensaje) {
-		return new CamposInvalidosException(List.of(new CampoInvalido("lineas", mensaje)));
+		return new CamposInvalidosException("lineas", mensaje);
 	}
 
 	private PedidoDespachoResponse respuesta(Pedido pedido) {

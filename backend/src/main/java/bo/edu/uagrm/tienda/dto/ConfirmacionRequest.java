@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
+import bo.edu.uagrm.tienda.entity.TipoEnvio;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -24,6 +25,12 @@ public record ConfirmacionRequest(
 		@Size(max = 200, message = "admite hasta 200 caracteres")
 		String nota,
 
+		// Nulo si se retira en la tienda. Con envío, el destino es obligatorio (HU-31 RF-3): lo revisa PedidoService
+		TipoEnvio envio,
+
+		@Size(max = 200, message = "admite hasta 200 caracteres")
+		String destino,
+
 		@NotNull(message = "es obligatorio")
 		BigDecimal totalEsperado) {
 
@@ -31,5 +38,6 @@ public record ConfirmacionRequest(
 		nombreRetira = nombreRetira == null ? null : nombreRetira.strip();
 		telefonoRetira = telefonoRetira == null ? null : telefonoRetira.strip();
 		nota = nota == null ? null : nota.strip();
+		destino = envio == null || destino == null || destino.isBlank() ? null : destino.strip();
 	}
 }

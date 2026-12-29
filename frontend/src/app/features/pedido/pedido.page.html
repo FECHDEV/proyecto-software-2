@@ -9,6 +9,7 @@
     <button type="button" class="secundario" (click)="recurso.reload()">Reintentar</button>
   </div>
 } @else if (pedido(); as pedido) {
+  @let envio = envioDe(pedido);
   <a class="salida" routerLink="/mis-pedidos">Mis pedidos</a>
   <div class="cabecera">
     <h1>Pedido N.º&nbsp;{{ pedido.idPedido }}</h1>
@@ -17,7 +18,7 @@
       [class.pendiente]="pedido.estado === 'PENDIENTE_PAGO' || pedido.estado === 'PAGO_A_DEVOLVER'"
       [class.pagado]="pedido.estado === 'PAGADO' || pedido.estado === 'LISTO'"
     >
-      {{ nombresDeEstado[pedido.estado] }}
+      {{ nombreDelEstado(pedido) }}
     </p>
   </div>
 
@@ -47,15 +48,20 @@
         }
         @if (pedido.listo) {
           <!-- HU-28 RF-18 -->
-          Su pedido está listo para retirar desde el {{ fecha(pedido.listo) }} a las {{ hora(pedido.listo) }}.
-        } @else {
+          Su pedido está listo para {{ envio ? 'enviar' : 'retirar' }} desde el {{ fecha(pedido.listo) }} a las
+          {{ hora(pedido.listo) }}.
+        }
+        @if (envio) {
+          <!-- HU-31 RF-11 -->
+          Le avisaremos por correo cuando salga.
+        } @else if (!pedido.listo) {
           Se retira en la tienda{{ pedido.codigoRetiro ? ' con su código' : '' }}.
         }
       </p>
       <!-- HU-14 RF-9 -->
       <a [routerLink]="['/mis-pedidos', pedido.idPedido, 'comprobante']">Ver comprobante</a>
     </section>
-    @if (pedido.codigoRetiro; as codigo) {
+    @if (envio ? null : pedido.codigoRetiro; as codigo) {
       <!-- HU-28 RF-2: la misma ventana del letrero que el tiempo para pagar -->
       <section class="ventana" aria-labelledby="titulo-codigo">
         <h2 id="titulo-codigo" class="solo-lectores">Código de retiro</h2>
@@ -72,6 +78,10 @@
         <!-- HU-23 RF-17: una compra en el mostrador se llevó en el acto -->
         @if (pedido.canal === 'TIENDA' && pedido.entregado) {
           Lo compró en la tienda el {{ fecha(pedido.entregado) }} a las {{ hora(pedido.entregado) }}.
+        } @else if (envio?.transporte && pedido.entregado) {
+          <!-- HU-31 RF-12 -->
+          {{ envio.tipo === 'TRUFI' ? 'Lo enviamos por trufi' : 'Se lo entregamos al delivery' }} el
+          {{ fecha(pedido.entregado) }} a las {{ hora(pedido.entregado) }}.
         } @else if (pedido.entregado) {
           Lo retiraron el {{ fecha(pedido.entregado) }} a las {{ hora(pedido.entregado) }}.
         } @else {
@@ -186,10 +196,49 @@
         </section>
       } @else {
       <section class="retiro" aria-labelledby="titulo-retiro">
-        <h2 id="titulo-retiro"><svg appIcono="store" aria-hidden="true"></svg>Se retira en la tienda</h2>
+        @if (envio) {
+          <h2 id="titulo-retiro"><svg appIcono="truck" aria-hidden="true"></svg>{{ nombresDeEnvio[envio.tipo] }}</h2>
+          <!-- HU-31 RF-2 -->
+          @if (vigente(pedido)) {
+            <p>
+              @if (envio.tipo === 'TRUFI') {
+                El envío lo paga la tienda.
+              } @else {
+                Usted le paga la carrera al delivery cuando lo reciba: no está en el total.
+              }
+            </p>
+          }
+        } @else {
+          <h2 id="titulo-retiro"><svg appIcono="store" aria-hidden="true"></svg>Se retira en la tienda</h2>
+        }
         <dl>
+          @if (envio) {
+            <!-- HU-31 RF-7, RF-12 -->
+            @if (envio.transporte) {
+              <div>
+                <dt>{{ envio.tipo === 'TRUFI' ? 'Empresa' : 'Lo lleva' }}</dt>
+                <dd>{{ envio.transporte }}</dd>
+              </div>
+              @if (envio.lugar) {
+                <div>
+                  <dt>Dónde llega</dt>
+                  <dd>{{ envio.lugar }}</dd>
+                </div>
+              }
+              @if (envio.telefono) {
+                <div>
+                  <dt>Teléfono {{ envio.tipo === 'TRUFI' ? 'de la empresa' : 'del delivery' }}</dt>
+                  <dd><a class="salida" [href]="'tel:' + envio.telefono">{{ envio.telefono }}</a></dd>
+                </div>
+              }
+            }
+            <div>
+              <dt><svg appIcono="map-pin" aria-hidden="true"></svg>Va a</dt>
+              <dd>{{ envio.destino }}</dd>
+            </div>
+          }
           <div>
-            <dt>Retira</dt>
+            <dt>{{ envio ? 'Recibe' : 'Retira' }}</dt>
             <dd>{{ pedido.nombreRetira }}</dd>
           </div>
           <div>
@@ -202,17 +251,26 @@
               <dd>{{ pedido.nota }}</dd>
             </div>
           }
-          @if (pedido.retiro.direccion) {
+          @if (envio && pedido.codigoRetiro; as codigo) {
+            <!-- HU-31 RF-15 -->
             <div>
-              <dt><svg appIcono="map-pin" aria-hidden="true"></svg>Dirección</dt>
-              <dd>{{ pedido.retiro.direccion }}</dd>
+              <dt>Si prefiere pasar por la tienda</dt>
+              <dd>Venga antes de que salga y diga su código: {{ codigo.slice(0, 3) }}&nbsp;{{ codigo.slice(3) }}.</dd>
             </div>
           }
-          @if (pedido.retiro.horario) {
-            <div>
-              <dt><svg appIcono="clock" aria-hidden="true"></svg>Horario</dt>
-              <dd>{{ pedido.retiro.horario }}</dd>
-            </div>
+          @if (!envio || pedido.codigoRetiro) {
+            @if (pedido.retiro.direccion) {
+              <div>
+                <dt><svg appIcono="map-pin" aria-hidden="true"></svg>{{ envio ? 'Dirección de la tienda' : 'Dirección' }}</dt>
+                <dd>{{ pedido.retiro.direccion }}</dd>
+              </div>
+            }
+            @if (pedido.retiro.horario) {
+              <div>
+                <dt><svg appIcono="clock" aria-hidden="true"></svg>Horario</dt>
+                <dd>{{ pedido.retiro.horario }}</dd>
+              </div>
+            }
           }
         </dl>
       </section>

@@ -22,7 +22,7 @@ import { CarritoService } from '../../core/api/carrito.service';
 import { PedidosService } from '../../core/api/pedidos.service';
 import { MOTIVOS_DE_RECOMPRA, Recompra } from '../../core/modelos/carrito';
 import { comoError, comoErrorApi } from '../../core/modelos/error-api';
-import { EstadoDePedido, LineaDePedido, NOMBRES_DE_ESTADO, Pedido } from '../../core/modelos/pedido';
+import { EstadoDePedido, LineaDePedido, envioDe, nombreDelEstadoDe, NOMBRES_DE_ENVIO, Pedido } from '../../core/modelos/pedido';
 import { unidadPara } from '../../core/modelos/producto';
 import { DialogoConfirmacion } from '../../shared/dialogo-confirmacion/dialogo-confirmacion';
 import { fechaCorta, horaCorta } from '../../shared/formato/fechas';
@@ -107,7 +107,9 @@ export class PedidoPage {
 	});
 	protected readonly motivosDeRecompra = MOTIVOS_DE_RECOMPRA;
 
-	protected readonly nombresDeEstado = NOMBRES_DE_ESTADO;
+	protected readonly nombreDelEstado = nombreDelEstadoDe;
+	protected readonly nombresDeEnvio = NOMBRES_DE_ENVIO;
+	protected readonly envioDe = envioDe;
 	protected readonly precio = precio;
 	protected readonly cantidad = cantidad;
 	protected readonly unidadPara = unidadPara;
@@ -147,6 +149,11 @@ export class PedidoPage {
 				untracked(() => this.carrito.carrito.reload());
 			}
 		});
+	}
+
+	// Uno vencido, cancelado o sin stock ya no sale: no se dice quién paga el envío (HU-31 RF-2)
+	protected vigente({ estado }: Pedido): boolean {
+		return ['PENDIENTE_PAGO', 'PAGADO', 'LISTO', 'ENTREGADO'].includes(estado);
 	}
 
 	protected hora(fechaHora: string): string {

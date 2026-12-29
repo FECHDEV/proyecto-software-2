@@ -11,6 +11,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 
+import bo.edu.uagrm.tienda.dto.EnvioResponse;
+import bo.edu.uagrm.tienda.entity.TipoEnvio;
+
 @ExtendWith(OutputCaptureExtension.class)
 class NotificadorCorreoSimuladoTest {
 
@@ -36,7 +39,7 @@ class NotificadorCorreoSimuladoTest {
 	@Test
 	void losCorreosDelPedidoQuedanEnElLogSinElTelefono(CapturedOutput salida) {
 		CorreoDelPedido pedido = new CorreoDelPedido("ana@mail.com", "Ana", 12L, LocalDateTime.of(2026, 10, 26, 14, 5),
-				List.of(), new BigDecimal("215.50"), "Ana Pérez", "70012345");
+				List.of(), new BigDecimal("215.50"), "Ana Pérez", "70012345", null);
 
 		new NotificadorCorreoSimulado().enviarPedidoPagado(pedido);
 		new NotificadorCorreoSimulado().enviarPagoADevolver(pedido);
@@ -49,10 +52,22 @@ class NotificadorCorreoSimuladoTest {
 	@Test
 	void elPedidoListoQuedaEnElLogSinElCodigo(CapturedOutput salida) {
 		CorreoDelPedido pedido = new CorreoDelPedido("ana@mail.com", "Ana", 12L, LocalDateTime.of(2026, 12, 27, 14, 5),
-				List.of(), new BigDecimal("215.50"), "Ana Pérez", "70012345");
+				List.of(), new BigDecimal("215.50"), "Ana Pérez", "70012345", null);
 
 		new NotificadorCorreoSimulado().enviarPedidoListo(pedido, "048213");
 
 		assertThat(salida.getOut()).contains("Pedido listo para retirar N.º 12").doesNotContain("048213");
+	}
+
+	// HU-31 RF-11: sin a dónde va ni el teléfono del delivery
+	@Test
+	void elPedidoEnCaminoQuedaEnElLogSinLaDireccion(CapturedOutput salida) {
+		CorreoDelPedido pedido = new CorreoDelPedido("ana@mail.com", "Ana", 12L, LocalDateTime.of(2026, 12, 29, 14, 5),
+				List.of(), new BigDecimal("215.50"), "Ana Pérez", "70012345",
+				new EnvioResponse(TipoEnvio.DELIVERY, "Calle Sucre 45", "Luis Rojas", "71234567", null));
+
+		new NotificadorCorreoSimulado().enviarPedidoEnCamino(pedido);
+
+		assertThat(salida.getOut()).contains("Pedido en camino N.º 12").doesNotContain("Sucre", "71234567");
 	}
 }

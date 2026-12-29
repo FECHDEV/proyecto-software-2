@@ -32,6 +32,7 @@ const PEDIDO: Pedido = {
   devoluciones: [],
   listo: null,
   codigoRetiro: null,
+  envio: null,
 };
 
 const VACIO: Carrito = { lineas: [], total: 0, cantidadLineas: 0, idPedidoPendiente: null, correoVerificado: true };
@@ -82,6 +83,8 @@ describe('PedidosService', () => {
       nombreRetira: '  Ana Paz ',
       telefonoRetira: ' 70000000',
       nota: '   ',
+      envio: null,
+      destino: 'no va',
       totalEsperado: 171,
     });
     const pedido = http.expectOne({ method: 'POST', url: '/api/pedidos' });
@@ -89,6 +92,8 @@ describe('PedidosService', () => {
       nombreRetira: 'Ana Paz',
       telefonoRetira: '70000000',
       nota: null,
+      envio: null,
+      destino: null,
       totalEsperado: 171,
     });
     pedido.flush(PEDIDO, { status: 201, statusText: 'Created' });
@@ -100,11 +105,38 @@ describe('PedidosService', () => {
     expect(TestBed.inject(CarritoService).carrito.value()?.idPedidoPendiente).toBe(12);
   });
 
+  // HU-31 RF-1
+  it('con envío manda el tipo y el destino', async () => {
+    const pedidos = await servicio();
+
+    const confirmado = pedidos.confirmar({
+      nombreRetira: 'Ana',
+      telefonoRetira: '1',
+      nota: '',
+      envio: 'DELIVERY',
+      destino: ' Calle Sucre 45 ',
+      totalEsperado: 171,
+    });
+    const pedido = http.expectOne({ method: 'POST', url: '/api/pedidos' });
+    expect(pedido.request.body).toMatchObject({ envio: 'DELIVERY', destino: 'Calle Sucre 45' });
+    pedido.flush(PEDIDO, { status: 201, statusText: 'Created' });
+    await confirmado;
+    TestBed.tick();
+    http.expectOne({ method: 'GET', url: '/api/carrito' }).flush(VACIO);
+  });
+
   // HU-12 RF-3: el rechazo trae cada línea con su motivo, y el carrito no se pide de nuevo
   it('si la API rechaza, falla con el código y las líneas', async () => {
     const pedidos = await servicio();
 
-    const confirmado = pedidos.confirmar({ nombreRetira: 'Ana', telefonoRetira: '1', nota: '', totalEsperado: 171 });
+    const confirmado = pedidos.confirmar({
+      nombreRetira: 'Ana',
+      telefonoRetira: '1',
+      nota: '',
+      envio: null,
+      destino: '',
+      totalEsperado: 171,
+    });
     http.expectOne('/api/pedidos').flush(
       {
         status: 409,

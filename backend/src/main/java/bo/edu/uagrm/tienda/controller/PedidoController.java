@@ -15,6 +15,7 @@ import bo.edu.uagrm.tienda.dto.CancelacionResponse;
 import bo.edu.uagrm.tienda.dto.ComprobanteResponse;
 import bo.edu.uagrm.tienda.dto.ConfirmacionRequest;
 import bo.edu.uagrm.tienda.dto.MisPedidosResponse;
+import bo.edu.uagrm.tienda.dto.OpcionesDeEnvioResponse;
 import bo.edu.uagrm.tienda.dto.PedidoResponse;
 import bo.edu.uagrm.tienda.dto.RetiroResponse;
 import bo.edu.uagrm.tienda.service.PedidoService;
@@ -43,6 +44,12 @@ public class PedidoController {
 	@GetMapping("/retiro")
 	public RetiroResponse retiro() {
 		return pedidoService.retiro();
+	}
+
+	// Cómo se puede enviar y a dónde fue el último envío de esta cuenta (HU-31)
+	@GetMapping("/envio")
+	public OpcionesDeEnvioResponse opcionesDeEnvio(@AuthenticationPrincipal Long idUsuario) {
+		return pedidoService.opcionesDeEnvio(idUsuario);
 	}
 
 	@PostMapping

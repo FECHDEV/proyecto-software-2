@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
+import bo.edu.uagrm.tienda.config.EnvioProperties;
 import bo.edu.uagrm.tienda.config.RetiroProperties;
 import bo.edu.uagrm.tienda.dto.CancelacionResponse;
 import bo.edu.uagrm.tienda.dto.CobroResponse;
@@ -28,6 +29,7 @@ import bo.edu.uagrm.tienda.dto.ComprobanteResponse;
 import bo.edu.uagrm.tienda.dto.ConfirmacionRequest;
 import bo.edu.uagrm.tienda.dto.EstadoLineaCarrito;
 import bo.edu.uagrm.tienda.dto.MisPedidosResponse;
+import bo.edu.uagrm.tienda.dto.OpcionesDeEnvioResponse;
 import bo.edu.uagrm.tienda.dto.PaginaResponse;
 import bo.edu.uagrm.tienda.dto.PedidoResponse;
 import bo.edu.uagrm.tienda.dto.PedidoResumenResponse;
@@ -42,7 +44,9 @@ import bo.edu.uagrm.tienda.entity.MovimientoStock;
 import bo.edu.uagrm.tienda.entity.Pedido;
 import bo.edu.uagrm.tienda.entity.PrecioDeVenta;
 import bo.edu.uagrm.tienda.entity.Producto;
+import bo.edu.uagrm.tienda.entity.TipoEnvio;
 import bo.edu.uagrm.tienda.entity.Usuario;
+import bo.edu.uagrm.tienda.exception.CamposInvalidosException;
 import bo.edu.uagrm.tienda.exception.CarritoVacioException;
 import bo.edu.uagrm.tienda.exception.CorreoSinVerificarException;
 import bo.edu.uagrm.tienda.exception.PedidoNoEncontradoException;
@@ -89,6 +93,7 @@ public class PedidoService {
 	private final MovimientoStockRepository movimientoRepository;
 	private final CobroRepository cobroRepository;
 	private final RetiroProperties retiroProperties;
+	private final EnvioProperties envioProperties;
 	private final PreciosDeVenta preciosDeVenta;
 	private final Clock clock;
 
@@ -100,9 +105,32 @@ public class PedidoService {
 		return RetiroResponse.de(retiroProperties.direccion(), retiroProperties.horario());
 	}
 
+	// HU-31 RF-1, RF-4, RF-6
+	@Transactional(readOnly = true)
+	public OpcionesDeEnvioResponse opcionesDeEnvio(Long idUsuario) {
+		return new OpcionesDeEnvioResponse(envioProperties.ciudad(), envioProperties.minimoTrufi(),
+				ultimoDestino(idUsuario, TipoEnvio.DELIVERY), ultimoDestino(idUsuario, TipoEnvio.TRUFI));
+	}
+
+	private String ultimoDestino(Long idUsuario, TipoEnvio tipo) {
+		return pedidoRepository.findFirstByUsuario_IdUsuarioAndEnvioOrderByIdPedidoDesc(idUsuario, tipo)
+				.map(Pedido::getDestino).orElse(null);
+	}
+
+	// HU-31 RF-5: con el total del servidor, ya con descuentos
+	private void revisarMinimoDeTrufi(Pedido pedido) {
+		BigDecimal minimo = envioProperties.minimoTrufi();
+		if (pedido.getEnvio() == TipoEnvio.TRUFI && minimo != null && pedido.getTotal().compareTo(minimo) < 0) {
+			throw new CamposInvalidosException("envio", "es para pedidos de %s o más".formatted(FormatoBolivia.dinero(minimo)));
+		}
+	}
+
 	// Todo o nada, en una sola transacción (RF-2, RF-3)
 	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public PedidoResponse confirmar(Long idUsuario, ConfirmacionRequest solicitud) {
+		if (solicitud.envio() != null && solicitud.destino() == null) {
+			throw new CamposInvalidosException("destino", "es obligatorio para enviarlo"); // HU-31 RF-3
+		}
 		Usuario cliente = bloquearCliente(idUsuario);
 		// Con la cuenta bloqueada, una verificación simultánea ya terminó o espera (HU-20 RF-6)
 		if (!cliente.isCorreoVerificado()) {
@@ -139,6 +167,9 @@ public class PedidoService {
 		}
 		Pedido pedido = Pedido.confirmar(cliente, solicitud.nombreRetira(), solicitud.telefonoRetira(),
 				solicitud.nota(), ahora, ahora.plus(VIGENCIA));
+		if (solicitud.envio() != null) {
+			pedido.conEnvio(solicitud.envio(), solicitud.destino());
+		}
 		// HU-24 RF-15: con el descuento de hoy, calculado en el servidor
 		Map<Long, PrecioDeVenta> precios = preciosDeVenta.para(lineas.stream().map(LineaCarrito::getProducto).toList());
 		lineas.forEach(linea -> pedido.agregarLinea(linea.getProducto(), linea.getCantidad(),
@@ -148,6 +179,7 @@ public class PedidoService {
 		if (pedido.getTotal().compareTo(solicitud.totalEsperado()) != 0) {
 			throw new TotalCambiadoException(pedido.getTotal());
 		}
+		revisarMinimoDeTrufi(pedido);
 		pedidoRepository.save(pedido);
 		for (LineaPedido linea : pedido.getLineas()) {
 			Producto producto = linea.getProducto();
@@ -242,7 +274,8 @@ public class PedidoService {
 				.findFirst().map(pedido -> PedidoResumenResponse.from(pedido, ahora)).orElse(null);
 		return new MisPedidosResponse(pendiente,
 				PaginaResponse.from(filas, fila -> PedidoResumenResponse.de(fila.idPedido(), fila.estado(),
-						fila.confirmado(), fila.cantidadProductos(), fila.total(), fila.vence(), fila.canal(), ahora)));
+						fila.confirmado(), fila.cantidadProductos(), fila.total(), fila.vence(), fila.canal(),
+						fila.envio(), fila.transporte() != null, ahora)));
 	}
 
 	// Uno que ya pasó la hora no cuenta, aunque todavía no se haya vencido (las escrituras del carrito no vencen), salvo

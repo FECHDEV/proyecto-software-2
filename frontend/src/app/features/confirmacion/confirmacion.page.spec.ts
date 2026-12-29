@@ -9,7 +9,7 @@ import { PedidosService } from '../../core/api/pedidos.service';
 import { Carrito, LineaDeCarrito } from '../../core/modelos/carrito';
 import { ErrorApi } from '../../core/modelos/error-api';
 import { CARGAR_PAGINA } from '../../core/navegacion/version-nueva';
-import { DatosDeConfirmacion, Pedido, Retiro } from '../../core/modelos/pedido';
+import { DatosDeConfirmacion, OpcionesDeEnvio, Pedido, Retiro } from '../../core/modelos/pedido';
 import { Usuario } from '../../core/modelos/usuario';
 import { SesionService } from '../../core/sesion/sesion.service';
 import { ConfirmacionPage } from './confirmacion.page';
@@ -73,6 +73,22 @@ class PedidosFalso {
   readonly confirmar = vi.fn((_datos: DatosDeConfirmacion): Promise<Pedido> => Promise.resolve(PEDIDO));
   readonly errorDeRetiro = signal<unknown>(undefined);
   readonly recargarRetiro = vi.fn(() => true);
+  readonly envio = {
+    value: signal<OpcionesDeEnvio | undefined>({
+      ciudad: 'Montero',
+      minimoTrufi: 200,
+      ultimaDireccion: null,
+      ultimaLocalidad: null,
+    }),
+    error: signal<unknown>(undefined),
+    reload: vi.fn(() => true),
+    hasValue(): boolean {
+      return this.value() !== undefined;
+    },
+  };
+  opcionesDeEnvio() {
+    return this.envio;
+  }
   retiro() {
     const valor = this.datosDeRetiro;
     return {
@@ -161,7 +177,7 @@ describe('ConfirmacionPage', () => {
     expect(texto(fila('Martillo'))).toContain('Bs 171,00');
     expect(texto(fila('Cable'))).toContain('Bs 30,00');
     expect(texto(pantalla().querySelector('.total'))).toContain('Bs 201,00');
-    expect(texto()).toContain('Se retira en la tienda');
+    expect(texto()).toContain('Lo retiro en la tienda');
     expect(campo('nombreRetira').value).toBe('Ana Paz');
     expect(campo('telefonoRetira').value).toBe('70000000');
     expect(campo('nota').value).toBe('');
@@ -182,6 +198,8 @@ describe('ConfirmacionPage', () => {
       nombreRetira: 'Luis Rojas',
       telefonoRetira: '71234567',
       nota: 'Retira mi hermano',
+      envio: null,
+      destino: '',
       totalEsperado: 201,
     });
     expect(TestBed.inject(Router).url).toBe('/mis-pedidos/12');
@@ -226,7 +244,7 @@ describe('ConfirmacionPage', () => {
 
     expect(campo('nombreRetira').value.length).toBe(160);
     await confirmar();
-    expect(pedidos.confirmar).toHaveBeenCalled();
+    expect(pedidos.confirmar.mock.calls[0][0].envio).toBeNull();
   });
 
   // HU-12 RF-6
@@ -238,7 +256,7 @@ describe('ConfirmacionPage', () => {
     await confirmar();
 
     expect(pedidos.confirmar).not.toHaveBeenCalled();
-    expect(texto()).toContain('Escriba el nombre de quien retira.');
+    expect(texto()).toContain('Escriba el nombre de quien lo recibe.');
     expect(texto()).toContain('El teléfono admite hasta 20 caracteres.');
     expect(document.activeElement?.id).toBe('nombreRetira');
 
@@ -335,7 +353,7 @@ describe('ConfirmacionPage', () => {
     expect(texto()).toContain('Lunes a sábado, de 8:00 a 18:00');
 
     await abrir(CON_DOS, { direccion: null, horario: null });
-    expect(texto()).not.toContain('Dirección');
+    expect(pantalla().querySelector('.retiro dl')).toBeNull();
     expect(texto()).not.toContain('Horario');
   });
 
@@ -352,5 +370,123 @@ describe('ConfirmacionPage', () => {
     )!;
     reintentar.click();
     expect(pedidos.recargarRetiro).toHaveBeenCalled();
+  });
+
+  async function elegir(entrega: string): Promise<void> {
+    pantalla().querySelector<HTMLInputElement>(`input[type="radio"][value="${entrega}"]`)!.click();
+    await harness.fixture.whenStable();
+  }
+
+  // HU-31 RF-1, RF-2, RF-4
+  it('ofrece retirarlo, un delivery en la ciudad o el trufi con su mínimo', async () => {
+    await abrir();
+
+    expect(pantalla().querySelector<HTMLInputElement>('input[type="radio"]:checked')?.value).toBe('RETIRO');
+    expect(texto()).toContain('Con delivery en Montero');
+    expect(texto()).toContain('Usted le paga la carrera al delivery');
+    expect(texto()).toContain('Por trufi, fuera de Montero');
+    expect(texto()).toContain('Para pedidos de Bs 200,00 o más.');
+    expect(campo('destino')).toBeNull();
+  });
+
+  // HU-31 RF-1, RF-3
+  it('con delivery pide la dirección y la manda', async () => {
+    await abrir();
+    await elegir('DELIVERY');
+    expect(texto()).toContain('Quién lo recibe');
+
+    await confirmar();
+    expect(pedidos.confirmar).not.toHaveBeenCalled();
+    expect(texto(pantalla().querySelector('#error-destino'))).toContain('Escriba la dirección donde lo recibe.');
+    expect(document.activeElement?.id).toBe('destino');
+
+    await escribir('destino', 'x'.repeat(201));
+    expect(texto(pantalla().querySelector('#error-destino'))).toContain('200 caracteres');
+    await escribir('destino', 'Calle Sucre 45');
+    await confirmar();
+    expect(pedidos.confirmar.mock.calls[0][0]).toMatchObject({ envio: 'DELIVERY', destino: 'Calle Sucre 45' });
+  });
+
+  // HU-31 RF-6: lo del último envío de cada tipo, y probar otra opción no borra lo escrito
+  it('propone el último destino de cada tipo', async () => {
+    await abrir();
+    pedidos.envio.value.set({
+      ciudad: 'Montero',
+      minimoTrufi: null,
+      ultimaDireccion: 'Calle Sucre 45',
+      ultimaLocalidad: 'Yapacaní',
+    });
+    await harness.fixture.whenStable();
+
+    await elegir('DELIVERY');
+    expect(campo('destino').value).toBe('Calle Sucre 45');
+    await escribir('destino', 'Calle Bolívar 7');
+    await elegir('TRUFI');
+    expect(campo('destino').value).toBe('Yapacaní');
+    expect(texto()).not.toContain('Para pedidos de');
+    await elegir('DELIVERY');
+    expect(campo('destino').value).toBe('Calle Bolívar 7');
+  });
+
+  // HU-31 RF-5
+  it('si no llega al mínimo del trufi lo dice en las opciones', async () => {
+    await abrir();
+    pedidos.confirmar.mockRejectedValue({
+      status: 400,
+      detail: 'x',
+      codigo: 'DATOS_INVALIDOS',
+      errores: [{ campo: 'envio', mensaje: 'es para pedidos de Bs 200,00 o más' }],
+    });
+    await elegir('TRUFI');
+    await escribir('destino', 'Yapacaní');
+
+    await confirmar();
+
+    expect(texto(pantalla().querySelector('#error-envio'))).toContain(
+      'El envío por trufi es para pedidos de Bs 200,00 o más.',
+    );
+    expect(document.activeElement?.id).toBe('envio');
+  });
+
+  // HU-31, caso límite: sin las opciones queda el retiro
+  it('si no cargan las opciones de envío deja retirarlo y reintentar', async () => {
+    await abrir();
+    await elegir('DELIVERY');
+    pedidos.envio.value.set(undefined);
+    pedidos.envio.error.set(new Error('sin conexión'));
+    await harness.fixture.whenStable();
+
+    expect(texto()).toContain('No pudimos cargar las opciones de envío.');
+    expect(pantalla().querySelectorAll('input[type="radio"]')).toHaveLength(1);
+    await confirmar();
+    expect(pedidos.confirmar).toHaveBeenCalled();
+  });
+
+  // HU-31 RF-6 (revisión de código): la dirección escrita no se cambia sola por la del último envío
+  it('las opciones que llegan después no pisan lo escrito', async () => {
+    await abrir();
+    await elegir('DELIVERY');
+    await escribir('destino', 'Calle Nueva 9');
+    pedidos.envio.value.set({ ciudad: 'Montero', minimoTrufi: null, ultimaDireccion: 'Calle Sucre 45', ultimaLocalidad: null });
+    await harness.fixture.whenStable();
+    expect(campo('destino').value).toBe('Calle Nueva 9');
+  });
+
+  // HU-31 RF-5 (revisión de código)
+  it('al cambiar de opción se va el rechazo de la anterior', async () => {
+    await abrir();
+    pedidos.confirmar.mockRejectedValue({
+      status: 400,
+      detail: 'x',
+      codigo: 'DATOS_INVALIDOS',
+      errores: [{ campo: 'envio', mensaje: 'es para pedidos de Bs 200,00 o más' }],
+    });
+    await elegir('TRUFI');
+    await escribir('destino', 'Yapacaní');
+    await confirmar();
+    expect(texto()).toContain('o más.');
+
+    await elegir('DELIVERY');
+    expect(pantalla().querySelector('#error-envio')).toBeNull();
   });
 });

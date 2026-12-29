@@ -1,0 +1,79 @@
+@let envio = ficha().envio!;
+@let porTrufi = envio.tipo === 'TRUFI';
+<button type="button" class="principal abrir" [attr.aria-disabled]="enviando() ? 'true' : null" (click)="abrir()">
+  {{ porTrufi ? 'Enviar por trufi' : 'Enviar con delivery' }}
+</button>
+
+<dialog #dialogo aria-labelledby="titulo-salida" [attr.aria-describedby]="porTrufi ? 'mensaje-salida gasto-salida' : 'mensaje-salida'" (cancel)="cancelar($event)">
+  <form (submit)="registrar($event)" novalidate>
+    <h2 id="titulo-salida">Enviar el pedido N.º&nbsp;{{ ficha().idPedido }}</h2>
+    <p id="mensaje-salida">
+      Va a {{ envio.destino }}. Al registrarlo, el cliente recibe un correo con estos datos. No se puede deshacer.
+    </p>
+    @if (porTrufi) {
+      <!-- HU-31 RF-17 -->
+      <p class="sin-intentos" id="gasto-salida">
+        El envío lo paga la tienda. Anote lo que costó como un retiro de su caja, con el motivo «Encomienda del pedido
+        N.º&nbsp;{{ ficha().idPedido }}».
+      </p>
+    }
+
+    <div class="campo">
+      <label for="salida-transporte">{{ porTrufi ? 'Empresa de trufis' : 'Nombre del delivery' }}</label>
+      <input
+        id="salida-transporte"
+        type="text"
+        autocomplete="off"
+        [formField]="formulario.transporte"
+        [attr.aria-invalid]="mensajeDe('transporte') ? 'true' : null"
+        [attr.aria-describedby]="mensajeDe('transporte') ? 'error-transporte' : null"
+      />
+      @if (mensajeDe('transporte'); as mensaje) {
+        <p class="error" id="error-transporte" role="alert">{{ mensaje }}</p>
+      }
+    </div>
+
+    @if (!formulario.lugar().hidden()) {
+      <div class="campo">
+        <label for="salida-lugar">Dónde llega</label>
+        <input
+          id="salida-lugar"
+          type="text"
+          autocomplete="off"
+          [formField]="formulario.lugar"
+          [attr.aria-invalid]="mensajeDe('lugar') ? 'true' : null"
+          [attr.aria-describedby]="mensajeDe('lugar') ? 'error-lugar' : 'ayuda-lugar'"
+        />
+        <p class="ayuda" id="ayuda-lugar">La oficina o la parada donde el cliente lo recoge.</p>
+        @if (mensajeDe('lugar'); as mensaje) {
+          <p class="error" id="error-lugar" role="alert">{{ mensaje }}</p>
+        }
+      </div>
+    }
+
+    <div class="campo">
+      <label for="salida-telefono">{{ porTrufi ? 'Teléfono de la empresa (opcional)' : 'Teléfono del delivery' }}</label>
+      <input
+        id="salida-telefono"
+        type="tel"
+        inputmode="tel"
+        autocomplete="off"
+        [formField]="formulario.telefono"
+        [attr.aria-invalid]="mensajeDe('telefono') ? 'true' : null"
+        [attr.aria-describedby]="mensajeDe('telefono') ? 'error-telefono' : null"
+      />
+      @if (mensajeDe('telefono'); as mensaje) {
+        <p class="error" id="error-telefono" role="alert">{{ mensaje }}</p>
+      }
+    </div>
+
+    <div class="botones">
+      <button type="button" class="secundario" [attr.aria-disabled]="enviando() ? 'true' : null" (click)="cancelar()">
+        Cancelar
+      </button>
+      <button type="submit" class="principal" [attr.aria-disabled]="enviando() ? 'true' : null">
+        {{ enviando() ? 'Registrando…' : 'Registrar envío' }}
+      </button>
+    </div>
+  </form>
+</dialog>

@@ -17,7 +17,7 @@ solo las secciones que tocan la tarea. Al agregar una decisión, sumarla al
 - **[Seguridad](#seguridad)**: [`Usuario` es una sola clase con `rol` enumerado](#usuario-es-una-sola-clase-con-rol-enumerado) · [Autenticación por JWT stateless](#autenticación-por-jwt-stateless) · [Contraseñas con BCrypt](#contraseñas-con-bcrypt) · [Administrador inicial al arrancar](#administrador-inicial-al-arrancar) · [Registro](#registro) · [Inicio de sesión](#inicio-de-sesión) · [Recuperación de contraseña](#recuperación-de-contraseña) · [Verificación del correo](#verificación-del-correo) · [Datos personales](#datos-personales) · [Gestión de usuarios](#gestión-de-usuarios) · [Política de contenido](#política-de-contenido)
 - **[Notificaciones](#notificaciones)**: [Envío de correo detrás de `NotificadorCorreo`](#envío-de-correo-detrás-de-notificadorcorreo) · [Gmail por SMTP, sin servidor de correo propio](#gmail-por-smtp-sin-servidor-de-correo-propio) · [Correos del pedido](#correos-del-pedido)
 - **[Sistema de diseño (frontend)](#sistema-de-diseño-frontend)**: [La aplicación es un producto, no un trabajo académico](#la-aplicación-es-un-producto-no-un-trabajo-académico) · [Lo visual vive en `DESIGN.md`](#lo-visual-vive-en-designmd) · [Decisiones técnicas del frontend](#decisiones-técnicas-del-frontend) · [ESLint](#eslint)
-- **[Decisiones del proyecto](#decisiones-del-proyecto)**: [Tienda propia, no marketplace](#tienda-propia-no-marketplace) · [Roles de la tienda](#roles-de-la-tienda) · [Pago con Libélula, sin facturación SIAT](#pago-con-libélula-sin-facturación-siat) · [Rediseño del frontend dentro del flujo](#rediseño-del-frontend-dentro-del-flujo) · [Rubro: ferretería, con vista 3D](#rubro-ferretería-con-vista-3d) · [Visor 3D y modelos](#visor-3d-y-modelos) · [Categorías del catálogo](#categorías-del-catálogo) · [Productos](#productos) · [Inventario](#inventario) · [Catálogo público](#catálogo-público) · [Detalle del producto](#detalle-del-producto) · [Carrito](#carrito) · [Pedidos](#pedidos) · [Pagos](#pagos) · [Reportes](#reportes) · [Exportar reportes](#exportar-reportes) · [Catálogo de demostración](#catálogo-de-demostración) · [Fotos achicadas](#fotos-achicadas) · [Venta en tienda](#venta-en-tienda) · [Descuentos](#descuentos) · [Devolución del dinero](#devolución-del-dinero) · [Devolución de productos](#devolución-de-productos) · [Cierre de caja](#cierre-de-caja) · [Listo para retirar y código de retiro](#listo-para-retirar-y-código-de-retiro) · [Volver a comprar](#volver-a-comprar)
+- **[Decisiones del proyecto](#decisiones-del-proyecto)**: [Tienda propia, no marketplace](#tienda-propia-no-marketplace) · [Roles de la tienda](#roles-de-la-tienda) · [Pago con Libélula, sin facturación SIAT](#pago-con-libélula-sin-facturación-siat) · [Rediseño del frontend dentro del flujo](#rediseño-del-frontend-dentro-del-flujo) · [Rubro: ferretería, con vista 3D](#rubro-ferretería-con-vista-3d) · [Visor 3D y modelos](#visor-3d-y-modelos) · [Categorías del catálogo](#categorías-del-catálogo) · [Productos](#productos) · [Inventario](#inventario) · [Catálogo público](#catálogo-público) · [Detalle del producto](#detalle-del-producto) · [Carrito](#carrito) · [Pedidos](#pedidos) · [Pagos](#pagos) · [Reportes](#reportes) · [Exportar reportes](#exportar-reportes) · [Catálogo de demostración](#catálogo-de-demostración) · [Fotos achicadas](#fotos-achicadas) · [Venta en tienda](#venta-en-tienda) · [Descuentos](#descuentos) · [Devolución del dinero](#devolución-del-dinero) · [Devolución de productos](#devolución-de-productos) · [Cierre de caja](#cierre-de-caja) · [Listo para retirar y código de retiro](#listo-para-retirar-y-código-de-retiro) · [Volver a comprar](#volver-a-comprar) · [Envío a domicilio](#envío-a-domicilio)
 
 ---
 
@@ -724,6 +724,8 @@ le escribe a la cuenta que hizo el pedido en dos momentos:
 - *27/12/2026 (HU-28):* se suma **«Pedido listo para retirar»,** cuando el
   personal lo marca, con el código de retiro, quién retira, la dirección, el
   horario y el enlace. «Pedido pagado» dice dónde está el código, sin escribirlo.
+- *29/12/2026 (HU-31):* se suma **«Pedido en camino»,** cuando sale un pedido con
+  envío. En esos pedidos no sale «Pedido listo para retirar».
 
 **Motivo:** el comprobante de la pasarela es del dinero; el del pedido lo
 tiene solo la tienda. Con la devolución fuera del sistema, el teléfono que
@@ -1269,7 +1271,8 @@ retira en la tienda.
   el sistema.
 - **Solo retiro en la tienda:** sin envío ni costo de envío. Se piden el
   nombre y el teléfono de quien retira (llenos con los de la cuenta,
-  editables) y una nota opcional; el pedido guarda una copia.
+  editables) y una nota opcional; el pedido guarda una copia. *29/12/2026
+  (HU-31):* cambió: también se envía (ver «Envío a domicilio»).
 - **Todo o nada:** si para alguna línea no alcanza el stock, no se confirma
   nada y el carrito marca la línea, sin revelar cuánto hay. El rechazo dice
   si alcanza, nunca cuánto; probando cantidades se podría deducir el stock,
@@ -1918,3 +1921,33 @@ comprar» lleva sus productos al carrito.
 **Motivo:** repetir una compra obligaba a buscar cada producto otra vez. Sumar es
 lo que ya hace el carrito, y agregar algo que no se puede comprar solo obligaría
 a quitarlo antes de confirmar.
+
+### Envío a domicilio
+
+*29/12/2026, HU-31, decisiones de Fabio.* **Cambia «Solo retiro en la tienda» de
+«Pedidos»** (19/10/2026). El Cliente elige al confirmar cómo lo recibe, y paga el
+pedido igual que siempre: **la tienda no cobra el envío**.
+
+- **En la ciudad, con un delivery de afuera.** Un Empleado lo llama y le da el
+  paquete; el delivery le cobra al Cliente solo la carrera. Se anotan su nombre y
+  su teléfono, que el Cliente ve.
+- **Fuera de la ciudad, por trufi.** La encomienda la paga la tienda. Se anotan la
+  empresa, dónde llega y, si hay, su teléfono.
+- **Al salir, el pedido queda cerrado** («Entregado al delivery» o «Enviado por
+  trufi»). Por dentro es «Entregado», y los 7 días para devolver corren desde ahí.
+- **Compra mínima para el envío por trufi,** opcional: `TIENDA_ENVIO_MINIMO_TRUFI`.
+  La ciudad es `TIENDA_ENVIO_CIUDAD` (Montero si no se configura): cada instalación
+  pone la suya.
+- **Lo que costó la encomienda** se anota como un retiro de la caja (HU-27). La
+  pantalla lo recuerda; no va a los reportes.
+- **Un solo correo,** «Pedido en camino», cuando sale.
+- **Si el Cliente pasa antes por la tienda,** se le entrega con su código. De retiro
+  a envío no se cambia después de confirmar.
+- **Se recuerda la dirección** del último envío, sin una libreta de direcciones.
+- **El reparto propio** (repartidores, zonas, tarifas) queda para cuando el negocio
+  crezca.
+
+**Motivo:** la tienda no tiene repartidores, y así envía sin calcular tarifas ni
+seguir un viaje que no controla. Cerrar el pedido al salir evita que quede abierto
+esperando que alguien avise que llegó. Sin un mínimo, la encomienda de una compra
+chica costaría más que lo vendido.
