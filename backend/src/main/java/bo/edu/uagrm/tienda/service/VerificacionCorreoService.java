@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import bo.edu.uagrm.tienda.entity.Usuario;
 import bo.edu.uagrm.tienda.entity.VerificacionCorreo;
 import bo.edu.uagrm.tienda.exception.CorreoYaVerificadoException;
+import bo.edu.uagrm.tienda.exception.ErrorNegocioException;
 import bo.edu.uagrm.tienda.exception.SesionSinCuentaActivaException;
 import bo.edu.uagrm.tienda.exception.TokenVerificacionInvalidoException;
 import bo.edu.uagrm.tienda.exception.UsuarioNoEncontradoException;
@@ -27,7 +28,7 @@ public class VerificacionCorreoService {
 	private final NotificadorCorreo notificadorCorreo;
 	private final LimiteReenviosVerificacion limiteReenvios;
 	private final LimiteReenviosDelDia limiteReenviosDelDia;
-	private final LimiteCorreosPorIp limiteCorreos;
+	private final LimiteReenviosPorIp limitePorIp;
 	private final Clock clock;
 
 	// La cuenta llega bloqueada o recién creada. A una desactivada o ya verificada no se le envía nada (RF-11, RF-12)
@@ -57,11 +58,26 @@ public class VerificacionCorreoService {
 		if (usuario.isCorreoVerificado()) {
 			throw new CorreoYaVerificadoException();
 		}
-		limiteReenvios.registrarIntento(usuario.getCorreo(), LimiteReenviosVerificacion.SIN_IP);
-		limiteReenviosDelDia.registrarIntento(usuario.getCorreo(), LimiteReenviosVerificacion.SIN_IP);
-		limiteCorreos.registrarIntento(ip);
+		contarReenvio(usuario.getCorreo(), ip);
 		iniciar(usuario);
 		return usuario;
+	}
+
+	// Un reenvío que rechaza uno de los límites no gasta los otros: no salió ningún correo
+	private void contarReenvio(String correo, String ip) {
+		limitePorIp.registrarIntento(ip);
+		try {
+			limiteReenviosDelDia.registrarIntento(correo, LimiteReenviosVerificacion.SIN_IP);
+			try {
+				limiteReenvios.registrarIntento(correo, LimiteReenviosVerificacion.SIN_IP);
+			} catch (ErrorNegocioException rechazo) {
+				limiteReenviosDelDia.anularIntento(correo, LimiteReenviosVerificacion.SIN_IP);
+				throw rechazo;
+			}
+		} catch (ErrorNegocioException rechazo) {
+			limitePorIp.anularIntento(ip);
+			throw rechazo;
+		}
 	}
 
 	// El id de la cuenta se lee sin bloqueo y sin cargar el enlace, que se trae recién con la cuenta bloqueada: una

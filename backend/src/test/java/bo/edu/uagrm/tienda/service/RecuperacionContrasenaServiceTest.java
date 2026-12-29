@@ -60,7 +60,7 @@ class RecuperacionContrasenaServiceTest {
 	@BeforeEach
 	void crearServicio() {
 		servicio = new RecuperacionContrasenaService(usuarioRepository, recuperacionRepository, passwordEncoder,
-				notificadorCorreo, new LimiteSolicitudesRecuperacion(RELOJ), new LimiteCorreosPorIp(RELOJ),
+				notificadorCorreo, new LimiteSolicitudesRecuperacion(RELOJ), new LimiteRecuperacionesPorIp(RELOJ),
 				limiteIntentos, RELOJ);
 	}
 

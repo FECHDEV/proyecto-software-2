@@ -246,8 +246,16 @@ describe('RestablecerPage', () => {
 
   // Pegar otro enlace en la misma pestaña solo cambia lo de después de «#»
   it('con otro enlace en la misma pestaña usa el nuevo', async () => {
+    autenticacion.respuesta = Promise.reject({ status: 400, detail: 'x', codigo: 'TOKEN_RECUPERACION_INVALIDO' });
+    escribir('nueva-clave');
+    await enviar();
+    expect(fijo.nativeElement.querySelector('[role="alert"]')).not.toBeNull();
+
+    autenticacion.respuesta = Promise.resolve();
+    autenticacion.llamadas = [];
     fragmento.next('token=otro-token');
     fijo.detectChanges();
+    expect(fijo.nativeElement.querySelector('[role="alert"]')).toBeNull();
     escribir('nueva-clave');
     await enviar();
 

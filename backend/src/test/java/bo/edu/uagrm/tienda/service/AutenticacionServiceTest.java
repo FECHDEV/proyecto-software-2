@@ -74,7 +74,7 @@ class AutenticacionServiceTest {
 				new LimiteIntentosPorIp(RELOJ));
 	}
 
-	// Revisión de seguridad (29/12/2026): pocas contraseñas contra muchas cuentas también se frenan
+	// HU-02 RF-14: pocas contraseñas contra muchas cuentas también se frenan
 	@Test
 	void treintaFallidosDesdeUnaIpLaBloqueanAunqueCambieElCorreo() {
 		for (int i = 0; i < 30; i++) {
@@ -91,6 +91,7 @@ class AutenticacionServiceTest {
 				.isInstanceOf(CredencialesIncorrectasException.class);
 	}
 
+	// HU-02 RF-14
 	@Test
 	void entrarBienNoGastaElLimiteDeLaIpNiLoReinicia() {
 		given(usuarioRepository.findByCorreo(anyString())).willReturn(Optional.empty());

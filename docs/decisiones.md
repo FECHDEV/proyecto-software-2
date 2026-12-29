@@ -696,9 +696,12 @@ simulador y en el adaptador.
 *29/12/2026 (revisión de seguridad, pedido de Fabio).* Los correos de
 verificación y de recuperación llegan a direcciones que nadie verificó:
 
-- **Tope diario:** 5 reenvíos de la verificación por cuenta y 20 correos de los
-  dos tipos por IP (429 `CORREOS_DEL_DIA_EXCEDIDOS`), además de los límites de 15
-  minutos. **Motivo:** una sola persona podía agotar los envíos diarios de Gmail, y
+- **Tope diario:** 5 reenvíos de la verificación por cuenta, 20 reenvíos por IP y 20
+  recuperaciones por IP (429 `CORREOS_DEL_DIA_EXCEDIDOS`), además de los límites de
+  15 minutos. El correo del registro lo frena el límite de registros (5 por hora).
+  Van aparte porque la recuperación no pide sesión: juntos, cualquiera podía dejar
+  a su conexión sin verificar cuentas. **Riesgo aceptado:** 20 pedidos falsos dejan
+  a esa misma conexión sin recuperar contraseñas por un día. **Motivo:** una sola persona podía agotar los envíos diarios de Gmail, y
   sin correo nadie verifica su cuenta ni compra.
 - **No llevan el nombre:** quien registraba un correo ajeno podía mandarle un
   mensaje suyo escrito como nombre.

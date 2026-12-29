@@ -48,8 +48,8 @@ import bo.edu.uagrm.tienda.exception.TokenVerificacionInvalidoException;
 import bo.edu.uagrm.tienda.repository.UsuarioRepository;
 import bo.edu.uagrm.tienda.service.AdministradorInicial;
 import bo.edu.uagrm.tienda.service.GestionUsuariosService;
-import bo.edu.uagrm.tienda.service.LimiteCorreosPorIp;
 import bo.edu.uagrm.tienda.service.LimiteReenviosDelDia;
+import bo.edu.uagrm.tienda.service.LimiteReenviosPorIp;
 import bo.edu.uagrm.tienda.service.LimiteReenviosVerificacion;
 import bo.edu.uagrm.tienda.service.NotificadorCorreo;
 import bo.edu.uagrm.tienda.service.TokenRecuperacion;
@@ -97,7 +97,7 @@ class VerificacionCorreoIntegracionTest {
 	private LimiteReenviosDelDia limiteReenviosDelDia;
 
 	@Autowired
-	private LimiteCorreosPorIp limiteCorreos;
+	private LimiteReenviosPorIp limitePorIp;
 
 	// Deja pasar la llamada al simulador y permite leer el token, que la base no guarda
 	@MockitoSpyBean
@@ -115,7 +115,7 @@ class VerificacionCorreoIntegracionTest {
 		jdbc.update("DELETE FROM verificacion_correo");
 		limiteReenvios.reiniciarCorreo("ana@mail.com");
 		limiteReenviosDelDia.reiniciarCorreo("ana@mail.com");
-		limiteCorreos.reiniciarCorreo("");
+		limitePorIp.reiniciar();
 		usuarioRepository.findByCorreo("ana@mail.com").ifPresent(usuarioRepository::delete);
 		usuarioRepository.findByCorreo("beto@mail.com").ifPresent(usuarioRepository::delete);
 	}
@@ -304,17 +304,37 @@ class VerificacionCorreoIntegracionTest {
 		then(notificadorCorreo).should(times(4)).enviarVerificacion(eq("ana@mail.com"), anyString());
 	}
 
-	// HU-20 RF-18
+	// HU-20 RF-18: el rechazo por la IP no gasta los reenvíos de la cuenta
 	@Test
-	void pasadosLosCorreosDelDiaDeLaIpNoSeReenvia() {
+	void pasadosLosReenviosDelDiaDeLaIpNoSeReenvia() {
 		for (int i = 0; i < 20; i++) {
-			limiteCorreos.registrarIntento(IP);
+			limitePorIp.registrarIntento(IP);
 		}
 
-		MvcTestResult reenvio = reenviar(sesionDeAna);
+		for (int i = 0; i < 5; i++) {
+			correosDelDiaExcedidos(reenviar(sesionDeAna));
+		}
+		then(notificadorCorreo).should(times(1)).enviarVerificacion(eq("ana@mail.com"), anyString());
+
+		limitePorIp.reiniciar();
+		assertThat(reenviar(sesionDeAna)).hasStatus(HttpStatus.ACCEPTED);
+	}
+
+	// HU-20 RF-18
+	@Test
+	void elSextoReenvioDeLaCuentaEnElDiaResponde429SinEnviar() {
+		for (int i = 0; i < 5; i++) {
+			assertThat(reenviar(sesionDeAna)).hasStatus(HttpStatus.ACCEPTED);
+			limiteReenvios.reiniciarCorreo("ana@mail.com"); // como si pasaran 15 minutos
+		}
+
+		correosDelDiaExcedidos(reenviar(sesionDeAna));
+		then(notificadorCorreo).should(times(6)).enviarVerificacion(eq("ana@mail.com"), anyString());
+	}
+
+	private static void correosDelDiaExcedidos(MvcTestResult reenvio) {
 		assertThat(reenvio).hasStatus(HttpStatus.TOO_MANY_REQUESTS);
 		assertThat(reenvio).bodyJson().extractingPath("$.codigo").isEqualTo("CORREOS_DEL_DIA_EXCEDIDOS");
-		then(notificadorCorreo).should(times(1)).enviarVerificacion(eq("ana@mail.com"), anyString());
 	}
 
 	// HU-20 RF-11

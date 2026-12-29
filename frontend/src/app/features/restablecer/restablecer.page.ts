@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, linkedSignal, signal } from '@angular/core';
 import { form, FormField, minLength, required, schema, submit, validate } from '@angular/forms/signals';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -53,14 +53,17 @@ export class RestablecerPage {
 	private readonly fragmento = toSignal(this.ruta.fragment, { requireSync: true });
 	private readonly token = computed(() => tokenDelEnlace(this.fragmento()));
 	private readonly nueva = signal<ContrasenaNueva>({ contrasena: '' });
-	private readonly errorDelServidor = signal<ErrorApi | null>(null);
+	// El error de un enlace no vale para el siguiente
+	private readonly errorDelServidor = linkedSignal<string, ErrorApi | null>({
+		source: this.token,
+		computation: () => null,
+	});
 
 	protected readonly formulario = form(this.nueva, esquema);
 	protected readonly enviando = signal(false);
 	// Sin token no hay nada que hacer en esta pantalla: se explica y se ofrece
 	// pedir otro enlace, con el mismo texto que da un token ya usado o vencido.
 	protected readonly hayToken = computed(() => this.token() !== '');
-	// Sin token, el mismo mensaje que da uno vencido o ya usado, y del mismo lugar
 	protected readonly avisoDeError = computed(() =>
 		mensajeDeError(this.hayToken() ? this.errorDelServidor() : SIN_TOKEN),
 	);
@@ -76,9 +79,13 @@ export class RestablecerPage {
 
 		await submit(this.formulario, {
 			action: async (formulario) => {
+				const token = this.token();
 				try {
-					await this.autenticacion.restablecerContrasena(this.token(), formulario().value().contrasena);
+					await this.autenticacion.restablecerContrasena(token, formulario().value().contrasena);
 				} catch (error: unknown) {
+					if (token !== this.token()) {
+						return undefined;
+					}
 					const problema = comoError(error);
 					this.errorDelServidor.set(problema);
 					// El único campo: si el backend lo rechazó, ahí va el foco

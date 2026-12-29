@@ -210,6 +210,22 @@ class RecuperacionContrasenaIntegracionTest {
 		assertThat(solicitar(correo, "10.1.0.60")).hasStatus(HttpStatus.ACCEPTED);
 	}
 
+	// HU-03 RF-14: responde lo mismo exista o no la cuenta, y otra IP no se ve afectada
+	@Test
+	void laSolicitud21DeUnaIpEnElDiaDevuelve429() {
+		for (int i = 0; i < 20; i++) {
+			assertThat(solicitar("nadie" + i + "@mail.com", "10.1.9.1")).hasStatus(HttpStatus.ACCEPTED);
+		}
+
+		for (String correo : List.of("ana@mail.com", "otra@mail.com")) {
+			MvcTestResult bloqueada = solicitar(correo, "10.1.9.1");
+			assertThat(bloqueada).hasStatus(HttpStatus.TOO_MANY_REQUESTS);
+			assertThat(bloqueada).bodyJson().extractingPath("$.codigo").isEqualTo("CORREOS_DEL_DIA_EXCEDIDOS");
+		}
+		then(notificadorCorreo).should(never()).enviarRecuperacion(eq("ana@mail.com"), anyString());
+		assertThat(solicitar("ana@mail.com", "10.1.9.2")).hasStatus(HttpStatus.ACCEPTED);
+	}
+
 	// HU-03 RF-11
 	@Test
 	void restablecerLaContrasenaInvalidaLosTokensDeSesionAnteriores() throws Exception {

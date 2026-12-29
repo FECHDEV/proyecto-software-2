@@ -11,6 +11,7 @@ import bo.edu.uagrm.tienda.dto.RestablecimientoContrasenaRequest;
 import bo.edu.uagrm.tienda.dto.SolicitudRecuperacionRequest;
 import bo.edu.uagrm.tienda.entity.RecuperacionContrasena;
 import bo.edu.uagrm.tienda.entity.Usuario;
+import bo.edu.uagrm.tienda.exception.ErrorNegocioException;
 import bo.edu.uagrm.tienda.exception.TokenRecuperacionInvalidoException;
 import bo.edu.uagrm.tienda.repository.RecuperacionContrasenaRepository;
 import bo.edu.uagrm.tienda.repository.UsuarioRepository;
@@ -25,7 +26,7 @@ public class RecuperacionContrasenaService {
 	private final PasswordEncoder passwordEncoder;
 	private final NotificadorCorreo notificadorCorreo;
 	private final LimiteSolicitudesRecuperacion limiteSolicitudes;
-	private final LimiteCorreosPorIp limiteCorreos;
+	private final LimiteRecuperacionesPorIp limitePorIp;
 	private final LimiteIntentos limiteIntentos;
 	private final Clock clock;
 
@@ -33,8 +34,13 @@ public class RecuperacionContrasenaService {
 	@Transactional
 	public void solicitar(SolicitudRecuperacionRequest solicitud, String ip) {
 		String correo = Usuario.normalizarCorreo(solicitud.correo());
-		limiteSolicitudes.registrarIntento(correo, ip);
-		limiteCorreos.registrarIntento(ip);
+		limitePorIp.registrarIntento(ip);
+		try {
+			limiteSolicitudes.registrarIntento(correo, ip);
+		} catch (ErrorNegocioException rechazo) {
+			limitePorIp.anularIntento(ip); // no sale ningún correo
+			throw rechazo;
+		}
 		// Con la cuenta bloqueada, una solicitud simultánea espera y ve el token de esta: solo queda uno vigente.
 		// A una cuenta desactivada no se le envía nada: cambiar la contraseña no le serviría para entrar (HU-03 RF-3)
 		usuarioRepository.findConBloqueoByCorreo(correo).filter(Usuario::estaActiva)
