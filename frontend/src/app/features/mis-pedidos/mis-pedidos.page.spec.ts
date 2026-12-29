@@ -242,7 +242,7 @@ describe('MisPedidosPage', () => {
     expect(filas[1].textContent).not.toContain('En tienda');
   });
 
-  // HU-31 RF-7, RF-8, RF-10
+  // HU-31 RF-7, RF-8, RF-10, RF-15
   it('distingue los envíos y cómo salieron', async () => {
     await abrir(
       lista([
@@ -264,6 +264,8 @@ describe('MisPedidosPage', () => {
       'Listo para retirar',
     ]);
     expect(filas[0].querySelector('.detalle')?.textContent).toContain('Envío con delivery');
+    // El que se retiró se lee como un retiro (RF-15)
+    expect(filas[3].querySelector('.detalle')?.textContent).not.toContain('Envío');
     expect(filas[4].querySelector('.detalle')?.textContent).not.toContain('Envío');
   });
 });

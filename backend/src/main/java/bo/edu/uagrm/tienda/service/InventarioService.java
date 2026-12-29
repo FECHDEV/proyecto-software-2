@@ -25,7 +25,6 @@ import bo.edu.uagrm.tienda.entity.Producto;
 import bo.edu.uagrm.tienda.entity.UnidadVenta;
 import bo.edu.uagrm.tienda.exception.AjusteSinCambioException;
 import bo.edu.uagrm.tienda.exception.CamposInvalidosException;
-import bo.edu.uagrm.tienda.exception.CamposInvalidosException.CampoInvalido;
 import bo.edu.uagrm.tienda.exception.ConteoMenorQueComprometidoException;
 import bo.edu.uagrm.tienda.exception.ProductoNoEncontradoException;
 import bo.edu.uagrm.tienda.exception.StockFueraDeRangoException;
@@ -115,8 +114,7 @@ public class InventarioService {
 		Producto producto = bloquear(idProducto);
 		exigirDecimales(producto.getUnidad(), solicitud.contada(), "contada");
 		if (solicitud.motivo() == MotivoAjuste.OTRO && (solicitud.nota() == null || solicitud.nota().isBlank())) {
-			throw new CamposInvalidosException(
-					List.of(new CampoInvalido("nota", "es obligatoria con el motivo «otro»")));
+			throw new CamposInvalidosException("nota", "es obligatoria con el motivo «otro»");
 		}
 		BigDecimal comprometido = comprometido(idProducto);
 		if (solicitud.contada().compareTo(comprometido) < 0) {
@@ -161,7 +159,7 @@ public class InventarioService {
 
 	private static void exigirDecimales(UnidadVenta unidad, BigDecimal cantidad, String campo) {
 		if (!admiteDecimales(unidad, cantidad)) {
-			throw new CamposInvalidosException(List.of(new CampoInvalido(campo, mensajeDecimales(unidad))));
+			throw new CamposInvalidosException(campo, mensajeDecimales(unidad));
 		}
 	}
 

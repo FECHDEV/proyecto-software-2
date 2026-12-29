@@ -1,23 +1,14 @@
-import {
-	ChangeDetectionStrategy,
-	Component,
-	DestroyRef,
-	ElementRef,
-	inject,
-	input,
-	output,
-	signal,
-	viewChild,
-} from '@angular/core';
-import { form, FormField, hidden, schema, submit, validate } from '@angular/forms/signals';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { form, FormField, hidden, schema, validate } from '@angular/forms/signals';
 
 import { DespachoService } from '../../core/api/despacho.service';
 import { mensajeDelCampo } from '../../core/api/mensajes-error';
 import { FichaDePedido } from '../../core/modelos/despacho';
-import { comoError, ErrorApi } from '../../core/modelos/error-api';
+import { ErrorApi } from '../../core/modelos/error-api';
 import { TipoDeEnvio } from '../../core/modelos/pedido';
-import { enfocarCampo, primerCampoConError, primerCampoRechazado } from '../../shared/formularios/primer-campo-con-error';
+import { primerCampoRechazado } from '../../shared/formularios/primer-campo-con-error';
 import { hastaCaracteres } from '../../shared/formularios/reglas-de-campo';
+import { DialogoDeFicha } from './dialogo-de-ficha';
 
 interface DatosDelFormulario {
 	tipo: TipoDeEnvio;
@@ -61,109 +52,35 @@ const ESQUEMA = schema<DatosDelFormulario>((ruta) => {
 	styleUrl: './entregar-pedido.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class EnviarPedido {
+export class EnviarPedido extends DialogoDeFicha<DatosDelFormulario> {
 	private readonly despacho = inject(DespachoService);
-	private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef);
-	private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
 
-	// Siempre con envío: la página no lo dibuja si se retira
-	readonly ficha = input.required<FichaDePedido>();
-	readonly enviado = output<FichaDePedido>();
-	// Lo que no es de un campo: la ficha lo dice y se pone al día
-	readonly rechazado = output<{ idPedido: number; error: ErrorApi }>();
-
-	private readonly datos = signal<DatosDelFormulario>({ tipo: 'DELIVERY', ...VACIO });
+	protected readonly prefijo = 'salida';
+	protected readonly datos = signal<DatosDelFormulario>({ tipo: 'DELIVERY', ...VACIO });
 	protected readonly formulario = form(this.datos, ESQUEMA);
-	protected readonly enviando = signal(false);
-	private readonly rechazo = signal<ErrorApi | null>(null);
-	private destruido = false;
 
-	constructor() {
-		inject(DestroyRef).onDestroy(() => (this.destruido = true));
-	}
-
-	protected abrir(): void {
-		if (!this.enviando()) {
-			this.formulario().reset({ tipo: this.ficha().envio!.tipo, ...VACIO });
-			this.rechazo.set(null);
-		}
-		this.dialogo().nativeElement.showModal();
-	}
-
-	// Mientras se registra no se cierra: parecería cancelado, y se registra igual (HU-25, revisión de código)
-	protected cancelar(evento?: Event): void {
-		if (this.enviando()) {
-			evento?.preventDefault();
-		} else if (evento === undefined) {
-			this.dialogo().nativeElement.close();
-		}
+	// Siempre con envío: la página no dibuja este diálogo si se retira
+	protected vaciar(): void {
+		this.formulario().reset({ tipo: this.ficha().envio!.tipo, ...VACIO });
 	}
 
 	protected mensajeDe(campo: (typeof CAMPOS)[number]): string {
 		return mensajeDelCampo(this.formulario[campo](), campo, this.rechazo());
 	}
 
-	protected async registrar(evento: Event): Promise<void> {
-		evento.preventDefault();
-		if (this.enviando()) {
-			return;
-		}
-		this.rechazo.set(null);
-		this.enviando.set(true);
-		const { idPedido } = this.ficha();
-		await submit(this.formulario, {
-			action: async (formulario) => {
-				await this.enviar(idPedido, formulario().value());
-				return undefined;
-			},
+	protected pedir(idPedido: number, datos: DatosDelFormulario): Promise<FichaDePedido> {
+		return this.despacho.enviar(idPedido, {
+			transporte: datos.transporte.trim(),
+			telefono: datos.telefono.trim() || null,
+			lugar: datos.tipo === 'TRUFI' ? datos.lugar.trim() : null,
 		});
-		this.enviando.set(false);
-		if (this.formulario().invalid()) {
-			this.enfocar(
-				primerCampoConError(CAMPOS, {
-					transporte: this.formulario.transporte().invalid(),
-					lugar: this.formulario.lugar().invalid(),
-					telefono: this.formulario.telefono().invalid(),
-				}),
-			);
-		}
 	}
 
-	private async enviar(idPedido: number, { tipo, transporte, lugar, telefono }: DatosDelFormulario): Promise<void> {
-		try {
-			const ficha = await this.despacho.enviar(idPedido, {
-				transporte: transporte.trim(),
-				telefono: telefono.trim() || null,
-				lugar: tipo === 'TRUFI' ? lugar.trim() : null,
-			});
-			// Se salió de la pantalla mientras tanto: ya no hay a quién avisar
-			if (!this.destruido) {
-				this.dialogo().nativeElement.close();
-				this.enviado.emit(ficha);
-			}
-		} catch (motivo: unknown) {
-			if (!this.destruido) {
-				this.alRechazar(idPedido, comoError(motivo));
-			}
-		}
+	protected primerError(): string | null {
+		return CAMPOS.find((campo) => this.formulario[campo]().invalid()) ?? null;
 	}
 
-	private alRechazar(idPedido: number, error: ErrorApi): void {
-		const campo = primerCampoRechazado(CAMPOS, error.errores);
-		if (campo === null) {
-			this.dialogo().nativeElement.close();
-			this.rechazado.emit({ idPedido, error });
-			return;
-		}
-		this.rechazo.set(error);
-		// Un segundo Escape lo cierra aunque se lo impida: el error se tiene que ver
-		if (!this.dialogo().nativeElement.open) {
-			this.dialogo().nativeElement.showModal();
-		}
-		this.enfocar(campo);
-	}
-
-	private enfocar(campo: (typeof CAMPOS)[number] | null): void {
-		enfocarCampo(this.elemento.nativeElement, campo === null ? null : `salida-${campo}`);
+	protected campoRechazado(error: ErrorApi): string | null {
+		return primerCampoRechazado(CAMPOS, error.errores);
 	}
 }

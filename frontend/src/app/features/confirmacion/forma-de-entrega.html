@@ -3,7 +3,7 @@
 <fieldset (change)="alCambiar()" [attr.aria-describedby]="errorEnvio ? 'error-envio' : null">
   <legend>Cómo lo recibe</legend>
   <label class="opcion">
-    <input id="envio" type="radio" value="RETIRO" [formField]="formulario().entrega" />
+    <input type="radio" value="RETIRO" [formField]="formulario().entrega" />
     <span class="titulo">Lo retiro en la tienda</span>
   </label>
   @if (opcionesDeEnvio(); as opciones) {
@@ -13,7 +13,8 @@
       <span class="ayuda">Usted le paga la carrera al delivery cuando lo reciba: no está en el total.</span>
     </label>
     <label class="opcion">
-      <input type="radio" value="TRUFI" [formField]="formulario().entrega" />
+      <!-- El único rechazo de «envio» es el mínimo del trufi: ahí va el foco (RF-5) -->
+      <input id="envio" type="radio" value="TRUFI" [formField]="formulario().entrega" />
       <span class="titulo">Por trufi, fuera de {{ opciones.ciudad }}</span>
       <span class="ayuda">
         El envío lo paga la tienda.

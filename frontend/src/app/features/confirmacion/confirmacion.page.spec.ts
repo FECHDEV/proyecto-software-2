@@ -445,7 +445,7 @@ describe('ConfirmacionPage', () => {
     expect(texto(pantalla().querySelector('#error-envio'))).toContain(
       'El envío por trufi es para pedidos de Bs 200,00 o más.',
     );
-    expect(document.activeElement?.id).toBe('envio');
+    expect((document.activeElement as HTMLInputElement).value).toBe('TRUFI');
   });
 
   // HU-31, caso límite: sin las opciones queda el retiro

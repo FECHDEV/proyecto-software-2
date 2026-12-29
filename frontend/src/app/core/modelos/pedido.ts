@@ -67,10 +67,14 @@ export function nombreDelEstadoDe({ estado, envio }: { estado: EstadoDePedido; e
 	return nombreDelEstado(estado, envio?.tipo ?? null, envio?.transporte != null);
 }
 
-// El envío, salvo que al final se haya retirado en la tienda: ahí ya no cuenta (HU-31 RF-15)
+// Un pedido con envío que al final se retiró en la tienda se lee como un retiro (HU-31 RF-15)
+export function seRetiro(estado: EstadoDePedido, enviado: boolean): boolean {
+	return (estado === 'ENTREGADO' || estado === 'DEVUELTO') && !enviado;
+}
+
+// El envío, salvo que al final se haya retirado
 export function envioDe({ estado, envio }: { estado: EstadoDePedido; envio: Envio | null }): Envio | null {
-	const seRetiro = (estado === 'ENTREGADO' || estado === 'DEVUELTO') && envio?.transporte == null;
-	return seRetiro ? null : envio;
+	return seRetiro(estado, envio?.transporte != null) ? null : envio;
 }
 
 // Espejo de OpcionesDeEnvioResponse: null si no hay mínimo o no hizo ningún envío de ese tipo (HU-31 RF-4, RF-6)

@@ -176,11 +176,11 @@
         } @else {
           @if (ficha.envio) {
             <!-- HU-31 RF-9; la entrega en la tienda queda por si pasa a buscarlo (RF-15) -->
-            <app-enviar-pedido [ficha]="ficha" (enviado)="alEntregar($event)" (rechazado)="alRechazar($event)" />
+            <app-enviar-pedido [ficha]="ficha" (registrado)="alEntregar($event)" (rechazado)="alRechazar($event)" />
           }
           <app-entregar-pedido
             [ficha]="ficha"
-            (entregado)="alEntregar($event)"
+            (registrado)="alEntregar($event)"
             (intentos)="alGastarIntento($event)"
             (rechazado)="alRechazar($event)"
           />
@@ -190,7 +190,7 @@
       @if (puedeDevolver()) {
         <app-registrar-devolucion
           [ficha]="ficha"
-          (devuelto)="alDevolver($event)"
+          (registrado)="alDevolver($event)"
           (rechazado)="alRechazar($event)"
         />
       }
@@ -198,7 +198,7 @@
       @if (puedeDevolverProductos()) {
         <app-devolver-productos
           [ficha]="ficha"
-          (devuelto)="alDevolver($event)"
+          (registrado)="alDevolver($event)"
           (rechazado)="alRechazar($event)"
         />
       }
