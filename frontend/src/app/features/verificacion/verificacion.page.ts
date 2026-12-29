@@ -9,11 +9,13 @@ import {
 	signal,
 	viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { AutenticacionService } from '../../core/api/autenticacion.service';
 import { mensajeDeError } from '../../core/api/mensajes-error';
 import { comoError, ErrorApi } from '../../core/modelos/error-api';
+import { tokenDelEnlace } from '../../shared/navegacion/token-del-enlace';
 
 type Estado = 'verificando' | 'verificado' | 'fallido';
 
@@ -33,9 +35,8 @@ export class VerificacionPage {
 	private readonly injector = inject(Injector);
 	private readonly resultado = viewChild<ElementRef<HTMLElement>>('resultado');
 
-	// El token llega en el enlace y no se muestra nunca (RF-16). Recortado: un
-	// enlace cortado que solo trae espacios es un enlace sin token
-	private readonly token = (inject(ActivatedRoute).snapshot.queryParamMap.get('token') ?? '').trim();
+	// El token llega en el enlace y no se muestra nunca (RF-16)
+	private token = '';
 
 	protected readonly estado = signal<Estado>('verificando');
 	private readonly error = signal<ErrorApi | null>(null);
@@ -50,7 +51,15 @@ export class VerificacionPage {
 	);
 
 	constructor() {
-		if (this.token === '') {
+		// Otro enlace pegado en la misma pestaña solo cambia lo de después de «#» y no recarga la página
+		inject(ActivatedRoute)
+			.fragment.pipe(takeUntilDestroyed())
+			.subscribe((fragmento) => this.abrir(tokenDelEnlace(fragmento)));
+	}
+
+	private abrir(token: string): void {
+		this.token = token;
+		if (token === '') {
 			// Mismo mensaje que un enlace vencido o ya usado (RF-5)
 			this.fallar(ENLACE_INVALIDO);
 			return;
@@ -67,11 +76,16 @@ export class VerificacionPage {
 	private async verificar(): Promise<void> {
 		this.estado.set('verificando');
 		this.error.set(null);
+		const token = this.token;
 		try {
-			await this.autenticacion.verificarCorreo(this.token);
-			this.estado.set('verificado');
+			await this.autenticacion.verificarCorreo(token);
+			if (token === this.token) {
+				this.estado.set('verificado');
+			}
 		} catch (error: unknown) {
-			this.fallar(comoError(error));
+			if (token === this.token) {
+				this.fallar(comoError(error));
+			}
 		}
 	}
 

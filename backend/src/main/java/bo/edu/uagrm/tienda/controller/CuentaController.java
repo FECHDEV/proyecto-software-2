@@ -52,8 +52,9 @@ public class CuentaController {
 
 	// Reenvía el enlace «Confirme su correo» (HU-20 RF-9)
 	@PostMapping("/verificacion")
-	public ResponseEntity<MensajeResponse> reenviarVerificacion(@AuthenticationPrincipal Long idUsuario) {
-		String correo = verificacionCorreoService.reenviar(idUsuario).getCorreo();
+	public ResponseEntity<MensajeResponse> reenviarVerificacion(@AuthenticationPrincipal Long idUsuario,
+			HttpServletRequest peticion) {
+		String correo = verificacionCorreoService.reenviar(idUsuario, peticion.getRemoteAddr()).getCorreo();
 		return ResponseEntity.status(HttpStatus.ACCEPTED)
 				.body(new MensajeResponse("Le enviamos el correo a %s.".formatted(correo)));
 	}

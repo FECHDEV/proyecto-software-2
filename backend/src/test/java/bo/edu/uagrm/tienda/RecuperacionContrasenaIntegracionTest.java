@@ -114,7 +114,7 @@ class RecuperacionContrasenaIntegracionTest {
 
 	private String ultimoTokenEnviadoA(String correo) {
 		ArgumentCaptor<String> token = ArgumentCaptor.forClass(String.class);
-		then(notificadorCorreo).should(atLeastOnce()).enviarRecuperacion(eq(correo), anyString(), token.capture());
+		then(notificadorCorreo).should(atLeastOnce()).enviarRecuperacion(eq(correo), token.capture());
 		return token.getValue();
 	}
 
@@ -157,7 +157,7 @@ class RecuperacionContrasenaIntegracionTest {
 		assertThat(registrado).hasStatus(HttpStatus.ACCEPTED);
 		assertThat(inexistente.getResponse().getContentAsString())
 				.isEqualTo(registrado.getResponse().getContentAsString());
-		then(notificadorCorreo).should(never()).enviarRecuperacion(eq("nadie@mail.com"), anyString(), anyString());
+		then(notificadorCorreo).should(never()).enviarRecuperacion(eq("nadie@mail.com"), anyString());
 	}
 
 	// HU-03 RF-5
@@ -210,6 +210,22 @@ class RecuperacionContrasenaIntegracionTest {
 		assertThat(solicitar(correo, "10.1.0.60")).hasStatus(HttpStatus.ACCEPTED);
 	}
 
+	// HU-03 RF-14: responde lo mismo exista o no la cuenta, y otra IP no se ve afectada
+	@Test
+	void laSolicitud21DeUnaIpEnElDiaDevuelve429() {
+		for (int i = 0; i < 20; i++) {
+			assertThat(solicitar("nadie" + i + "@mail.com", "10.1.9.1")).hasStatus(HttpStatus.ACCEPTED);
+		}
+
+		for (String correo : List.of("ana@mail.com", "otra@mail.com")) {
+			MvcTestResult bloqueada = solicitar(correo, "10.1.9.1");
+			assertThat(bloqueada).hasStatus(HttpStatus.TOO_MANY_REQUESTS);
+			assertThat(bloqueada).bodyJson().extractingPath("$.codigo").isEqualTo("CORREOS_DEL_DIA_EXCEDIDOS");
+		}
+		then(notificadorCorreo).should(never()).enviarRecuperacion(eq("ana@mail.com"), anyString());
+		assertThat(solicitar("ana@mail.com", "10.1.9.2")).hasStatus(HttpStatus.ACCEPTED);
+	}
+
 	// HU-03 RF-11
 	@Test
 	void restablecerLaContrasenaInvalidaLosTokensDeSesionAnteriores() throws Exception {
@@ -234,7 +250,7 @@ class RecuperacionContrasenaIntegracionTest {
 
 		gestionUsuarios.cambiarEstado(idAdmin, idAna, EstadoCuenta.DESACTIVADA);
 		assertThat(solicitar("ana@mail.com", "10.1.0.8")).hasStatus(HttpStatus.ACCEPTED);
-		then(notificadorCorreo).should(times(1)).enviarRecuperacion(eq("ana@mail.com"), anyString(), anyString());
+		then(notificadorCorreo).should(times(1)).enviarRecuperacion(eq("ana@mail.com"), anyString());
 
 		gestionUsuarios.cambiarEstado(idAdmin, idAna, EstadoCuenta.ACTIVA);
 		MvcTestResult restablecimiento = restablecer(anterior, "nueva-clave-1");
@@ -286,7 +302,7 @@ class RecuperacionContrasenaIntegracionTest {
 		willAnswer(invocacion -> {
 			Thread.sleep(300);
 			return invocacion.callRealMethod();
-		}).given(notificadorCorreo).enviarRecuperacion(anyString(), anyString(), anyString());
+		}).given(notificadorCorreo).enviarRecuperacion(anyString(), anyString());
 		CountDownLatch largada = new CountDownLatch(1);
 		ExecutorService hilos = Executors.newFixedThreadPool(2);
 		try {
@@ -349,7 +365,7 @@ class RecuperacionContrasenaIntegracionTest {
 			estado.setRollbackOnly();
 		});
 
-		then(notificadorCorreo).should(never()).enviarRecuperacion(anyString(), anyString(), anyString());
+		then(notificadorCorreo).should(never()).enviarRecuperacion(anyString(), anyString());
 		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM recuperacion_contrasena", Integer.class)).isZero();
 	}
 

@@ -60,7 +60,8 @@ class RecuperacionContrasenaServiceTest {
 	@BeforeEach
 	void crearServicio() {
 		servicio = new RecuperacionContrasenaService(usuarioRepository, recuperacionRepository, passwordEncoder,
-				notificadorCorreo, new LimiteSolicitudesRecuperacion(RELOJ), limiteIntentos, RELOJ);
+				notificadorCorreo, new LimiteSolicitudesRecuperacion(RELOJ), new LimiteRecuperacionesPorIp(RELOJ),
+				limiteIntentos, RELOJ);
 	}
 
 	private static Usuario ana() {
@@ -83,7 +84,7 @@ class RecuperacionContrasenaServiceTest {
 
 	private String tokenEnviadoAAna() {
 		ArgumentCaptor<String> token = ArgumentCaptor.forClass(String.class);
-		then(notificadorCorreo).should().enviarRecuperacion(eq("ana@mail.com"), eq("Ana"), token.capture());
+		then(notificadorCorreo).should().enviarRecuperacion(eq("ana@mail.com"), token.capture());
 		return token.getValue();
 	}
 

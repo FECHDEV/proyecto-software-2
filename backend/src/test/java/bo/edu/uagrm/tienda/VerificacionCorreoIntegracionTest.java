@@ -48,6 +48,8 @@ import bo.edu.uagrm.tienda.exception.TokenVerificacionInvalidoException;
 import bo.edu.uagrm.tienda.repository.UsuarioRepository;
 import bo.edu.uagrm.tienda.service.AdministradorInicial;
 import bo.edu.uagrm.tienda.service.GestionUsuariosService;
+import bo.edu.uagrm.tienda.service.LimiteReenviosDelDia;
+import bo.edu.uagrm.tienda.service.LimiteReenviosPorIp;
 import bo.edu.uagrm.tienda.service.LimiteReenviosVerificacion;
 import bo.edu.uagrm.tienda.service.NotificadorCorreo;
 import bo.edu.uagrm.tienda.service.TokenRecuperacion;
@@ -64,6 +66,7 @@ class VerificacionCorreoIntegracionTest {
 			""";
 	private static final String VERIFICACION = "/api/auth/verificacion";
 	private static final String REENVIO = "/api/cuenta/verificacion";
+	private static final String IP = "127.0.0.1"; // la de las peticiones de MockMvc
 
 	@Autowired
 	private MockMvcTester mvc;
@@ -90,6 +93,12 @@ class VerificacionCorreoIntegracionTest {
 	@Autowired
 	private LimiteReenviosVerificacion limiteReenvios;
 
+	@Autowired
+	private LimiteReenviosDelDia limiteReenviosDelDia;
+
+	@Autowired
+	private LimiteReenviosPorIp limitePorIp;
+
 	// Deja pasar la llamada al simulador y permite leer el token, que la base no guarda
 	@MockitoSpyBean
 	private NotificadorCorreo notificadorCorreo;
@@ -105,6 +114,8 @@ class VerificacionCorreoIntegracionTest {
 	void limpiar() {
 		jdbc.update("DELETE FROM verificacion_correo");
 		limiteReenvios.reiniciarCorreo("ana@mail.com");
+		limiteReenviosDelDia.reiniciarCorreo("ana@mail.com");
+		limitePorIp.reiniciar();
 		usuarioRepository.findByCorreo("ana@mail.com").ifPresent(usuarioRepository::delete);
 		usuarioRepository.findByCorreo("beto@mail.com").ifPresent(usuarioRepository::delete);
 	}
@@ -118,7 +129,7 @@ class VerificacionCorreoIntegracionTest {
 
 	private String ultimoEnlaceEnviadoA(String correo) {
 		ArgumentCaptor<String> token = ArgumentCaptor.forClass(String.class);
-		then(notificadorCorreo).should(atLeastOnce()).enviarVerificacion(eq(correo), anyString(), token.capture());
+		then(notificadorCorreo).should(atLeastOnce()).enviarVerificacion(eq(correo), token.capture());
 		return token.getValue();
 	}
 
@@ -144,7 +155,7 @@ class VerificacionCorreoIntegracionTest {
 	void alRegistrarseQuedaSinVerificarConLaSesionIniciadaYRecibeElEnlace() {
 		assertThat(sesionDeAna).isNotBlank();
 		assertThat(verificado("ana@mail.com")).isFalse();
-		then(notificadorCorreo).should(times(1)).enviarVerificacion(eq("ana@mail.com"), eq("Ana"), anyString());
+		then(notificadorCorreo).should(times(1)).enviarVerificacion(eq("ana@mail.com"), anyString());
 	}
 
 	// HU-20 RF-13 (24/10/2026): el correo sale después del commit. Si la transacción se deshace, no llega un enlace que
@@ -153,11 +164,11 @@ class VerificacionCorreoIntegracionTest {
 	void siElReenvioSeDeshaceNoSeEnviaElEnlace() {
 		clearInvocations(notificadorCorreo);
 		transaccion.executeWithoutResult(estado -> {
-			verificacionCorreoService.reenviar(idDe("ana@mail.com"));
+			verificacionCorreoService.reenviar(idDe("ana@mail.com"), IP);
 			estado.setRollbackOnly();
 		});
 
-		then(notificadorCorreo).should(never()).enviarVerificacion(anyString(), anyString(), anyString());
+		then(notificadorCorreo).should(never()).enviarVerificacion(anyString(), anyString());
 		// Solo el enlace del registro, todavía vigente
 		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM verificacion_correo WHERE usado = FALSE",
 				Integer.class)).isEqualTo(1);
@@ -252,10 +263,10 @@ class VerificacionCorreoIntegracionTest {
 		assertThat(verificado("ana@mail.com")).isFalse();
 
 		verificacionCorreoService.iniciar(usuarioRepository.findByCorreo("ana@mail.com").orElseThrow());
-		assertThatThrownBy(() -> verificacionCorreoService.reenviar(idDe("ana@mail.com")))
+		assertThatThrownBy(() -> verificacionCorreoService.reenviar(idDe("ana@mail.com"), IP))
 				.isInstanceOfSatisfying(SesionSinCuentaActivaException.class,
 						ex -> assertThat(ex.getEstadoHttp()).isEqualTo(HttpStatus.UNAUTHORIZED));
-		then(notificadorCorreo).should(times(1)).enviarVerificacion(eq("ana@mail.com"), anyString(), anyString());
+		then(notificadorCorreo).should(times(1)).enviarVerificacion(eq("ana@mail.com"), anyString());
 
 		// Como la recuperación (HU-03 RF-9): reactivar la cuenta no revive el enlace
 		gestionUsuarios.cambiarEstado(idAdmin, idDe("ana@mail.com"), EstadoCuenta.ACTIVA);
@@ -290,7 +301,40 @@ class VerificacionCorreoIntegracionTest {
 		assertThat(cuarto).hasStatus(HttpStatus.TOO_MANY_REQUESTS);
 		assertThat(cuarto).bodyJson().extractingPath("$.codigo").isEqualTo("REENVIOS_EXCEDIDOS");
 		// El del registro y los tres reenvíos
-		then(notificadorCorreo).should(times(4)).enviarVerificacion(eq("ana@mail.com"), anyString(), anyString());
+		then(notificadorCorreo).should(times(4)).enviarVerificacion(eq("ana@mail.com"), anyString());
+	}
+
+	// HU-20 RF-18: el rechazo por la IP no gasta los reenvíos de la cuenta
+	@Test
+	void pasadosLosReenviosDelDiaDeLaIpNoSeReenvia() {
+		for (int i = 0; i < 20; i++) {
+			limitePorIp.registrarIntento(IP);
+		}
+
+		for (int i = 0; i < 5; i++) {
+			correosDelDiaExcedidos(reenviar(sesionDeAna));
+		}
+		then(notificadorCorreo).should(times(1)).enviarVerificacion(eq("ana@mail.com"), anyString());
+
+		limitePorIp.reiniciar();
+		assertThat(reenviar(sesionDeAna)).hasStatus(HttpStatus.ACCEPTED);
+	}
+
+	// HU-20 RF-18
+	@Test
+	void elSextoReenvioDeLaCuentaEnElDiaResponde429SinEnviar() {
+		for (int i = 0; i < 5; i++) {
+			assertThat(reenviar(sesionDeAna)).hasStatus(HttpStatus.ACCEPTED);
+			limiteReenvios.reiniciarCorreo("ana@mail.com"); // como si pasaran 15 minutos
+		}
+
+		correosDelDiaExcedidos(reenviar(sesionDeAna));
+		then(notificadorCorreo).should(times(6)).enviarVerificacion(eq("ana@mail.com"), anyString());
+	}
+
+	private static void correosDelDiaExcedidos(MvcTestResult reenvio) {
+		assertThat(reenvio).hasStatus(HttpStatus.TOO_MANY_REQUESTS);
+		assertThat(reenvio).bodyJson().extractingPath("$.codigo").isEqualTo("CORREOS_DEL_DIA_EXCEDIDOS");
 	}
 
 	// HU-20 RF-11
@@ -301,7 +345,7 @@ class VerificacionCorreoIntegracionTest {
 		MvcTestResult reenvio = reenviar(sesionDeAna);
 		assertThat(reenvio).hasStatus(HttpStatus.CONFLICT);
 		assertThat(reenvio).bodyJson().extractingPath("$.codigo").isEqualTo("CORREO_YA_VERIFICADO");
-		then(notificadorCorreo).should(times(1)).enviarVerificacion(eq("ana@mail.com"), anyString(), anyString());
+		then(notificadorCorreo).should(times(1)).enviarVerificacion(eq("ana@mail.com"), anyString());
 	}
 
 	// HU-20 RF-9: sin sesión no se reenvía
@@ -331,7 +375,7 @@ class VerificacionCorreoIntegracionTest {
 		willAnswer(invocacion -> {
 			Thread.sleep(300);
 			return invocacion.callRealMethod();
-		}).given(notificadorCorreo).enviarVerificacion(anyString(), anyString(), anyString());
+		}).given(notificadorCorreo).enviarVerificacion(anyString(), anyString());
 		Long idAna = idDe("ana@mail.com");
 		CountDownLatch largada = new CountDownLatch(1);
 		ExecutorService hilos = Executors.newFixedThreadPool(2);
@@ -339,7 +383,7 @@ class VerificacionCorreoIntegracionTest {
 			List<Future<Object>> reenvios = List.of(1, 2).stream()
 					.map(numero -> hilos.submit(() -> {
 						largada.await();
-						verificacionCorreoService.reenviar(idAna);
+						verificacionCorreoService.reenviar(idAna, IP);
 						return null;
 					}))
 					.toList();
@@ -364,12 +408,12 @@ class VerificacionCorreoIntegracionTest {
 		willAnswer(invocacion -> {
 			Thread.sleep(400);
 			return invocacion.callRealMethod();
-		}).given(notificadorCorreo).enviarVerificacion(anyString(), anyString(), anyString());
+		}).given(notificadorCorreo).enviarVerificacion(anyString(), anyString());
 		Long idAna = idDe("ana@mail.com");
 		ExecutorService hilos = Executors.newFixedThreadPool(2);
 		try {
 			Future<Object> reenvio = hilos.submit(() -> {
-				verificacionCorreoService.reenviar(idAna);
+				verificacionCorreoService.reenviar(idAna, IP);
 				return null;
 			});
 			Thread.sleep(100);
@@ -394,7 +438,7 @@ class VerificacionCorreoIntegracionTest {
 		assertThat(mvc.post().uri("/api/auth/registro").with(ipNueva()).contentType(MediaType.APPLICATION_JSON)
 				.content(REGISTRO.formatted("ana@mail.com")).exchange()).hasStatus(HttpStatus.CONFLICT);
 
-		then(notificadorCorreo).should(times(1)).enviarVerificacion(eq("ana@mail.com"), anyString(), anyString());
-		then(notificadorCorreo).should(never()).enviarRecuperacion(anyString(), anyString(), anyString());
+		then(notificadorCorreo).should(times(1)).enviarVerificacion(eq("ana@mail.com"), anyString());
+		then(notificadorCorreo).should(never()).enviarRecuperacion(anyString(), anyString());
 	}
 }

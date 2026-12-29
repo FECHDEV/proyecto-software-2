@@ -1,7 +1,7 @@
 <section class="tarjeta">
   <h1>Elegir contraseña nueva</h1>
 
-  @if (hayToken) {
+  @if (hayToken()) {
     @if (avisoDeError()) {
       <p class="aviso" role="alert">{{ avisoDeError() }}</p>
     }

@@ -54,7 +54,7 @@ class NotificadorCorreoSmtpTest {
 	// HU-03 RF-13
 	@Test
 	void laRecuperacionVaAlUsuarioDesdeElRemitenteDelSitio() throws Exception {
-		notificador.enviarRecuperacion("ana@mail.com", "Ana", "token-de-prueba");
+		notificador.enviarRecuperacion("ana@mail.com", "token-de-prueba");
 
 		MimeMessage mensaje = enviado();
 		assertThat(mensaje.getAllRecipients()).containsExactly(new InternetAddress("ana@mail.com"));
@@ -66,7 +66,7 @@ class NotificadorCorreoSmtpTest {
 	// HU-03 RF-13: de usted, como el resto de la tienda
 	@Test
 	void laRecuperacionTrataDeUsted() throws Exception {
-		notificador.enviarRecuperacion("ana@mail.com", "Ana", "token-de-prueba");
+		notificador.enviarRecuperacion("ana@mail.com", "token-de-prueba");
 
 		assertThat(partes(enviado())).hasSize(2).allSatisfy(parte -> assertThat(parte)
 				.doesNotContain("tu ", "abre", "copia", "pediste", "ignora ")
@@ -76,36 +76,27 @@ class NotificadorCorreoSmtpTest {
 	// HU-03 RF-1, RF-13
 	@Test
 	void laRecuperacionLlevaElEnlaceConElTokenEnTextoYEnHtml() throws Exception {
-		notificador.enviarRecuperacion("ana@mail.com", "Ana", "token-de-prueba");
+		notificador.enviarRecuperacion("ana@mail.com", "token-de-prueba");
 
 		List<String> partes = partes(enviado());
 		assertThat(partes).hasSize(2)
 				.allSatisfy(parte -> assertThat(parte)
-						.contains("https://tienda.bo/restablecer?token=token-de-prueba")
+						.contains("https://tienda.bo/restablecer#token=token-de-prueba")
 						.contains("1 hora"));
 	}
 
 	// HU-03 RF-13
 	@Test
 	void elCorreoVaFirmadoConLaMarcaDelSitio() throws Exception {
-		notificador.enviarRecuperacion("ana@mail.com", "Ana", "token-de-prueba");
+		notificador.enviarRecuperacion("ana@mail.com", "token-de-prueba");
 
 		assertThat(partes(enviado())).allSatisfy(parte -> assertThat(parte).contains("Tienda"));
-	}
-
-	// HU-03 RF-13
-	@Test
-	void elNombreDelUsuarioSeEscapaEnElHtml() throws Exception {
-		notificador.enviarRecuperacion("ana@mail.com", "<script>alert(1)</script>", "token-de-prueba");
-
-		String html = partes(enviado()).get(1);
-		assertThat(html).doesNotContain("<script>").contains("&lt;script&gt;");
 	}
 
 	// HU-03 RF-13: los colores de la marca (decisiones.md → Paleta y modos); los de la plantilla vieja no quedan
 	@Test
 	void elHtmlUsaLosColoresDeLaMarca() throws Exception {
-		notificador.enviarRecuperacion("ana@mail.com", "Ana", "token-de-prueba");
+		notificador.enviarRecuperacion("ana@mail.com", "token-de-prueba");
 
 		String html = partes(enviado()).get(1);
 		assertThat(html).contains("#16181b", "#f2b81c").doesNotContain("#0b1020", "#f5b301", "#f4f6ff");
@@ -116,7 +107,7 @@ class NotificadorCorreoSmtpTest {
 	void unFalloDelEnvioSeRegistraSinPropagarseNiMostrarElToken(CapturedOutput salida) {
 		willThrow(new MailSendException("servidor caído")).given(mailSender).send(any(MimeMessage.class));
 
-		assertThatCode(() -> notificador.enviarRecuperacion("ana@mail.com", "Ana", "token-secreto"))
+		assertThatCode(() -> notificador.enviarRecuperacion("ana@mail.com", "token-secreto"))
 				.doesNotThrowAnyException();
 		assertThat(salida.getOut()).contains("No se pudo enviar el correo de recuperación")
 				.doesNotContain("token-secreto");
@@ -125,30 +116,21 @@ class NotificadorCorreoSmtpTest {
 	// HU-20 RF-14
 	@Test
 	void laVerificacionLlevaElAsuntoYElEnlaceEnTextoYEnHtml() throws Exception {
-		notificador.enviarVerificacion("ana@mail.com", "Ana", "token-de-prueba");
+		notificador.enviarVerificacion("ana@mail.com", "token-de-prueba");
 
 		MimeMessage mensaje = enviado();
 		assertThat(mensaje.getAllRecipients()).containsExactly(new InternetAddress("ana@mail.com"));
 		assertThat(mensaje.getSubject()).isEqualTo("Confirme su correo en Tienda");
 		assertThat(partes(mensaje)).hasSize(2)
 				.allSatisfy(parte -> assertThat(parte)
-						.contains("https://tienda.bo/verificacion?token=token-de-prueba")
+						.contains("https://tienda.bo/verificacion#token=token-de-prueba")
 						.contains("24 horas"));
-	}
-
-	// HU-20 RF-14
-	@Test
-	void laVerificacionEscapaElNombreEnElHtml() throws Exception {
-		notificador.enviarVerificacion("ana@mail.com", "<b>Ana</b>", "token-de-prueba");
-
-		String html = partes(enviado()).get(1);
-		assertThat(html).doesNotContain("<b>Ana</b>").contains("&lt;b&gt;Ana&lt;/b&gt;");
 	}
 
 	// HU-20 RF-14: el texto del HTML sale de un bloque de texto; un corte de línea mal hecho deja tabulaciones
 	@Test
 	void elHtmlDeLaVerificacionNoLlevaTabulaciones() throws Exception {
-		notificador.enviarVerificacion("ana@mail.com", "Ana", "token-de-prueba");
+		notificador.enviarVerificacion("ana@mail.com", "token-de-prueba");
 
 		assertThat(partes(enviado()).get(1)).doesNotContain("\t");
 	}
@@ -158,7 +140,7 @@ class NotificadorCorreoSmtpTest {
 	void unFalloDeLaVerificacionSeRegistraSinPropagarseNiMostrarElToken(CapturedOutput salida) {
 		willThrow(new MailSendException("servidor caído")).given(mailSender).send(any(MimeMessage.class));
 
-		assertThatCode(() -> notificador.enviarVerificacion("ana@mail.com", "Ana", "token-secreto"))
+		assertThatCode(() -> notificador.enviarVerificacion("ana@mail.com", "token-secreto"))
 				.doesNotThrowAnyException();
 		assertThat(salida.getOut()).contains("No se pudo enviar el correo de verificación")
 				.doesNotContain("token-secreto");
@@ -168,7 +150,7 @@ class NotificadorCorreoSmtpTest {
 	void unErrorInesperadoTambienSeRegistraSinPropagarse(CapturedOutput salida) {
 		willThrow(new IllegalStateException("sesión de correo rota")).given(mailSender).send(any(MimeMessage.class));
 
-		assertThatCode(() -> notificador.enviarRecuperacion("ana@mail.com", "Ana", "token")).doesNotThrowAnyException();
+		assertThatCode(() -> notificador.enviarRecuperacion("ana@mail.com", "token")).doesNotThrowAnyException();
 		assertThat(salida.getOut()).contains("No se pudo enviar el correo de recuperación");
 	}
 

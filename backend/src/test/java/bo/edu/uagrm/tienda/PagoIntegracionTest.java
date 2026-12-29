@@ -377,14 +377,33 @@ class PagoIntegracionTest {
 		assertThat(cobroRepository.count()).isEqualTo(1);
 	}
 
-	// HU-13 RF-2: dos pestañas a la vez ven un solo cobro
+	// HU-13 RF-2: mientras se genera el cobro, otra pestaña no llama de nuevo al sistema de pago; después ve el mismo
 	@Test
-	void dosPagarALaVezMuestranUnSoloCobro() throws Exception {
+	void dosPagarALaVezGeneranUnSoloCobro() throws Exception {
 		Integer idPedido = pedidoDeMartillos(ana);
+		CountDownLatch adentro = new CountDownLatch(1);
+		CountDownLatch seguir = new CountDownLatch(1);
+		doAnswer(invocacion -> {
+			adentro.countDown();
+			seguir.await();
+			return invocacion.callRealMethod();
+		}).when(simulador).generarCobro(any(), any(), any(), any());
+		ExecutorService hilo = Executors.newSingleThreadExecutor();
+		try {
+			Future<MvcTestResult> primera = hilo.submit(() -> pagar(ana, idPedido));
+			adentro.await();
 
-		List<Object> qrs = aLaVez(() -> qr(pagar(ana, idPedido)), () -> qr(pagar(ana, idPedido)));
+			MvcTestResult segunda = pagar(ana, idPedido);
+			assertThat(segunda).hasStatus(HttpStatus.CONFLICT);
+			assertThat(segunda).bodyJson().extractingPath("$.codigo").isEqualTo("COBRO_EN_CURSO");
 
-		assertThat(qrs.get(0)).isEqualTo(qrs.get(1));
+			seguir.countDown();
+			assertThat(qr(primera.get())).isEqualTo(qr(pagar(ana, idPedido)));
+		} finally {
+			seguir.countDown();
+			hilo.shutdown();
+		}
+		verify(simulador, times(1)).generarCobro(any(), any(), any(), any());
 		assertThat(cobroRepository.count()).isEqualTo(1);
 	}
 

@@ -11,7 +11,7 @@ import java.util.stream.Stream;
 
 import bo.edu.uagrm.tienda.exception.ErrorNegocioException;
 
-// Se cuenta por correo e IP para que nadie bloquee a otro desde su propia dirección. Los contadores viven en memoria:
+// Se cuenta por correo e IP para que nadie bloquee a otro desde su propia dirección (salvo LimitePorIp). Los contadores viven en memoria:
 // se pierden al reiniciar y suponen una sola instancia del backend
 public abstract class LimiteDeFrecuencia {
 

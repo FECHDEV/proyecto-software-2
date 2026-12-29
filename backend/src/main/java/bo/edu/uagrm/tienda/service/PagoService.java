@@ -17,6 +17,7 @@ import bo.edu.uagrm.tienda.dto.PedidoResponse;
 import bo.edu.uagrm.tienda.entity.Canal;
 import bo.edu.uagrm.tienda.entity.Cobro;
 import bo.edu.uagrm.tienda.entity.Pedido;
+import bo.edu.uagrm.tienda.exception.CobroEnCursoException;
 import bo.edu.uagrm.tienda.exception.CobroNoDisponibleException;
 import bo.edu.uagrm.tienda.exception.CobroNoEncontradoException;
 import bo.edu.uagrm.tienda.exception.PedidoNoEncontradoException;
@@ -49,6 +50,8 @@ public class PagoService {
 	private final TransactionTemplate transaccion;
 	// Los cobros que la página o el aviso están consultando ahora (revisión total, 26/10/2026)
 	private final Set<Long> enConsulta = ConcurrentHashMap.newKeySet();
+	// Los clientes que están generando un cobro ahora: por cliente, para que nadie frene el de otro
+	private final Set<Long> generando = ConcurrentHashMap.newKeySet();
 	// Los avisos del sistema de pago, uno a la vez por cobro (RF-10, RF-11)
 	private final UnaConsultaPorCobro avisos = new UnaConsultaPorCobro();
 
@@ -67,8 +70,20 @@ public class PagoService {
 	}
 
 	// Un cobro por pedido (RF-1, RF-2): dos transacciones cortas y la llamada en el medio. Si mientras tanto otra
-	// pestaña guardó su cobro, gana ese; el generado acá nunca se muestra, así que nadie lo paga
+	// pestaña guardó su cobro, gana ese; el generado acá nunca se muestra, así que nadie lo paga. De a uno por cliente:
+	// cada llamada ocupa un hilo hasta 15 s y crea una deuda en el sistema de pago (revisión de seguridad, 29/12/2026)
 	public PedidoResponse pagar(Long idUsuario, Long idPedido) {
+		if (!generando.add(idUsuario)) {
+			throw new CobroEnCursoException();
+		}
+		try {
+			return generarCobro(idUsuario, idPedido);
+		} finally {
+			generando.remove(idUsuario);
+		}
+	}
+
+	private PedidoResponse generarCobro(Long idUsuario, Long idPedido) {
 		Preparacion preparacion = transaccion.execute(estado -> preparar(idUsuario, idPedido));
 		if (preparacion.existente() != null) {
 			return preparacion.existente();

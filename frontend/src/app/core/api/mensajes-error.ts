@@ -17,6 +17,8 @@ const MENSAJES: Record<string, string> = {
 	TOKEN_RECUPERACION_INVALIDO: 'Este enlace ya no sirve. Pida uno nuevo.',
 	TOKEN_VERIFICACION_INVALIDO: 'Este enlace ya no sirve. Pida otro en su carrito o en Mis datos.',
 	REENVIOS_EXCEDIDOS: 'Ya le enviamos varios correos. Espere unos minutos y vuelva a intentar.',
+	CORREOS_DEL_DIA_EXCEDIDOS: 'Ya se enviaron demasiados correos hoy. Vuelva a intentar mañana.',
+	COBRO_EN_CURSO: 'Ya estamos preparando su pago. Espere unos segundos y vuelva a intentar.',
 	CORREO_YA_VERIFICADO: 'Su correo ya está verificado.',
 	CORREO_SIN_VERIFICAR: 'Verifique su correo para confirmar el pedido. Puede pedir el correo otra vez desde su carrito.',
 	USUARIO_NO_ENCONTRADO: 'No encontramos ese usuario.',

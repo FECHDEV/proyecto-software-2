@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import bo.edu.uagrm.tienda.entity.Usuario;
 import bo.edu.uagrm.tienda.entity.VerificacionCorreo;
 import bo.edu.uagrm.tienda.exception.CorreoYaVerificadoException;
+import bo.edu.uagrm.tienda.exception.ErrorNegocioException;
 import bo.edu.uagrm.tienda.exception.SesionSinCuentaActivaException;
 import bo.edu.uagrm.tienda.exception.TokenVerificacionInvalidoException;
 import bo.edu.uagrm.tienda.exception.UsuarioNoEncontradoException;
@@ -26,6 +27,8 @@ public class VerificacionCorreoService {
 	private final VerificacionCorreoRepository verificacionRepository;
 	private final NotificadorCorreo notificadorCorreo;
 	private final LimiteReenviosVerificacion limiteReenvios;
+	private final LimiteReenviosDelDia limiteReenviosDelDia;
+	private final LimiteReenviosPorIp limitePorIp;
 	private final Clock clock;
 
 	// La cuenta llega bloqueada o recién creada. A una desactivada o ya verificada no se le envía nada (RF-11, RF-12)
@@ -39,15 +42,14 @@ public class VerificacionCorreoService {
 		verificacionRepository.save(
 				VerificacionCorreo.crear(usuario, TokenRecuperacion.hash(token), LocalDateTime.now(clock)));
 		String correo = usuario.getCorreo();
-		String nombre = usuario.getNombre();
-		TrasElCommit.ejecutar(() -> notificadorCorreo.enviarVerificacion(correo, nombre, token));
+		TrasElCommit.ejecutar(() -> notificadorCorreo.enviarVerificacion(correo, token));
 	}
 
 	// Con la cuenta bloqueada, dos reenvíos a la vez se esperan y queda un solo enlace vigente (RF-9). El ya verificado
 	// no cuenta para el límite (RF-10, RF-11), ni la cuenta desactivada mientras la sesión seguía abierta (RF-12): sin
 	// el error, respondería que el correo salió
 	@Transactional
-	public Usuario reenviar(Long idUsuario) {
+	public Usuario reenviar(Long idUsuario, String ip) {
 		Usuario usuario = usuarioRepository.findConBloqueoByIdUsuario(idUsuario)
 				.orElseThrow(UsuarioNoEncontradoException::new);
 		if (!usuario.estaActiva()) {
@@ -56,9 +58,26 @@ public class VerificacionCorreoService {
 		if (usuario.isCorreoVerificado()) {
 			throw new CorreoYaVerificadoException();
 		}
-		limiteReenvios.registrarIntento(usuario.getCorreo(), LimiteReenviosVerificacion.SIN_IP);
+		contarReenvio(usuario.getCorreo(), ip);
 		iniciar(usuario);
 		return usuario;
+	}
+
+	// Un reenvío que rechaza uno de los límites no gasta los otros: no salió ningún correo
+	private void contarReenvio(String correo, String ip) {
+		limitePorIp.registrarIntento(ip);
+		try {
+			limiteReenviosDelDia.registrarIntento(correo, LimiteReenviosVerificacion.SIN_IP);
+			try {
+				limiteReenvios.registrarIntento(correo, LimiteReenviosVerificacion.SIN_IP);
+			} catch (ErrorNegocioException rechazo) {
+				limiteReenviosDelDia.anularIntento(correo, LimiteReenviosVerificacion.SIN_IP);
+				throw rechazo;
+			}
+		} catch (ErrorNegocioException rechazo) {
+			limitePorIp.anularIntento(ip);
+			throw rechazo;
+		}
 	}
 
 	// El id de la cuenta se lee sin bloqueo y sin cargar el enlace, que se trae recién con la cuenta bloqueada: una

@@ -60,7 +60,7 @@ export async function iniciarSesion(page: Page, correo: string, contrasena: stri
 // en las últimas líneas. «Verificaci.n», por si la consola de la imagen no escribe la «ó» en UTF-8
 export async function enlaceDeVerificacion(correo: string): Promise<string> {
   const literal = correo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const patron = new RegExp(`Verificaci.n del correo para .* <${literal}>\\. Token: (\\S+)`, 'g');
+  const patron = new RegExp(`Verificaci.n del correo para ${literal}\\. Token: (\\S+)`, 'g');
   let token: string | undefined;
   await expect
     .poll(
@@ -77,7 +77,7 @@ export async function enlaceDeVerificacion(correo: string): Promise<string> {
       { message: `el correo de verificación de ${correo}`, timeout: 15_000 },
     )
     .toBeTruthy();
-  return `/verificacion?token=${encodeURIComponent(token!)}`;
+  return `/verificacion#token=${token}`;
 }
 
 // Lo que la política de contenido (nginx, scripts/politica-de-contenido.mjs) bloqueó en la página, en todas sus
