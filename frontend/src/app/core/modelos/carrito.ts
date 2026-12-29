@@ -38,6 +38,8 @@ export interface Carrito {
 	idPedidoPendiente: number | null;
 	// Sin verificar, en lugar de «Continuar» va el aviso (HU-20 RF-7)
 	correoVerificado: boolean;
+	// Desde cuándo puede confirmar quien tuvo varios pedidos sin pagar, o null si puede ahora (HU-12 RF-20)
+	confirmaDesde: string | null;
 }
 
 // Espejo de RecompraResponse (HU-29): los productos que no entraron, o no enteros

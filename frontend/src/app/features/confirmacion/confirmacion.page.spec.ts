@@ -35,6 +35,7 @@ const CON_DOS: Carrito = {
   total: 201,
   cantidadLineas: 2,
   idPedidoPendiente: null,
+  confirmaDesde: null,
   correoVerificado: true,
 };
 
@@ -310,6 +311,32 @@ describe('ConfirmacionPage', () => {
     expect(pantalla().querySelector('form')).toBeNull();
   });
 
+  // HU-12 RF-20
+  it('con varios pedidos sin pagar no muestra el formulario y dice desde cuándo puede', async () => {
+    await abrir({ ...CON_DOS, confirmaDesde: '2026-12-30T09:05:00' });
+
+    expect(pantalla().querySelector('form')).toBeNull();
+    expect(texto()).toContain('desde el 30/12/2026 a las 09:05');
+    expect(pantalla().querySelector('a[href="/carrito"]')).not.toBeNull();
+  });
+
+  // HU-12 RF-19: si el tercero venció con la confirmación abierta, el rechazo recarga el carrito y queda el aviso
+  it('el rechazo por pedidos sin pagar lo avisa y recarga el carrito', async () => {
+    await abrir();
+    carrito.carrito.reload.mockClear();
+    pedidos.confirmar.mockRejectedValueOnce(rechazo('RESERVAS_SIN_PAGAR'));
+
+    await confirmar();
+
+    expect(texto(pantalla().querySelector('[role="alert"]'))).toContain('3 pedidos sin pagar');
+    expect(carrito.carrito.reload).toHaveBeenCalled();
+
+    // Llega el carrito nuevo: el motivo reemplaza al formulario y el foco va con él
+    carrito.carrito.value.set({ ...CON_DOS, confirmaDesde: '2026-12-30T09:05:00' });
+    await harness.fixture.whenStable();
+    expect(document.activeElement).toBe(pantalla().querySelector('.sin-confirmar'));
+  });
+
   // HU-20 RF-6, RF-7: abierta a mano, sin el correo verificado no ofrece confirmar
   it('sin el correo verificado no muestra el formulario y lleva al carrito', async () => {
     await abrir({ ...CON_DOS, correoVerificado: false });
@@ -347,7 +374,7 @@ describe('ConfirmacionPage', () => {
     expect(pantalla().querySelector('form')).toBeNull();
     expect(pantalla().querySelector('a[href="/carrito"]')).not.toBeNull();
 
-    await abrir({ lineas: [], total: 0, cantidadLineas: 0, idPedidoPendiente: null, correoVerificado: true });
+    await abrir({ lineas: [], total: 0, cantidadLineas: 0, idPedidoPendiente: null, confirmaDesde: null, correoVerificado: true });
     expect(pantalla().querySelector('form')).toBeNull();
     expect(texto()).toContain('Su carrito está vacío');
   });

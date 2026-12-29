@@ -115,6 +115,14 @@
           </p>
           <p class="nota" aria-live="polite">{{ reenvio.resultado() }}</p>
         </div>
+      } @else if (carrito.confirmaDesde) {
+        <p class="pendiente">
+          <svg appIcono="clock" aria-hidden="true"></svg>
+          <span>
+            Tuvo 3 pedidos sin pagar en las últimas 24 horas. Puede confirmar otro desde el
+            {{ fechaYHora(carrito.confirmaDesde) }}. Mientras tanto, puede comprar en la tienda.
+          </span>
+        </p>
       } @else if (todoComprable()) {
         <a class="principal" routerLink="/confirmar-pedido"><span>Continuar</span></a>
       } @else {

@@ -1331,6 +1331,11 @@ retira en la tienda.
 - **Un solo pedido pendiente de pago por cliente,** que el cliente puede
   cancelar. Al cancelar o vencer, el stock vuelve y las líneas regresan al
   carrito.
+- *29/12/2026 (issue #187).* **Con 3 pedidos en línea sin pagar en 24 horas no se confirma
+  otro:** sin un tope, un cliente podía retener el stock confirmando cada 30 minutos sin
+  pagar nunca. Cuentan los vencidos y los cancelados, porque si no bastaría con cancelar a
+  tiempo; quien cancela para corregir su pedido también suma, y se acepta. El carrito dice
+  desde cuándo puede y se destraba solo: el Administrador no interviene.
 - **El pedido guarda el precio de cada línea al confirmar:** desde ahí, un
   cambio de precio no lo toca.
 - **No se confirma un total distinto del que vio el cliente:** si cambió un

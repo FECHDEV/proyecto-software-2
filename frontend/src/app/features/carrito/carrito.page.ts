@@ -15,6 +15,7 @@ import { DECIMALES_DE_UNIDAD } from '../../core/modelos/inventario';
 import { reenvioDeVerificacion } from '../../core/sesion/reenvio-de-verificacion';
 import { DialogoConfirmacion } from '../../shared/dialogo-confirmacion/dialogo-confirmacion';
 import { leerCantidad, problemaDeCantidad } from '../../shared/formato/cantidades';
+import { fechaYHora } from '../../shared/formato/fechas';
 import { cantidad, precio } from '../../shared/formato/precios';
 import { Precio } from '../../shared/precio/precio';
 import { PasoDeCantidad } from '../../shared/paso-de-cantidad/paso-de-cantidad';
@@ -68,6 +69,7 @@ export class CarritoPage {
 
 	protected readonly avisos = AVISOS_DE_LINEA;
 	protected readonly precio = precio;
+	protected readonly fechaYHora = fechaYHora;
 	protected readonly cantidad = cantidad;
 
 	constructor() {

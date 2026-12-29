@@ -65,6 +65,10 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 	List<Pedido> findConBloqueoByUsuario_IdUsuarioAndCanalAndEstadoOrderByIdPedido(Long idUsuario, Canal canal,
 			EstadoPedido estado);
 
+	// Los últimos que reservaron sin pagarse, el más nuevo primero (HU-12 RF-19)
+	List<Pedido> findFirst3ByUsuario_IdUsuarioAndCanalAndEstadoInAndConfirmadoAfterOrderByConfirmadoDesc(Long idUsuario,
+			Canal canal, Collection<EstadoPedido> estados, LocalDateTime desde);
+
 	// Si hay que vencer algo al leer el carrito o un pedido, sin cargar ni bloquear el pedido (RF-10)
 	boolean existsByUsuario_IdUsuarioAndCanalAndEstadoAndVenceLessThanEqual(Long idUsuario, Canal canal,
 			EstadoPedido estado, LocalDateTime ahora);

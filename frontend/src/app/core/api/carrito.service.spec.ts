@@ -27,10 +27,11 @@ const CON_MARTILLO: Carrito = {
   total: 171,
   cantidadLineas: 1,
   idPedidoPendiente: null,
+  confirmaDesde: null,
   correoVerificado: true,
 };
 
-const VACIO: Carrito = { lineas: [], total: 0, cantidadLineas: 0, idPedidoPendiente: null, correoVerificado: true };
+const VACIO: Carrito = { lineas: [], total: 0, cantidadLineas: 0, idPedidoPendiente: null, confirmaDesde: null, correoVerificado: true };
 
 function usuario(idUsuario: number, rol: Rol): Usuario {
   return {

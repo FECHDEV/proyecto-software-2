@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -53,6 +54,7 @@ import bo.edu.uagrm.tienda.exception.CorreoSinVerificarException;
 import bo.edu.uagrm.tienda.exception.PedidoNoEncontradoException;
 import bo.edu.uagrm.tienda.exception.PedidoNoPendienteException;
 import bo.edu.uagrm.tienda.exception.PedidoPendienteException;
+import bo.edu.uagrm.tienda.exception.ReservasSinPagarException;
 import bo.edu.uagrm.tienda.exception.StockInsuficienteException;
 import bo.edu.uagrm.tienda.exception.StockInsuficienteException.LineaRechazada;
 import bo.edu.uagrm.tienda.exception.StockInsuficienteException.Motivo;
@@ -86,6 +88,10 @@ public class PedidoService {
 	private static final Set<EstadoPedido> CON_COMPROBANTE = EnumSet.of(EstadoPedido.PAGADO, EstadoPedido.LISTO,
 			EstadoPedido.ENTREGADO, EstadoPedido.DEVUELTO);
 	static final int POR_PAGINA = 10;
+	// HU-12 RF-19: con tantos pedidos sin pagar en ese tiempo no se reserva otro. Es el «First3» de la consulta
+	private static final int SIN_PAGAR_MAXIMO = 3;
+	private static final Duration VENTANA_SIN_PAGAR = Duration.ofHours(24);
+	private static final Set<EstadoPedido> SIN_PAGAR = EnumSet.of(EstadoPedido.VENCIDO, EstadoPedido.CANCELADO);
 
 	private final PedidoRepository pedidoRepository;
 	private final LineaCarritoRepository lineaCarritoRepository;
@@ -157,6 +163,10 @@ public class PedidoService {
 		vencidos.forEach(vencido -> vencido.getLineas().forEach(linea -> idsProductos.add(linea.getIdProducto())));
 		idsProductos.forEach(this::bloquearProducto);
 		vencidos.forEach(vencido -> liberar(vencido, EstadoPedido.VENCIDO, ahora));
+		// Después de vencer el anterior, que también cuenta (RF-19)
+		if (confirmaDesde(idUsuario).isPresent()) {
+			throw new ReservasSinPagarException();
+		}
 		List<LineaCarrito> lineas = lineaCarritoRepository.findByUsuario_IdUsuarioOrderByFechaAgregadaAscIdLineaAsc(
 				idUsuario);
 		if (lineas.isEmpty()) {
@@ -288,6 +298,19 @@ public class PedidoService {
 	@Transactional(readOnly = true)
 	public Optional<Long> idDelPendiente(Long idUsuario) {
 		return pendienteSinVencer(idUsuario, LocalDateTime.now(clock)).map(Pedido::getIdPedido);
+	}
+
+	// Desde cuándo puede confirmar otra vez quien llegó al límite de pedidos sin pagar (RF-19, RF-20); vacío si puede
+	// ahora. En el minuto siguiente: la pantalla no muestra segundos, y a la hora que dice ya tiene que poder
+	@Transactional(readOnly = true)
+	public Optional<LocalDateTime> confirmaDesde(Long idUsuario) {
+		LocalDateTime ahora = LocalDateTime.now(clock);
+		List<Pedido> sinPagar = pedidoRepository
+				.findFirst3ByUsuario_IdUsuarioAndCanalAndEstadoInAndConfirmadoAfterOrderByConfirmadoDesc(idUsuario,
+						Canal.EN_LINEA, SIN_PAGAR, ahora.minus(VENTANA_SIN_PAGAR));
+		return sinPagar.size() < SIN_PAGAR_MAXIMO ? Optional.empty()
+				: Optional.of(sinPagar.getLast().getConfirmado().plus(VENTANA_SIN_PAGAR).truncatedTo(ChronoUnit.MINUTES)
+						.plusMinutes(1));
 	}
 
 	private Optional<Pedido> pendienteSinVencer(Long idUsuario, LocalDateTime ahora) {

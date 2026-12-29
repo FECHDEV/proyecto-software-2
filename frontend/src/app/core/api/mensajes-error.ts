@@ -53,6 +53,8 @@ const MENSAJES: Record<string, string> = {
 	CARRITO_LLENO: 'Su carrito ya tiene 50 productos distintos. Quite alguno para agregar otro.',
 	CARRITO_VACIO: 'Su carrito está vacío. Agregue algún producto antes de confirmar.',
 	PEDIDO_PENDIENTE: 'Ya tiene un pedido esperando el pago. Páguelo o cancélelo antes de confirmar otro.',
+	RESERVAS_SIN_PAGAR:
+		'Tuvo 3 pedidos sin pagar en las últimas 24 horas. En su carrito dice desde cuándo puede confirmar otro.',
 	STOCK_INSUFICIENTE: 'Algunos productos ya no se pueden pedir así. Corríjalos en el carrito.',
 	TOTAL_CAMBIADO: 'El total del pedido cambió. Revíselo y confirme otra vez.',
 	PEDIDO_NO_PENDIENTE: 'Este pedido ya no espera el pago.',

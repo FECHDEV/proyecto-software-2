@@ -35,7 +35,7 @@ const PEDIDO: Pedido = {
   envio: null,
 };
 
-const VACIO: Carrito = { lineas: [], total: 0, cantidadLineas: 0, idPedidoPendiente: null, correoVerificado: true };
+const VACIO: Carrito = { lineas: [], total: 0, cantidadLineas: 0, idPedidoPendiente: null, confirmaDesde: null, correoVerificado: true };
 
 // HU-12: llamadas a /api/pedidos
 const COMPROBANTE: Comprobante = {

@@ -197,7 +197,7 @@ public class CarritoService {
 				.reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
 		boolean correoVerificado = usuarioRepository.findById(idUsuario).map(Usuario::isCorreoVerificado).orElse(false);
 		return new CarritoResponse(lineas, total, lineas.size(), pedidoService.idDelPendiente(idUsuario).orElse(null),
-				correoVerificado);
+				correoVerificado, pedidoService.confirmaDesde(idUsuario).orElse(null));
 	}
 
 	// Lee la categoría y las imágenes del producto: dentro de la transacción
