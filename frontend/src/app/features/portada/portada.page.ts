@@ -184,11 +184,6 @@ export class PortadaPage {
 		// desplazarse; donde no hay scrollend, 700 ms
 		this.pausadoHasta = Date.now() + ('onscrollend' in window ? 3000 : 700);
 		this.dejarDeEsperarElFin();
-		this.finDelDesplazamiento = () => {
-			this.pausadoHasta = 0;
-			this.finDelDesplazamiento = null;
-		};
-		window.addEventListener('scrollend', this.finDelDesplazamiento, { once: true });
 		// El foco va con la sección: el siguiente Tab sigue en su contenido
 		document.getElementById(clave)?.focus({ preventScroll: true });
 		if (this.compacto()) {
@@ -208,6 +203,12 @@ export class PortadaPage {
 	}
 
 	private irA(clave: string): void {
+		// Recién acá: antes podía ser el fin de un desplazamiento anterior, que dejaba la página sin bajar
+		this.finDelDesplazamiento = () => {
+			this.pausadoHasta = 0;
+			this.finDelDesplazamiento = null;
+		};
+		window.addEventListener('scrollend', this.finDelDesplazamiento, { once: true });
 		const reducido = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 		document.getElementById(clave)?.scrollIntoView({ behavior: reducido ? 'auto' : 'smooth', block: 'start' });
 	}

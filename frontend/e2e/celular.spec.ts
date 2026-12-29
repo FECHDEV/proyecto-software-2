@@ -49,16 +49,6 @@ test('los productos entran en la primera vista y los filtros se ven plegados', a
   await expect(titulo).toBeAttached();
   expect((await titulo.boundingBox())!.width).toBeLessThan(2);
 
-  // Al tocar una sección en la cinta, su placa queda debajo del letrero
-  await page.locator('.cinta button').nth(1).click();
-  await expect
-    .poll(async () => {
-      const placa = (await page.locator('.secciones > .placa').nth(1).boundingBox())!;
-      const letrero = (await page.locator('.letrero').boundingBox())!;
-      return Math.round(placa.y - letrero.y - letrero.height);
-    })
-    .toBeLessThan(30);
-
   await page.goto('/catalogo?categoria=1&marca=Truper&precioMin=1&precioMax=9999&disponibles=true');
   await expect(page.getByRole('button', { name: 'Filtros (4)' })).toBeVisible();
   await sinScrollHorizontal(page);
@@ -71,6 +61,20 @@ test('los productos entran en la primera vista y los filtros se ven plegados', a
   await expect(page.locator('app-tarjeta-producto').first()).toBeInViewport();
   await page.getByRole('button', { name: 'Quitar Solo disponibles' }).click();
   await expect(page).toHaveURL(/\/catalogo$/);
+});
+
+// Se detenía demasiado arriba. En una pantalla baja: con 3 productos la portada es corta y, si no, llega antes al final
+test('al tocar una sección en la cinta, queda justo debajo del letrero', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 420 });
+  await page.goto('/');
+  await page.locator('.cinta button').nth(1).click();
+  await expect
+    .poll(async () => {
+      const placa = (await page.locator('.secciones > .placa').nth(1).boundingBox())!;
+      const letrero = (await page.locator('.letrero').boundingBox())!;
+      return Math.round(placa.y - letrero.y - letrero.height);
+    })
+    .toBeLessThan(30);
 });
 
 // Defecto de HU-10 (28/12/2026): volvía arriba, porque la lista llega después
