@@ -15,6 +15,7 @@ import bo.edu.uagrm.tienda.dto.EntregaRequest;
 import bo.edu.uagrm.tienda.dto.PaginaResponse;
 import bo.edu.uagrm.tienda.dto.PedidoDespachoResponse;
 import bo.edu.uagrm.tienda.dto.PedidoDespachoResumenResponse;
+import bo.edu.uagrm.tienda.dto.SalidaRequest;
 import bo.edu.uagrm.tienda.service.DespachoService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -54,6 +55,13 @@ public class DespachoController {
 	public PedidoDespachoResponse entregar(@AuthenticationPrincipal Long idUsuario, @PathVariable Long idPedido,
 			@Valid @RequestBody(required = false) EntregaRequest datos) {
 		return despachoService.entregar(idPedido, idUsuario, datos);
+	}
+
+	// Sale con un delivery o por trufi (HU-31 RF-9)
+	@PostMapping(ID + "/envio")
+	public PedidoDespachoResponse enviar(@AuthenticationPrincipal Long idUsuario, @PathVariable Long idPedido,
+			@Valid @RequestBody SalidaRequest datos) {
+		return despachoService.enviar(idPedido, idUsuario, datos);
 	}
 
 	// Solo el Administrador (HU-25 RF-6)

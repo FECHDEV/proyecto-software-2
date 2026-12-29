@@ -28,7 +28,7 @@
       autocomplete="off"
       spellcheck="false"
       maxlength="100"
-      placeholder="Número o nombre de quien retira…"
+      placeholder="Número o nombre de quien lo recibe…"
       [value]="textoEscrito()"
       (input)="alEscribir($any($event.target).value)"
     />
@@ -58,7 +58,7 @@
         <li>
           <a class="fila" [routerLink]="['/pedidos', pedido.idPedido]">
             <span class="numero">Pedido N.º&nbsp;{{ pedido.idPedido }}</span>
-            <span [class]="'estado ' + tono[pedido.estado]">{{ nombresDeEstado[pedido.estado] }}</span>
+            <span [class]="'estado ' + tono[pedido.estado]">{{ nombreDelPedido(pedido.estado, pedido.envio, pedido.enviado) }}</span>
             <!-- Una venta del mostrador no tiene a quien retira: se lee su canal (HU-23 RF-16) -->
             <span class="retira">
               @if (pedido.canal === 'TIENDA') {
@@ -67,7 +67,7 @@
                 {{ pedido.nombreRetira }}
               }
             </span>
-            <span class="detalle">{{ fecha(pedido.confirmado) }} · {{ productos(pedido.cantidadProductos) }}</span>
+            <span class="detalle">{{ fecha(pedido.confirmado) }} · {{ productos(pedido.cantidadProductos) }}{{ pedido.envio ? ' · ' + nombresDeEnvio[pedido.envio] : '' }}</span>
             <span class="total">{{ precio(pedido.total) }}</span>
           </a>
         </li>

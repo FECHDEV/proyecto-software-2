@@ -11,6 +11,6 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @Configuration
 @EnableAsync
 @EnableScheduling
-@EnableConfigurationProperties({ CorreoProperties.class, RetiroProperties.class })
+@EnableConfigurationProperties({ CorreoProperties.class, RetiroProperties.class, EnvioProperties.class })
 public class ProgramacionConfig {
 }

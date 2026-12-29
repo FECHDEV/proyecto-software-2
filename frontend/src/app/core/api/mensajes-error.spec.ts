@@ -178,9 +178,9 @@ describe('mensajeDeCampo', () => {
 
   // HU-12 RF-6
   it('nombra los datos de quien retira', () => {
-    expect(mensajeDeCampo('nombreRetira', 'es obligatorio')).toBe('El nombre de quien retira es obligatorio.');
+    expect(mensajeDeCampo('nombreRetira', 'es obligatorio')).toBe('El nombre de quien lo recibe es obligatorio.');
     expect(mensajeDeCampo('telefonoRetira', 'admite hasta 20 caracteres')).toBe(
-      'El teléfono de quien retira admite hasta 20 caracteres.',
+      'El teléfono de quien lo recibe admite hasta 20 caracteres.',
     );
   });
 

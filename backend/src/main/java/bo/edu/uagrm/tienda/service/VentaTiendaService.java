@@ -44,7 +44,6 @@ import bo.edu.uagrm.tienda.entity.Rol;
 import bo.edu.uagrm.tienda.entity.TipoMovimientoCaja;
 import bo.edu.uagrm.tienda.entity.Usuario;
 import bo.edu.uagrm.tienda.exception.CamposInvalidosException;
-import bo.edu.uagrm.tienda.exception.CamposInvalidosException.CampoInvalido;
 import bo.edu.uagrm.tienda.exception.CobroNoDisponibleException;
 import bo.edu.uagrm.tienda.exception.CobroNoEncontradoException;
 import bo.edu.uagrm.tienda.exception.PedidoNoPendienteException;
@@ -208,12 +207,12 @@ public class VentaTiendaService {
 		exigirMonto(venta);
 		Set<Long> vistos = new HashSet<>();
 		if (!venta.lineas().stream().allMatch(linea -> vistos.add(linea.idProducto()))) {
-			throw campoInvalido("lineas", "tiene el mismo producto dos veces");
+			throw new CamposInvalidosException("lineas", "tiene el mismo producto dos veces");
 		}
 		Usuario vendedor = usuarioRepository.getReferenceById(idVendedor);
 		Usuario comprador = venta.idCliente() == null ? null
 				: usuarioRepository.findById(venta.idCliente()).filter(VentaTiendaService::esComprador)
-						.orElseThrow(() -> campoInvalido("idCliente", "no es una cuenta de Cliente activa"));
+						.orElseThrow(() -> new CamposInvalidosException("idCliente", "no es una cuenta de Cliente activa"));
 		Pedido pedido = pedidoRepository.save(
 				Pedido.enTienda(comprador, vendedor, venta.medio(), venta.recibido(), ahora, VIGENCIA));
 		// HU-27 RF-3: después del comprador y antes de los productos, el mismo orden que una devolución en efectivo
@@ -222,7 +221,7 @@ public class VentaTiendaService {
 		Map<Long, Producto> productos = new TreeMap<>();
 		venta.lineas().stream().map(LineaVentaRequest::idProducto).sorted()
 				.forEach(id -> productos.put(id, productoRepository.findConBloqueoByIdProducto(id)
-						.orElseThrow(() -> campoInvalido("lineas", "un producto no existe"))));
+						.orElseThrow(() -> new CamposInvalidosException("lineas", "un producto no existe"))));
 		List<LineaRechazada> rechazadas = venta.lineas().stream()
 				.map(linea -> rechazo(productos.get(linea.idProducto()), linea.cantidad())).flatMap(Optional::stream)
 				.toList();
@@ -238,7 +237,7 @@ public class VentaTiendaService {
 			throw new TotalCambiadoException(pedido.getTotal());
 		}
 		if (venta.medio() == MedioPago.EFECTIVO && venta.recibido().compareTo(pedido.getTotal()) < 0) {
-			throw campoInvalido("recibido", "no puede ser menor que el total"); // RF-13
+			throw new CamposInvalidosException("recibido", "no puede ser menor que el total"); // RF-13
 		}
 		for (LineaPedido linea : pedido.lineasPorProducto()) {
 			Producto producto = productos.get(linea.getIdProducto());
@@ -404,21 +403,21 @@ public class VentaTiendaService {
 	// RF-13: en efectivo, lo recibido es obligatorio; con QR no se recibe nada
 	private static void exigirMonto(VentaRequest venta) {
 		if (venta.medio() == MedioPago.EFECTIVO && venta.recibido() == null) {
-			throw campoInvalido("recibido", "es obligatorio en efectivo");
+			throw new CamposInvalidosException("recibido", "es obligatorio en efectivo");
 		}
 		if (venta.medio() == MedioPago.QR && venta.recibido() != null) {
-			throw campoInvalido("recibido", "no corresponde con QR");
+			throw new CamposInvalidosException("recibido", "no corresponde con QR");
 		}
 	}
 
 	// Lo mismo que rechaza la confirmación del pedido y, si pide más de lo que hay, cuánto hay (RF-12, RF-13)
 	private static Optional<LineaRechazada> rechazo(Producto producto, BigDecimal cantidad) {
 		if (cantidad.compareTo(MAXIMA_CANTIDAD) > 0) {
-			throw campoInvalido("lineas", "una cantidad pasa de 999");
+			throw new CamposInvalidosException("lineas", "una cantidad pasa de 999");
 		}
 		EstadoLineaCarrito estado = CarritoService.estado(producto, cantidad);
 		if (estado == EstadoLineaCarrito.CANTIDAD_INVALIDA) {
-			throw campoInvalido("lineas", "una cantidad no admite decimales en su unidad");
+			throw new CamposInvalidosException("lineas", "una cantidad no admite decimales en su unidad");
 		}
 		if (estado != EstadoLineaCarrito.DISPONIBLE) {
 			return Optional.of(new LineaRechazada(producto.getIdProducto(), Motivo.valueOf(estado.name()),
@@ -428,9 +427,5 @@ public class VentaTiendaService {
 			return Optional.of(new LineaRechazada(producto.getIdProducto(), Motivo.NO_ALCANZA, producto.getStock()));
 		}
 		return Optional.empty();
-	}
-
-	private static CamposInvalidosException campoInvalido(String campo, String mensaje) {
-		return new CamposInvalidosException(List.of(new CampoInvalido(campo, mensaje)));
 	}
 }

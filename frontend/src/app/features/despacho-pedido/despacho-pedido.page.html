@@ -12,7 +12,7 @@
   <a class="salida" routerLink="/pedidos">Pedidos</a>
   <div class="cabecera">
     <h1>Pedido N.º&nbsp;{{ ficha.idPedido }}</h1>
-    <p [class]="'estado ' + tono[ficha.estado]">{{ nombresDeEstado[ficha.estado] }}</p>
+    <p [class]="'estado ' + tono[ficha.estado]">{{ nombreDelEstado(ficha) }}</p>
   </div>
 
   <div role="alert">
@@ -111,10 +111,18 @@
         </section>
       } @else {
       <section class="datos" aria-labelledby="titulo-retira">
-        <h2 id="titulo-retira">Quién lo retira</h2>
+        @let envio = envioDe(ficha);
+        <h2 id="titulo-retira">{{ envio ? nombresDeEnvio[envio.tipo] : 'Quién lo retira' }}</h2>
         <dl>
+          @if (envio) {
+            <!-- HU-31 RF-7 -->
+            <div>
+              <dt>Va a</dt>
+              <dd>{{ envio.destino }}</dd>
+            </div>
+          }
           <div>
-            <dt>Nombre</dt>
+            <dt>{{ envio ? 'Recibe' : 'Nombre' }}</dt>
             <dd>{{ ficha.nombreRetira }}</dd>
           </div>
           <div>
@@ -125,6 +133,18 @@
             <div>
               <dt>Nota</dt>
               <dd>{{ ficha.nota }}</dd>
+            </div>
+          }
+          @if (envio?.transporte) {
+            <div>
+              <dt>{{ envio.tipo === 'TRUFI' ? 'Empresa' : 'Lo lleva' }}</dt>
+              <dd>{{ envio.transporte }}{{ envio.telefono ? ', ' + envio.telefono : '' }}</dd>
+            </div>
+          }
+          @if (envio?.lugar) {
+            <div>
+              <dt>Dónde llega</dt>
+              <dd>{{ envio.lugar }}</dd>
             </div>
           }
         </dl>
@@ -139,7 +159,7 @@
           [attr.aria-disabled]="guardando() ? 'true' : null"
           (click)="marcarListo()"
         >
-          Marcar listo para retirar
+          Marcar listo para {{ ficha.envio ? 'enviar' : 'retirar' }}
         </button>
       }
 
@@ -154,6 +174,10 @@
             Registrar entrega
           </button>
         } @else {
+          @if (ficha.envio) {
+            <!-- HU-31 RF-9; la entrega en la tienda queda por si pasa a buscarlo (RF-15) -->
+            <app-enviar-pedido [ficha]="ficha" (enviado)="alEntregar($event)" (rechazado)="alRechazar($event)" />
+          }
           <app-entregar-pedido
             [ficha]="ficha"
             (entregado)="alEntregar($event)"
@@ -204,7 +228,7 @@
           }
           @if (ficha.listo) {
             <div>
-              <dt>Listo para retirar</dt>
+              <dt>Listo para {{ ficha.envio ? 'enviar' : 'retirar' }}</dt>
               <dd>{{ fecha(ficha.listo) }} a las {{ hora(ficha.listo) }}, por {{ ficha.listoPor }}</dd>
             </div>
           }

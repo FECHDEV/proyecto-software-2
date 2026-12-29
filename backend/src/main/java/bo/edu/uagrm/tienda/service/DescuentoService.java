@@ -20,7 +20,6 @@ import bo.edu.uagrm.tienda.entity.EstadoDescuento;
 import bo.edu.uagrm.tienda.entity.PrecioDeVenta;
 import bo.edu.uagrm.tienda.entity.Producto;
 import bo.edu.uagrm.tienda.exception.CamposInvalidosException;
-import bo.edu.uagrm.tienda.exception.CamposInvalidosException.CampoInvalido;
 import bo.edu.uagrm.tienda.exception.DescuentoNoEditableException;
 import bo.edu.uagrm.tienda.exception.DescuentoNoEncontradoException;
 import bo.edu.uagrm.tienda.exception.DescuentoSolapadoException;
@@ -64,21 +63,21 @@ public class DescuentoService {
 	public DescuentoGuardadoResponse crear(DescuentoRequest solicitud, Long idAdministrador) {
 		LocalDate hoy = LocalDate.now(clock);
 		if ((solicitud.idProducto() == null) == (solicitud.idCategoria() == null)) {
-			throw campoInvalido("idProducto", "elija un producto o una categoría, uno solo");
+			throw new CamposInvalidosException("idProducto", "elija un producto o una categoría, uno solo");
 		}
 		validarFechas(solicitud.inicio(), solicitud.fin(), hoy);
 		LocalDateTime ahora = LocalDateTime.now(clock);
 		Descuento descuento;
 		if (solicitud.idProducto() != null) {
 			Producto producto = productoRepository.findById(solicitud.idProducto())
-					.orElseThrow(() -> campoInvalido("idProducto", "no existe"));
+					.orElseThrow(() -> new CamposInvalidosException("idProducto", "no existe"));
 			descuento = Descuento.deProducto(producto, solicitud.porcentaje(), solicitud.inicio(), solicitud.fin(),
 					usuarioRepository.getReferenceById(idAdministrador), ahora);
 		} else {
 			// Con el bloqueo de la categoría, como CategoriaService al borrarla: un descuento no llega mientras se borra
 			// (/code-review)
 			Categoria categoria = categoriaRepository.findConBloqueoByIdCategoria(solicitud.idCategoria())
-					.orElseThrow(() -> campoInvalido("idCategoria", "no existe"));
+					.orElseThrow(() -> new CamposInvalidosException("idCategoria", "no existe"));
 			descuento = Descuento.deCategoria(categoria, solicitud.porcentaje(), solicitud.inicio(), solicitud.fin(),
 					usuarioRepository.getReferenceById(idAdministrador), ahora);
 		}
@@ -136,16 +135,16 @@ public class DescuentoService {
 	// guarda la columna DATE de MySQL) es un dato basura, no un 500 (/code-review)
 	private static void validarFechas(LocalDate inicio, LocalDate fin, LocalDate hoy) {
 		if (inicio.getYear() > ULTIMO_ANIO || fin.getYear() > ULTIMO_ANIO) {
-			throw campoInvalido(inicio.getYear() > ULTIMO_ANIO ? "inicio" : "fin", "no es una fecha válida");
+			throw new CamposInvalidosException(inicio.getYear() > ULTIMO_ANIO ? "inicio" : "fin", "no es una fecha válida");
 		}
 		if (inicio.isBefore(hoy)) {
-			throw campoInvalido("inicio", "no puede ser anterior a hoy");
+			throw new CamposInvalidosException("inicio", "no puede ser anterior a hoy");
 		}
 		if (fin.isBefore(inicio)) {
-			throw campoInvalido("fin", "no puede ser anterior al inicio");
+			throw new CamposInvalidosException("fin", "no puede ser anterior al inicio");
 		}
 		if (fin.isAfter(inicio.plusDays(DURACION_MAXIMA))) {
-			throw campoInvalido("fin", "puede ser hasta " + DURACION_MAXIMA + " días después del inicio");
+			throw new CamposInvalidosException("fin", "puede ser hasta " + DURACION_MAXIMA + " días después del inicio");
 		}
 	}
 
@@ -174,9 +173,5 @@ public class DescuentoService {
 				.map(Producto::getNombre).toList();
 		return new DescuentoGuardadoResponse(DescuentoResponse.from(descuento, hoy),
 				bajoElCosto.stream().limit(AVISOS_DE_COSTO).toList(), bajoElCosto.size());
-	}
-
-	private static CamposInvalidosException campoInvalido(String campo, String mensaje) {
-		return new CamposInvalidosException(List.of(new CampoInvalido(campo, mensaje)));
 	}
 }

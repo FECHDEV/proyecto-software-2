@@ -34,6 +34,7 @@ const PENDIENTE: Pedido = {
   devoluciones: [],
   listo: null,
   codigoRetiro: null,
+  envio: null,
 };
 
 // Con el QR generado (HU-13), como lo devuelve el simulador
@@ -461,6 +462,68 @@ describe('PedidoPage', () => {
     );
 
     expect(texto()).not.toContain('código de retiro');
+  });
+
+  const DELIVERY = { tipo: 'DELIVERY', destino: 'Calle Sucre 45', transporte: null, telefono: null, lugar: null } as const;
+
+  // HU-31 RF-2, RF-7, RF-8, RF-15: a dónde va, quién paga la carrera y el código solo por si pasa por la tienda
+  it('un envío que no salió dice a dónde va y deja retirarlo', async () => {
+    const pagado = { ...PENDIENTE, segundosParaPagar: 0, pagado: '2026-10-19T10:12:30', codigoRetiro: '048213', envio: DELIVERY };
+    await abrir('/mis-pedidos/12', (falso) => falso.recurso.value.set({ ...pagado, estado: 'PAGADO' }));
+    expect(texto()).toContain('Le avisaremos por correo cuando salga.');
+    expect(texto()).toContain('Envío con delivery');
+    expect(texto()).toContain('Calle Sucre 45');
+    expect(texto()).toContain('Usted le paga la carrera al delivery');
+    expect(texto()).toContain('Venga antes de que salga y diga su código: 048 213.');
+    expect(texto()).not.toContain('Se retira en la tienda');
+    expect(pantalla().querySelector('.reloj')).toBeNull();
+
+    await abrir('/mis-pedidos/12', (falso) =>
+      falso.recurso.value.set({ ...pagado, estado: 'LISTO', listo: '2026-10-19T12:30:00' }),
+    );
+    expect(pantalla().querySelector('.estado')?.textContent?.trim()).toBe('Listo para enviar');
+    expect(texto()).toContain('Su pedido está listo para enviar desde el 19/10/2026 a las 12:30.');
+  });
+
+  // HU-31 RF-10, RF-12
+  it('un envío que salió dice quién lo lleva, con su teléfono para llamar', async () => {
+    const entregado = { ...PENDIENTE, segundosParaPagar: 0, estado: 'ENTREGADO', entregado: '2026-10-19T16:00:00' } as const;
+    await abrir('/mis-pedidos/12', (falso) =>
+      falso.recurso.value.set({ ...entregado, envio: { ...DELIVERY, transporte: 'Luis Rojas', telefono: '71234567' } }),
+    );
+    expect(pantalla().querySelector('.estado')?.textContent?.trim()).toBe('Entregado al delivery');
+    expect(texto()).toContain('Se lo entregamos al delivery el 19/10/2026 a las 16:00.');
+    expect(texto()).toContain('Luis Rojas');
+    expect(pantalla().querySelector('a[href="tel:71234567"]')).not.toBeNull();
+    expect(texto()).not.toContain('Venga antes de que salga');
+    // La dirección de la tienda ya no viene al caso
+    expect(texto()).not.toContain('Av. Principal 123');
+
+    await abrir('/mis-pedidos/12', (falso) =>
+      falso.recurso.value.set({
+        ...entregado,
+        envio: { tipo: 'TRUFI', destino: 'Yapacaní', transporte: 'Trans Norte', telefono: null, lugar: 'Frente a la plaza' },
+      }),
+    );
+    expect(texto()).toContain('Lo enviamos por trufi el 19/10/2026 a las 16:00.');
+    expect(texto()).toContain('Trans Norte');
+    expect(texto()).toContain('Frente a la plaza');
+    expect(texto()).toContain('El envío lo paga la tienda.');
+    expect(pantalla().querySelector('a[href^="tel:"]')).toBeNull();
+  });
+
+  // HU-31 RF-2, RF-15 (revisión de código)
+  it('un envío que se retiró o venció no promete la carrera', async () => {
+    await abrir('/mis-pedidos/12', (falso) =>
+      falso.recurso.value.set({ ...PENDIENTE, estado: 'ENTREGADO', entregado: '2026-10-19T16:00:00', envio: DELIVERY }),
+    );
+    expect(texto()).toContain('Lo retiraron el');
+    expect(texto()).toContain('Se retira en la tienda');
+    expect(texto()).not.toContain('Calle Sucre 45');
+
+    await abrir('/mis-pedidos/12', (falso) => falso.recurso.value.set({ ...PENDIENTE, estado: 'VENCIDO', envio: DELIVERY }));
+    expect(texto()).toContain('Calle Sucre 45');
+    expect(texto()).not.toContain('le paga la carrera');
   });
 
   // HU-29 RF-1

@@ -18,6 +18,8 @@ import org.springframework.stereotype.Service;
 import bo.edu.uagrm.tienda.config.CorreoProperties;
 import bo.edu.uagrm.tienda.config.CredencialesSmtp;
 import bo.edu.uagrm.tienda.config.RetiroProperties;
+import bo.edu.uagrm.tienda.dto.EnvioResponse;
+import bo.edu.uagrm.tienda.entity.TipoEnvio;
 import bo.edu.uagrm.tienda.entity.UnidadVenta;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
@@ -124,14 +126,18 @@ public class NotificadorCorreoSmtp implements NotificadorCorreo {
 		}
 		texto.append("\nTotal: %s\n\n".formatted(total));
 		StringBuilder datosHtml = new StringBuilder();
-		escribirRetiro(pedido, texto, datosHtml);
+		escribir(datosDeEntrega(pedido), texto, datosHtml);
+		// HU-31 RF-18: un envío no se va a buscar
+		String comoSigue = pedido.envio() == null
+				? "Al retirarlo, dé el número del pedido y su código de retiro, que está en la página de su pedido; si no lo "
+						+ "tiene, quien retira muestra su documento."
+				: "Le avisaremos por correo cuando salga. " + quienPagaElEnvio(pedido.envio());
 		texto.append("""
 
-				Al retirarlo, dé el número del pedido y su código de retiro, que está en la página de su pedido; si no lo \
-				tiene, quien retira muestra su documento.
+				%s
 
 				Ver mi pedido: %s
-				""".formatted(enlace));
+				""".formatted(comoSigue, enlace));
 
 		String html = """
 				<p>Hola, %s:</p>
@@ -141,11 +147,10 @@ public class NotificadorCorreoSmtp implements NotificadorCorreo {
 				<td style="padding:12px 0 0 12px;text-align:right;font-weight:bold;white-space:nowrap">%s</td></tr>
 				</table>
 				<div style="margin-top:20px">%s</div>
-				<p style="color:#5d636b">Al retirarlo, dé el número del pedido y su código de retiro, que está en la página de \
-				su pedido; si no lo tiene, quien retira muestra su documento.</p>
+				<p style="color:#5d636b">%s</p>
 				%s
 				""".formatted(escapar(pedido.nombre()), pedido.numero(), escapar(marca), fecha, filas, total,
-				datosHtml, boton("Ver mi pedido", enlace));
+				datosHtml, comoSigue, boton("Ver mi pedido", enlace));
 		enviar("pedido pagado", pedido.correo(), "Pedido N.º %d pagado en %s".formatted(pedido.numero(), marca),
 				texto.toString(), html);
 	}
@@ -158,7 +163,7 @@ public class NotificadorCorreoSmtp implements NotificadorCorreo {
 		String marca = propiedades.marca();
 		StringBuilder datosTexto = new StringBuilder();
 		StringBuilder datosHtml = new StringBuilder();
-		escribirRetiro(pedido, datosTexto, datosHtml);
+		escribir(datosDeEntrega(pedido), datosTexto, datosHtml);
 		String texto = """
 				Hola, %s:
 
@@ -183,6 +188,54 @@ public class NotificadorCorreoSmtp implements NotificadorCorreo {
 				boton("Ver mi pedido", enlace));
 		enviar("pedido listo para retirar", pedido.correo(),
 				"Pedido N.º %d listo para retirar en %s".formatted(pedido.numero(), marca), texto, html);
+	}
+
+	// HU-31 RF-11: quién lo lleva o dónde llega, a dónde va y quién paga el envío
+	@Async
+	@Override
+	public void enviarPedidoEnCamino(CorreoDelPedido pedido) {
+		String enlace = propiedades.urlDelSitio() + "/mis-pedidos/" + pedido.numero();
+		String marca = propiedades.marca();
+		EnvioResponse envio = pedido.envio();
+		boolean porTrufi = envio.tipo() == TipoEnvio.TRUFI;
+		String como = porTrufi ? "Lo enviamos por trufi." : "Se lo entregamos al delivery.";
+		List<Dato> datos = new ArrayList<>();
+		datos.add(new Dato(porTrufi ? "Empresa" : "Lo lleva", envio.transporte()));
+		if (envio.telefono() != null) {
+			datos.add(new Dato("Teléfono", envio.telefono()));
+		}
+		if (porTrufi) {
+			datos.add(new Dato("Dónde llega", envio.lugar()));
+		}
+		datos.addAll(datosDeEntrega(pedido));
+		StringBuilder datosTexto = new StringBuilder();
+		StringBuilder datosHtml = new StringBuilder();
+		escribir(datos, datosTexto, datosHtml);
+		String texto = """
+				Hola, %s:
+
+				Su pedido N.º %d en %s va en camino. %s
+
+				%s
+				%s
+
+				Ver mi pedido: %s
+				""".formatted(pedido.nombre(), pedido.numero(), marca, como, datosTexto, quienPagaElEnvio(envio), enlace);
+		String html = """
+				<p>Hola, %s:</p>
+				<p>Su pedido <strong>N.º %d</strong> en %s va en camino. %s</p>
+				<div style="margin-top:20px">%s</div>
+				<p style="color:#5d636b">%s</p>
+				%s
+				""".formatted(escapar(pedido.nombre()), pedido.numero(), escapar(marca), como, datosHtml,
+				quienPagaElEnvio(envio), boton("Ver mi pedido", enlace));
+		enviar("pedido en camino", pedido.correo(), "Pedido N.º %d en camino".formatted(pedido.numero()), texto, html);
+	}
+
+	// HU-31 RF-2: la tienda no cobra el envío
+	private static String quienPagaElEnvio(EnvioResponse envio) {
+		return envio.tipo() == TipoEnvio.TRUFI ? "El envío lo paga la tienda."
+				: "La carrera se le paga al delivery al recibir el pedido: no está incluida en el total.";
 	}
 
 	// HU-21 RF-4: la devolución se hace fuera del sistema; la tienda llama al teléfono del pedido
@@ -211,12 +264,17 @@ public class NotificadorCorreoSmtp implements NotificadorCorreo {
 				texto, html);
 	}
 
-	// Quién retira siempre; la dirección y el horario, solo si están configurados (HU-12 RF-17)
 	// La etiqueta es fija; el valor lo escribió alguien y se escapa en el HTML
 	private record Dato(String etiqueta, String valor) {
 	}
 
-	private List<Dato> datosDeRetiro(CorreoDelPedido pedido) {
+	// Quién retira siempre; la dirección y el horario, solo si están configurados (HU-12 RF-17). Con envío, quién lo
+	// recibe y a dónde va (HU-31)
+	private List<Dato> datosDeEntrega(CorreoDelPedido pedido) {
+		if (pedido.envio() != null) {
+			return List.of(new Dato("Recibe", pedido.nombreRetira() + " (" + pedido.telefonoRetira() + ")"),
+					new Dato("Va a", pedido.envio().destino()));
+		}
 		List<Dato> datos = new ArrayList<>();
 		datos.add(new Dato("Retira", pedido.nombreRetira() + " (" + pedido.telefonoRetira() + ")"));
 		if (retiro.direccion() != null) {
@@ -229,8 +287,8 @@ public class NotificadorCorreoSmtp implements NotificadorCorreo {
 	}
 
 	// En el texto plano y en el HTML
-	private void escribirRetiro(CorreoDelPedido pedido, StringBuilder texto, StringBuilder html) {
-		for (Dato dato : datosDeRetiro(pedido)) {
+	private static void escribir(List<Dato> datos, StringBuilder texto, StringBuilder html) {
+		for (Dato dato : datos) {
 			texto.append("%s: %s\n".formatted(dato.etiqueta(), dato.valor()));
 			html.append("<p style=\"margin:4px 0\"><strong>%s:</strong> %s</p>\n".formatted(dato.etiqueta(),
 					escapar(dato.valor())));

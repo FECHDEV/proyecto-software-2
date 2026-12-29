@@ -240,4 +240,14 @@ class PedidoTest {
 
 		assertThat(pedido.getTotal()).isEqualByComparingTo("96.25");
 	}
+
+	// HU-31 RF-13: la entidad tampoco deja salir uno de retiro
+	@Test
+	void unPedidoDeRetiroNoSeEnvia() {
+		Pedido pedido = pendiente();
+		pedido.pagar(AHORA);
+
+		assertThatThrownBy(() -> pedido.enviar(empleado, "Luis", "7", null, AHORA))
+				.isInstanceOf(IllegalStateException.class);
+	}
 }

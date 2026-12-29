@@ -95,6 +95,10 @@ de asumir.
   puede marcar listo un pedido «Pagado», y el Cliente recibe un correo. Al
   entregar se pide el código, que ve solo el Cliente (5 intentos); sin él, se
   compara el documento y se anota el motivo.
+- **Envío a domicilio** (*29/12/2026*, HU-31): al confirmar, el Cliente elige retiro,
+  delivery en la ciudad (de afuera; le cobra la carrera al Cliente) o trufi fuera
+  de ella (lo paga la tienda, con una compra mínima opcional). La tienda no cobra
+  el envío y el pedido se cierra cuando sale. Sin reparto propio.
 
 ### Correos
 - Recuperación de contraseña.
@@ -103,7 +107,8 @@ de asumir.
 - Correos del pedido (*26/10/2026*, HU-21): «Pedido pagado», cuando se
   confirma el pago, y «Pago a devolver», cuando el pago llega y el pedido ya
   no se puede reservar. *27/12/2026 (HU-28):* «Pedido listo para retirar»,
-  cuando el personal lo marca. *(Sumar acá cada correo nuevo que decida el
+  cuando el personal lo marca. *29/12/2026 (HU-31):* «Pedido en camino», cuando
+  sale un pedido con envío. *(Sumar acá cada correo nuevo que decida el
   proyecto; no proponer correos que no estén en esta lista.)*
 
 *(Las reglas del negocio van acá, por tema, a medida que se deciden en las

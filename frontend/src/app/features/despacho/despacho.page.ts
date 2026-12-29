@@ -13,7 +13,7 @@ import {
 	FiltrosDeDespacho,
 } from '../../core/modelos/despacho';
 import { comoErrorApi } from '../../core/modelos/error-api';
-import { NOMBRES_DE_ESTADO, TONO_DE_ESTADO } from '../../core/modelos/pedido';
+import { nombreDelEstado, NOMBRES_DE_ENVIO, NOMBRES_DE_ESTADO, TONO_DE_ESTADO } from '../../core/modelos/pedido';
 import { NOMBRES_DE_CANAL } from '../../core/modelos/venta';
 import { fechaCorta } from '../../shared/formato/fechas';
 import { precio } from '../../shared/formato/precios';
@@ -60,7 +60,8 @@ export class DespachoPage {
 	protected readonly estados = ESTADOS_DE_DESPACHO;
 	protected readonly canales = CANALES_DE_DESPACHO;
 	protected readonly nombresDeCanal = NOMBRES_DE_CANAL;
-	protected readonly nombresDeEstado = NOMBRES_DE_ESTADO;
+	protected readonly nombreDelPedido = nombreDelEstado;
+	protected readonly nombresDeEnvio = NOMBRES_DE_ENVIO;
 	protected readonly tono = TONO_DE_ESTADO;
 	protected readonly fecha = fechaCorta;
 	protected readonly precio = precio;
@@ -83,6 +84,9 @@ export class DespachoPage {
 	protected nombreDelEstado(estado: EstadoDeDespacho): string {
 		if (estado === 'TODOS') {
 			return 'Todos';
+		}
+		if (estado === 'LISTO') {
+			return 'Listo'; // para retirar o para enviar (HU-31 RF-8)
 		}
 		return estado === 'POR_ENTREGAR' ? 'Por entregar' : NOMBRES_DE_ESTADO[estado];
 	}

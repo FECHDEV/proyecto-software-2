@@ -1,4 +1,12 @@
-import { DevolucionDeProductos, EstadoDePedido, LineaDePedido, LineaDevuelta, MedioDeDevolucion } from './pedido';
+import {
+	DevolucionDeProductos,
+	Envio,
+	EstadoDePedido,
+	LineaDePedido,
+	LineaDevuelta,
+	MedioDeDevolucion,
+	TipoDeEnvio,
+} from './pedido';
 import { Canal, MedioPago } from './venta';
 
 // Espejo de PedidoDespachoResumenResponse y PedidoDespachoResponse del backend (HU-17)
@@ -56,6 +64,9 @@ export interface PedidoEnDespacho {
 	cantidadProductos: number;
 	total: number;
 	canal: Canal;
+	// null si se retira; enviado: si ya salió (HU-31 RF-7, RF-10)
+	envio: TipoDeEnvio | null;
+	enviado: boolean;
 }
 
 // La ficha (RF-4). entregadoPor: nombre y apellido de quien registró la entrega
@@ -99,6 +110,15 @@ export interface FichaDePedido {
 	intentosDeCodigo: number;
 	// Por qué se entregó sin el código (RF-12)
 	motivoSinCodigo: string | null;
+	// null si se retira en la tienda (HU-31 RF-7)
+	envio: Envio | null;
+}
+
+// Espejo de SalidaRequest (HU-31 RF-9): el delivery o la empresa de trufis. null: lo que no se escribió o no corresponde
+export interface DatosDeSalida {
+	transporte: string;
+	telefono: string | null;
+	lugar: string | null;
 }
 
 // Espejo de EntregaRequest (HU-28 RF-9, RF-12): uno de los dos. Una venta del mostrador va sin ninguno

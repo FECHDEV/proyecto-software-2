@@ -176,42 +176,7 @@ h2 svg {
 	height: var(--app-icono);
 }
 
-// --- Dónde y quién ---
-
-.retiro-y-datos {
-	display: flex;
-	flex-direction: column;
-	gap: var(--app-espacio-6);
-}
-
-.retiro {
-	display: flex;
-	flex-direction: column;
-	gap: var(--app-espacio-3);
-}
-
-.retiro dl {
-	display: grid;
-	gap: var(--app-espacio-3);
-	margin: 0;
-}
-
-.retiro dt {
-	display: flex;
-	align-items: center;
-	gap: var(--app-espacio-2);
-}
-
-.estado svg,
-.retiro dt svg {
-	width: 16px;
-	height: 16px;
-}
-
-.retiro dd {
-	margin: var(--app-espacio-1) 0 0;
-	overflow-wrap: anywhere;
-}
+// --- Cómo y quién ---
 
 form {
 	display: flex;
@@ -229,8 +194,7 @@ form {
 	gap: var(--app-espacio-1);
 }
 
-label,
-.retiro dt {
+label {
 	color: var(--app-texto-suave);
 	font-size: 12px;
 	font-weight: 600;

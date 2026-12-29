@@ -41,4 +41,11 @@ public class NotificadorCorreoSimulado implements NotificadorCorreo {
 		log.info("[Correo simulado] Pedido listo para retirar N.º {} para {} <{}>", pedido.numero(), pedido.nombre(),
 				pedido.correo());
 	}
+
+	// Sin quién lo lleva ni a dónde (HU-31)
+	@Override
+	public void enviarPedidoEnCamino(CorreoDelPedido pedido) {
+		log.info("[Correo simulado] Pedido en camino N.º {} para {} <{}>", pedido.numero(), pedido.nombre(),
+				pedido.correo());
+	}
 }

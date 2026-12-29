@@ -16,4 +16,7 @@ public interface NotificadorCorreo {
 
 	// HU-28: cuando el personal lo marca listo para retirar
 	void enviarPedidoListo(CorreoDelPedido pedido, String codigo);
+
+	// HU-31: cuando sale con un delivery o por trufi
+	void enviarPedidoEnCamino(CorreoDelPedido pedido);
 }

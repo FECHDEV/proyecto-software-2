@@ -179,3 +179,36 @@ test('vuelve a comprar el pedido y lo encuentra en el carrito', async () => {
   await expect(page.locator('.lineas .linea')).toHaveCount(1);
   await expect(page.locator('.total')).toContainText('171,00');
 });
+
+// HU-31 RF-1, RF-9, RF-12: el mismo carrito, ahora para que se lo lleven
+test('lo pide con delivery, el personal registra la salida y el Cliente ve quién se lo lleva', async () => {
+  await page.getByRole('link', { name: 'Confirmar pedido' }).click();
+  await page.getByRole('radio', { name: /^Con delivery en/ }).check();
+  await page.getByLabel('Dirección').fill('Calle Sucre 45, portón verde');
+  await page.getByLabel('Teléfono').fill('71234567');
+  await revisarAccesibilidad(page);
+  await page.getByRole('button', { name: 'Confirmar pedido' }).click();
+  await page.getByRole('button', { name: 'Pagar con QR' }).click();
+  await page.getByRole('button', { name: 'Simular pago' }).click();
+  await expect(page.getByText('Le avisaremos por correo cuando salga.')).toBeVisible();
+  const pedido = new URL(page.url()).pathname.split('/').pop()!;
+  await revisarAccesibilidad(page);
+
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+  const { correo, contrasena } = administrador();
+  await iniciarSesion(page, correo, contrasena);
+  await page.goto(`/pedidos/${pedido}`);
+  await expect(page.getByText('Calle Sucre 45, portón verde', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Enviar con delivery' }).click();
+  await page.getByLabel('Nombre del delivery').fill('Luis Rojas');
+  await page.getByLabel('Teléfono del delivery').fill('76543210');
+  await revisarAccesibilidad(page);
+  await page.getByRole('button', { name: 'Registrar envío' }).click();
+  await expect(page.locator('.estado').first()).toHaveText('Entregado al delivery');
+
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await iniciarSesion(page, cliente.correo, cliente.contrasena);
+  await page.goto(`/mis-pedidos/${pedido}`);
+  await expect(page.getByRole('link', { name: '76543210' })).toBeVisible();
+  await revisarAccesibilidad(page);
+});

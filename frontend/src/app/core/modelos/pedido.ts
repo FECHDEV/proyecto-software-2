@@ -33,6 +33,54 @@ export const NOMBRES_DE_ESTADO: Record<EstadoDePedido, string> = {
 	DEVUELTO: 'Devuelto',
 };
 
+// Espejo de TipoEnvio; null es retiro en la tienda (HU-31)
+export type TipoDeEnvio = 'DELIVERY' | 'TRUFI';
+
+export const NOMBRES_DE_ENVIO: Record<TipoDeEnvio, string> = {
+	DELIVERY: 'Envío con delivery',
+	TRUFI: 'Envío por trufi',
+};
+
+// Espejo de EnvioResponse (HU-31 RF-7, RF-12). destino: la dirección o, por trufi, la localidad. transporte: el delivery
+// o la empresa de trufis, null mientras no salió; lugar: dónde llega, solo por trufi
+export interface Envio {
+	tipo: TipoDeEnvio;
+	destino: string;
+	transporte: string | null;
+	telefono: string | null;
+	lugar: string | null;
+}
+
+// Cómo se lee un estado según la entrega: un envío que salió es «Entregado» para el sistema (HU-31 RF-8, RF-10)
+export function nombreDelEstado(estado: EstadoDePedido, envio: TipoDeEnvio | null, enviado: boolean): string {
+	if (estado === 'LISTO' && envio !== null) {
+		return 'Listo para enviar';
+	}
+	if (estado === 'ENTREGADO' && enviado) {
+		return envio === 'TRUFI' ? 'Enviado por trufi' : 'Entregado al delivery';
+	}
+	return NOMBRES_DE_ESTADO[estado];
+}
+
+// Lo mismo, con el pedido o la ficha enteros
+export function nombreDelEstadoDe({ estado, envio }: { estado: EstadoDePedido; envio: Envio | null }): string {
+	return nombreDelEstado(estado, envio?.tipo ?? null, envio?.transporte != null);
+}
+
+// El envío, salvo que al final se haya retirado en la tienda: ahí ya no cuenta (HU-31 RF-15)
+export function envioDe({ estado, envio }: { estado: EstadoDePedido; envio: Envio | null }): Envio | null {
+	const seRetiro = (estado === 'ENTREGADO' || estado === 'DEVUELTO') && envio?.transporte == null;
+	return seRetiro ? null : envio;
+}
+
+// Espejo de OpcionesDeEnvioResponse: null si no hay mínimo o no hizo ningún envío de ese tipo (HU-31 RF-4, RF-6)
+export interface OpcionesDeEnvio {
+	ciudad: string;
+	minimoTrufi: number | null;
+	ultimaDireccion: string | null;
+	ultimaLocalidad: string | null;
+}
+
 // El color del chip de cada estado (HU-14 RF-3). «Entregado» neutro: el verde
 // queda para lo que falta entregar, que es lo que el personal busca (HU-17)
 export const TONO_DE_ESTADO: Record<EstadoDePedido, string> = {
@@ -99,6 +147,8 @@ export interface Pedido {
 	listo: string | null;
 	// Solo mientras falta retirarlo (HU-28 RF-2)
 	codigoRetiro: string | null;
+	// null si se retira en la tienda (HU-31 RF-7)
+	envio: Envio | null;
 }
 
 // Espejo de DevolucionProductosResponse: qué volvió y cuánto se devolvió. El motivo, el estado del producto y quién la
@@ -164,6 +214,9 @@ export interface PedidoResumen {
 	total: number;
 	segundosParaPagar: number;
 	canal: Canal;
+	// null si se retira; enviado: si ya salió (HU-31 RF-7, RF-10)
+	envio: TipoDeEnvio | null;
+	enviado: boolean;
 }
 
 // El que espera el pago aparte, para mostrarlo arriba (RF-2), y la página
@@ -186,6 +239,9 @@ export interface DatosDeConfirmacion {
 	nombreRetira: string;
 	telefonoRetira: string;
 	nota: string;
+	// null si lo retira en la tienda, y entonces el destino no cuenta (HU-31 RF-1)
+	envio: TipoDeEnvio | null;
+	destino: string;
 	totalEsperado: number;
 }
 

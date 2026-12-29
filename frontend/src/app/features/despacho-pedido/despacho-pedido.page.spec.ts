@@ -8,7 +8,7 @@ import { vi } from 'vitest';
 import { CajasService } from '../../core/api/cajas.service';
 import { DespachoService } from '../../core/api/despacho.service';
 import { CajaAbierta } from '../../core/modelos/caja';
-import { DatosDeDevolucion, DatosDeDevolucionDeProductos, DatosDeEntrega, FichaDePedido } from '../../core/modelos/despacho';
+import { DatosDeDevolucion, DatosDeDevolucionDeProductos, DatosDeEntrega, DatosDeSalida, FichaDePedido } from '../../core/modelos/despacho';
 import { Sesion } from '../../core/modelos/sesion';
 import { Rol } from '../../core/modelos/usuario';
 import { SesionService } from '../../core/sesion/sesion.service';
@@ -49,6 +49,7 @@ const PAGADO: FichaDePedido = {
   listoPor: null,
   intentosDeCodigo: 5,
   motivoSinCodigo: null,
+  envio: null,
 };
 
 const ENTREGADO: FichaDePedido = {
@@ -64,6 +65,13 @@ const LISTO: FichaDePedido = {
   listo: '2026-10-21T12:30:00',
   listoPor: 'Rosa Vaca',
 };
+
+const CON_DELIVERY: FichaDePedido = {
+  ...PAGADO,
+  envio: { tipo: 'DELIVERY', destino: 'Calle Sucre 45', transporte: null, telefono: null, lugar: null },
+};
+
+const POR_TRUFI: FichaDePedido = { ...CON_DELIVERY, envio: { ...CON_DELIVERY.envio!, tipo: 'TRUFI', destino: 'Yapacaní' } };
 
 const A_DEVOLVER: FichaDePedido = { ...PAGADO, estado: 'PAGO_A_DEVOLVER' };
 
@@ -129,6 +137,10 @@ class DespachoFalso {
   readonly marcarListo = vi.fn((_id: number): Promise<FichaDePedido> => Promise.resolve(LISTO));
   readonly entregar = vi.fn(
     (_id: number, _datos: DatosDeEntrega | null): Promise<FichaDePedido> => Promise.resolve(ENTREGADO),
+  );
+  readonly enviar = vi.fn(
+    (_id: number, datos: DatosDeSalida): Promise<FichaDePedido> =>
+      Promise.resolve({ ...ENTREGADO, envio: { ...CON_DELIVERY.envio!, ...datos } }),
   );
   readonly devolverProductos = vi.fn(
     (_id: number, _datos: DatosDeDevolucionDeProductos): Promise<FichaDePedido> => Promise.resolve(CON_DEVOLUCION),
@@ -992,5 +1004,115 @@ describe('DespachoPedidoPage', () => {
     expect(pantalla().querySelector('.estado')?.textContent?.trim()).toBe('Devuelto');
     expect(texto()).toContain('Entregado el 21/10/2026');
     expect(texto()).toContain('Motivo: No le servía');
+  });
+
+  // --- El envío (HU-31) ---
+
+  function salida(): HTMLElement {
+    return pantalla().querySelector<HTMLElement>('app-enviar-pedido')!;
+  }
+
+  function mensajeDe(campo: string): string {
+    return salida().querySelector(`#error-${campo}`)?.textContent?.trim() ?? '';
+  }
+
+  async function llenarSalida(datos: Record<string, string>): Promise<void> {
+    for (const [campo, valor] of Object.entries(datos)) {
+      const control = salida().querySelector<HTMLInputElement>(`#salida-${campo}`)!;
+      control.value = valor;
+      control.dispatchEvent(new Event('input'));
+    }
+    salida().querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    await esperar();
+  }
+
+  // HU-31 RF-7, RF-9, RF-10, RF-14
+  it('registra quién se lo lleva con su teléfono', async () => {
+    await abrir('/pedidos/12', 'EMPLEADO', (falso) => falso.recurso.value.set(CON_DELIVERY));
+    expect(texto()).toContain('Envío con delivery');
+    expect(texto()).toContain('Calle Sucre 45');
+
+    boton('Enviar con delivery')!.click();
+    await harness.fixture.whenStable();
+    expect(salida().querySelector('#salida-lugar')).toBeNull();
+    expect(salida().textContent).not.toContain('Encomienda');
+    await llenarSalida({});
+    expect(mensajeDe('transporte')).toBe('Escriba el nombre del delivery.');
+    expect(mensajeDe('telefono')).toBe('Escriba el teléfono del delivery.');
+    expect(document.activeElement?.id).toBe('salida-transporte');
+    expect(despacho.enviar).not.toHaveBeenCalled();
+
+    await llenarSalida({ transporte: ' Luis Rojas ', telefono: '71234567' });
+    expect(despacho.enviar).toHaveBeenCalledWith(12, { transporte: 'Luis Rojas', telefono: '71234567', lugar: null });
+    expect(pantalla().querySelector('.estado')?.textContent?.trim()).toBe('Entregado al delivery');
+    expect(texto()).toContain('Entregado al delivery el 21/10/2026');
+    expect(texto()).toContain('Luis Rojas, 71234567');
+    expect(document.activeElement?.classList.contains('entregado')).toBe(true);
+  });
+
+  // HU-31 RF-9, RF-14, RF-17
+  it('por trufi pide la empresa y dónde llega, y recuerda anotar el gasto', async () => {
+    await abrir('/pedidos/12', 'EMPLEADO', (falso) => falso.recurso.value.set(POR_TRUFI));
+    boton('Enviar por trufi')!.click();
+    await harness.fixture.whenStable();
+    expect(salida().textContent?.replace(/\s+/g, ' ')).toContain('«Encomienda del pedido N.º 12»');
+
+    await llenarSalida({ transporte: 'Trans Norte' });
+    expect(mensajeDe('lugar')).toBe('Escriba dónde llega.');
+    await llenarSalida({ lugar: 'Frente a la plaza' });
+
+    expect(despacho.enviar).toHaveBeenCalledWith(12, {
+      transporte: 'Trans Norte',
+      telefono: null,
+      lugar: 'Frente a la plaza',
+    });
+  });
+
+  // HU-31 RF-13, RF-14: el error de un campo se queda en el diálogo; el pedido que ya cambió, en la ficha
+  it('un rechazo se dice en su campo o pone la ficha al día', async () => {
+    await abrir('/pedidos/12', 'EMPLEADO', (falso) => falso.recurso.value.set(CON_DELIVERY));
+    boton('Enviar con delivery')!.click();
+    await harness.fixture.whenStable();
+    despacho.enviar.mockRejectedValueOnce({
+      status: 400,
+      detail: 'x',
+      codigo: 'DATOS_INVALIDOS',
+      errores: [{ campo: 'telefono', mensaje: 'es obligatorio' }],
+    });
+    await llenarSalida({ transporte: 'Luis', telefono: '7' });
+    expect(mensajeDe('telefono')).toBe('El teléfono es obligatorio.');
+
+    despacho.enviar.mockRejectedValueOnce({ status: 409, detail: 'x', codigo: 'PEDIDO_NO_ENVIABLE' });
+    await llenarSalida({});
+    expect(texto()).toContain('Este pedido ya no se puede enviar');
+    expect(despacho.recurso.reload).toHaveBeenCalled();
+  });
+
+  // HU-31 RF-8, RF-15, RF-16
+  it('marcarlo listo no promete un correo, y también se puede retirar en la tienda', async () => {
+    await abrir('/pedidos/12', 'EMPLEADO', (falso) => falso.recurso.value.set(CON_DELIVERY));
+    expect(boton('Lo retiran en la tienda')).toBeDefined();
+    boton('Marcar listo para enviar')!.click();
+    await harness.fixture.whenStable();
+    expect(dialogoDeConfirmar().textContent).toContain('el correo le llega cuando sale');
+
+    await abrir('/pedidos/12', 'CONTADOR', (falso) => falso.recurso.value.set(CON_DELIVERY));
+    expect(texto()).toContain('Calle Sucre 45');
+    expect(salida()).toBeNull();
+    expect(boton('Lo retiran en la tienda')).toBeUndefined();
+  });
+
+  it('un pedido de retiro no ofrece enviarlo', async () => {
+    await abrir();
+
+    expect(salida()).toBeNull();
+  });
+
+  // HU-31 RF-15 (revisión de código)
+  it('un envío que se retiró en la tienda se lee como retiro', async () => {
+    await abrir('/pedidos/12', 'EMPLEADO', (falso) => falso.recurso.value.set({ ...ENTREGADO, envio: CON_DELIVERY.envio }));
+
+    expect(texto()).toContain('Quién lo retira');
+    expect(texto()).not.toContain('Calle Sucre 45');
   });
 });

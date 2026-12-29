@@ -1,7 +1,16 @@
 import { HttpClient, httpResource, HttpResourceRef } from '@angular/common/http';
 import { inject, Injectable, Signal } from '@angular/core';
 
-import { Cancelacion, Comprobante, DatosDeConfirmacion, MisPedidos, Pedido, ResultadoSimulado, Retiro } from '../modelos/pedido';
+import {
+	Cancelacion,
+	Comprobante,
+	DatosDeConfirmacion,
+	MisPedidos,
+	OpcionesDeEnvio,
+	Pedido,
+	ResultadoSimulado,
+	Retiro,
+} from '../modelos/pedido';
 import { CarritoService } from './carrito.service';
 import { escribir } from './escribir';
 
@@ -18,6 +27,11 @@ export class PedidosService {
 	// httpResource necesita un contexto de inyección: se llama al construir la pantalla
 	retiro(): HttpResourceRef<Retiro | undefined> {
 		return httpResource<Retiro>(() => `${PEDIDOS}/retiro`);
+	}
+
+	// HU-31 RF-1, RF-4, RF-6
+	opcionesDeEnvio(): HttpResourceRef<OpcionesDeEnvio | undefined> {
+		return httpResource<OpcionesDeEnvio>(() => `${PEDIDOS}/envio`);
 	}
 
 	// «Mis pedidos» (HU-14): la página pedida; el backend acomoda una fuera de rango
@@ -50,6 +64,8 @@ export class PedidosService {
 				nombreRetira: datos.nombreRetira.trim(),
 				telefonoRetira: datos.telefonoRetira.trim(),
 				nota: nota === '' ? null : nota,
+				envio: datos.envio,
+				destino: datos.envio === null ? null : datos.destino.trim(),
 				totalEsperado: datos.totalEsperado,
 			}),
 		);

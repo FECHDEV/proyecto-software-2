@@ -47,102 +47,75 @@
         <a class="volver" routerLink="/carrito"><svg appIcono="arrow-left" aria-hidden="true"></svg>Cambiar el carrito</a>
       </section>
 
-      <div class="retiro-y-datos">
-        <section class="retiro" aria-labelledby="titulo-retiro">
-          <h2 id="titulo-retiro"><svg appIcono="store" aria-hidden="true"></svg>Se retira en la tienda</h2>
-          @if (datosDeRetiro(); as retiro) {
-            @if (retiro.direccion || retiro.horario) {
-              <dl>
-                @if (retiro.direccion) {
-                  <div>
-                    <dt><svg appIcono="map-pin" aria-hidden="true"></svg>Dirección</dt>
-                    <dd>{{ retiro.direccion }}</dd>
-                  </div>
-                }
-                @if (retiro.horario) {
-                  <div>
-                    <dt><svg appIcono="clock" aria-hidden="true"></svg>Horario</dt>
-                    <dd>{{ retiro.horario }}</dd>
-                  </div>
-                }
-              </dl>
+      <form (submit)="confirmar($event)" novalidate aria-label="Cómo y quién recibe el pedido">
+        @if (mensajeDeRechazo(); as mensaje) {
+          <div class="aviso" role="alert" tabindex="-1" #rechazo>
+            <p>{{ mensaje }}</p>
+            @if (codigoDeRechazo() === 'STOCK_INSUFICIENTE') {
+              <a routerLink="/carrito">Ir al carrito</a>
+            } @else if (pedidoPendiente(); as idPedido) {
+              <a [routerLink]="['/mis-pedidos', idPedido]">Ver el pedido</a>
             }
-          } @else if (recursoDeRetiro.error()) {
-            <p class="aviso" role="alert">
-              No pudimos cargar dónde y cuándo retirar.
-              <button type="button" class="secundario" (click)="recursoDeRetiro.reload()">Reintentar</button>
-            </p>
+          </div>
+        }
+
+        <app-forma-de-entrega [formulario]="formulario" [(rechazo)]="rechazo" />
+
+        <h2>{{ formulario.entrega().value() === 'RETIRO' ? 'Quién lo retira' : 'Quién lo recibe' }}</h2>
+
+        <div class="campo">
+          @let errorNombre = mensaje(formulario.nombreRetira(), 'nombreRetira');
+          <label for="nombreRetira">Nombre</label>
+          <input
+            id="nombreRetira"
+            type="text"
+            autocomplete="name"
+            [formField]="formulario.nombreRetira"
+            [attr.aria-invalid]="errorNombre ? 'true' : null"
+            [attr.aria-describedby]="errorNombre ? 'error-nombreRetira' : null"
+          />
+          @if (errorNombre) {
+            <p class="error" id="error-nombreRetira">{{ errorNombre }}</p>
           }
-        </section>
+        </div>
 
-        <form (submit)="confirmar($event)" novalidate aria-labelledby="titulo-quien">
-          <h2 id="titulo-quien">Quién lo retira</h2>
-
-          @if (mensajeDeRechazo(); as mensaje) {
-            <div class="aviso" role="alert" tabindex="-1" #rechazo>
-              <p>{{ mensaje }}</p>
-              @if (codigoDeRechazo() === 'STOCK_INSUFICIENTE') {
-                <a routerLink="/carrito">Ir al carrito</a>
-              } @else if (pedidoPendiente(); as idPedido) {
-                <a [routerLink]="['/mis-pedidos', idPedido]">Ver el pedido</a>
-              }
-            </div>
+        <div class="campo">
+          @let errorTelefono = mensaje(formulario.telefonoRetira(), 'telefonoRetira');
+          <label for="telefonoRetira">Teléfono</label>
+          <input
+            id="telefonoRetira"
+            type="tel"
+            autocomplete="tel"
+            inputmode="tel"
+            [formField]="formulario.telefonoRetira"
+            [attr.aria-invalid]="errorTelefono ? 'true' : null"
+            [attr.aria-describedby]="errorTelefono ? 'error-telefonoRetira' : null"
+          />
+          @if (errorTelefono) {
+            <p class="error" id="error-telefonoRetira">{{ errorTelefono }}</p>
           }
+        </div>
 
-          <div class="campo">
-            @let errorNombre = mensaje(formulario.nombreRetira(), 'nombreRetira');
-            <label for="nombreRetira">Nombre</label>
-            <input
-              id="nombreRetira"
-              type="text"
-              autocomplete="name"
-              [formField]="formulario.nombreRetira"
-              [attr.aria-invalid]="errorNombre ? 'true' : null"
-              [attr.aria-describedby]="errorNombre ? 'error-nombreRetira' : null"
-            />
-            @if (errorNombre) {
-              <p class="error" id="error-nombreRetira">{{ errorNombre }}</p>
-            }
-          </div>
+        <div class="campo">
+          @let errorNota = mensaje(formulario.nota(), 'nota');
+          <label for="nota">Nota <span class="opcional">(opcional)</span></label>
+          <textarea
+            id="nota"
+            rows="2"
+            [formField]="formulario.nota"
+            [attr.aria-invalid]="errorNota ? 'true' : null"
+            [attr.aria-describedby]="errorNota ? 'error-nota' : null"
+          ></textarea>
+          @if (errorNota) {
+            <p class="error" id="error-nota">{{ errorNota }}</p>
+          }
+        </div>
 
-          <div class="campo">
-            @let errorTelefono = mensaje(formulario.telefonoRetira(), 'telefonoRetira');
-            <label for="telefonoRetira">Teléfono</label>
-            <input
-              id="telefonoRetira"
-              type="tel"
-              autocomplete="tel"
-              inputmode="tel"
-              [formField]="formulario.telefonoRetira"
-              [attr.aria-invalid]="errorTelefono ? 'true' : null"
-              [attr.aria-describedby]="errorTelefono ? 'error-telefonoRetira' : null"
-            />
-            @if (errorTelefono) {
-              <p class="error" id="error-telefonoRetira">{{ errorTelefono }}</p>
-            }
-          </div>
-
-          <div class="campo">
-            @let errorNota = mensaje(formulario.nota(), 'nota');
-            <label for="nota">Nota <span class="opcional">(opcional)</span></label>
-            <textarea
-              id="nota"
-              rows="2"
-              [formField]="formulario.nota"
-              [attr.aria-invalid]="errorNota ? 'true' : null"
-              [attr.aria-describedby]="errorNota ? 'error-nota' : null"
-            ></textarea>
-            @if (errorNota) {
-              <p class="error" id="error-nota">{{ errorNota }}</p>
-            }
-          </div>
-
-          <button type="submit" class="principal" [attr.aria-disabled]="confirmando() || recurso.isLoading() ? 'true' : null">
-            <span>{{ confirmando() ? 'Confirmando…' : recurso.isLoading() ? 'Actualizando…' : 'Confirmar pedido' }}</span>
-          </button>
-          <p class="plazo">Al confirmar, reservamos los productos por 30 minutos para que pague el pedido.</p>
-        </form>
-      </div>
+        <button type="submit" class="principal" [attr.aria-disabled]="confirmando() || recurso.isLoading() ? 'true' : null">
+          <span>{{ confirmando() ? 'Confirmando…' : recurso.isLoading() ? 'Actualizando…' : 'Confirmar pedido' }}</span>
+        </button>
+        <p class="plazo">Al confirmar, reservamos los productos por 30 minutos para que pague el pedido.</p>
+      </form>
     </div>
   }
 } @else {

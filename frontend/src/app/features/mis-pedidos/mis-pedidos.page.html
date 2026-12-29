@@ -32,12 +32,16 @@
         <li>
           <a class="fila" [routerLink]="['/mis-pedidos', pedido.idPedido]">
             <span class="numero">Pedido N.º&nbsp;{{ pedido.idPedido }}</span>
-            <span [class]="'estado ' + tono[pedido.estado]">{{ nombresDeEstado[pedido.estado] }}</span>
+            <span [class]="'estado ' + tono[pedido.estado]">{{ nombreDelEstado(pedido.estado, pedido.envio, pedido.enviado) }}</span>
             <span class="detalle">
               {{ fecha(pedido.confirmado) }} · {{ productos(pedido.cantidadProductos) }}
               <!-- HU-23 RF-17 -->
               @if (pedido.canal === 'TIENDA') {
                 · En tienda
+              }
+              <!-- HU-31 RF-7 -->
+              @if (pedido.envio) {
+                · {{ nombresDeEnvio[pedido.envio] }}
               }
             </span>
             <span class="total">{{ precio(pedido.total) }}</span>

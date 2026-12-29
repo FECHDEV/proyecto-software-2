@@ -16,6 +16,7 @@ import org.springframework.data.repository.query.Param;
 import bo.edu.uagrm.tienda.entity.Canal;
 import bo.edu.uagrm.tienda.entity.EstadoPedido;
 import bo.edu.uagrm.tienda.entity.Pedido;
+import bo.edu.uagrm.tienda.entity.TipoEnvio;
 import jakarta.persistence.LockModeType;
 
 public interface PedidoRepository extends JpaRepository<Pedido, Long> {
@@ -80,7 +81,8 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 	// la misma consulta (sin cargar las líneas de cada pedido). Del mostrador, solo las ya pagadas (HU-23 RF-17)
 	@Query(value = """
 			select new bo.edu.uagrm.tienda.repository.PedidoRepository$FilaDePedido(
-				p.idPedido, p.estado, p.confirmado, size(p.lineas), p.total, p.vence, p.canal)
+				p.idPedido, p.estado, p.confirmado, size(p.lineas), p.total, p.vence, p.canal, p.envio,
+				p.transporte)
 			from Pedido p where p.usuario.idUsuario = :idUsuario
 			and (p.canal = bo.edu.uagrm.tienda.entity.Canal.EN_LINEA or p.estado in :visibles)
 			order by p.confirmado desc, p.idPedido desc""",
@@ -95,7 +97,8 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 	// El orden lo pone quien llama
 	@Query(value = """
 			select new bo.edu.uagrm.tienda.repository.PedidoRepository$FilaDeDespacho(
-				p.idPedido, p.estado, p.confirmado, p.pagado, p.nombreRetira, size(p.lineas), p.total, p.canal)
+				p.idPedido, p.estado, p.confirmado, p.pagado, p.nombreRetira, size(p.lineas), p.total, p.canal,
+				p.envio, p.transporte)
 			from Pedido p
 			where p.estado in :estados
 			and (:canal is null or p.canal = :canal)
@@ -107,6 +110,9 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 					and (:patron is null or p.busquedaRetira like :patron escape '!' or p.idPedido = :numero)""")
 	Page<FilaDeDespacho> despacho(@Param("estados") Collection<EstadoPedido> estados, @Param("canal") Canal canal,
 			@Param("patron") String patron, @Param("numero") Long numero, Pageable pagina);
+
+	// El último envío del Cliente de ese tipo, para proponerle el mismo destino (HU-31 RF-6)
+	Optional<Pedido> findFirstByUsuario_IdUsuarioAndEnvioOrderByIdPedidoDesc(Long idUsuario, TipoEnvio envio);
 
 	// Los pedidos de antes de HU-17, para BusquedaAlArrancar
 	List<Pedido> findByBusquedaRetiraIsNullAndNombreRetiraIsNotNull();
@@ -135,11 +141,11 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 	List<BigDecimal> cantidadesAbiertas(@Param("idProducto") Long idProducto);
 
 	record FilaDeDespacho(Long idPedido, EstadoPedido estado, LocalDateTime confirmado, LocalDateTime pagado,
-			String nombreRetira, int cantidadProductos, BigDecimal total, Canal canal) {
+			String nombreRetira, int cantidadProductos, BigDecimal total, Canal canal, TipoEnvio envio, String transporte) {
 	}
 
 	record FilaDePedido(Long idPedido, EstadoPedido estado, LocalDateTime confirmado, int cantidadProductos,
-			BigDecimal total, LocalDateTime vence, Canal canal) {
+			BigDecimal total, LocalDateTime vence, Canal canal, TipoEnvio envio, String transporte) {
 	}
 
 	// idUsuario es nulo en una venta del mostrador a consumidor final

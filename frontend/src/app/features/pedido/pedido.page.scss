@@ -244,6 +244,11 @@ h2 svg {
 	gap: var(--app-espacio-6);
 }
 
+// Quién paga el envío (HU-31): sin el margen propio del párrafo, que se suma al hueco
+.retiro > p {
+	margin: 0;
+}
+
 .retiro dl {
 	display: grid;
 	gap: var(--app-espacio-3);

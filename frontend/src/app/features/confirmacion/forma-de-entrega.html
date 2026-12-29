@@ -1,0 +1,87 @@
+<!-- HU-31 RF-1, RF-2, RF-4 -->
+@let errorEnvio = mensaje(formulario().entrega(), 'envio');
+<fieldset (change)="alCambiar()" [attr.aria-describedby]="errorEnvio ? 'error-envio' : null">
+  <legend>Cómo lo recibe</legend>
+  <label class="opcion">
+    <input id="envio" type="radio" value="RETIRO" [formField]="formulario().entrega" />
+    <span class="titulo">Lo retiro en la tienda</span>
+  </label>
+  @if (opcionesDeEnvio(); as opciones) {
+    <label class="opcion">
+      <input type="radio" value="DELIVERY" [formField]="formulario().entrega" />
+      <span class="titulo">Con delivery en {{ opciones.ciudad }}</span>
+      <span class="ayuda">Usted le paga la carrera al delivery cuando lo reciba: no está en el total.</span>
+    </label>
+    <label class="opcion">
+      <input type="radio" value="TRUFI" [formField]="formulario().entrega" />
+      <span class="titulo">Por trufi, fuera de {{ opciones.ciudad }}</span>
+      <span class="ayuda">
+        El envío lo paga la tienda.
+        @if (opciones.minimoTrufi) {
+          Para pedidos de {{ precio(opciones.minimoTrufi) }} o más.
+        }
+      </span>
+    </label>
+  } @else if (recursoDeEnvio.error()) {
+    <p class="aviso" role="alert">
+      No pudimos cargar las opciones de envío.
+      <button type="button" class="secundario" (click)="recursoDeEnvio.reload()">Reintentar</button>
+    </p>
+  }
+  @if (errorEnvio) {
+    <p class="error" id="error-envio">{{ errorEnvio }}</p>
+  }
+</fieldset>
+
+@if (entrega() === 'RETIRO') {
+  <div class="retiro">
+    @if (datosDeRetiro(); as retiro) {
+      @if (retiro.direccion || retiro.horario) {
+        <dl>
+          @if (retiro.direccion) {
+            <div>
+              <dt><svg appIcono="map-pin" aria-hidden="true"></svg>Dirección</dt>
+              <dd>{{ retiro.direccion }}</dd>
+            </div>
+          }
+          @if (retiro.horario) {
+            <div>
+              <dt><svg appIcono="clock" aria-hidden="true"></svg>Horario</dt>
+              <dd>{{ retiro.horario }}</dd>
+            </div>
+          }
+        </dl>
+      }
+    } @else if (recursoDeRetiro.error()) {
+      <p class="aviso" role="alert">
+        No pudimos cargar dónde y cuándo retirar.
+        <button type="button" class="secundario" (click)="recursoDeRetiro.reload()">Reintentar</button>
+      </p>
+    }
+  </div>
+} @else {
+  @let porTrufi = entrega() === 'TRUFI';
+  @let campoDestino = porTrufi ? formulario().localidad : formulario().direccion;
+  @let errorDestino = mensaje(campoDestino(), 'destino');
+  <div class="campo">
+    <label for="destino">{{ porTrufi ? 'Localidad de destino' : 'Dirección' }}</label>
+    <input
+      id="destino"
+      type="text"
+      [autocomplete]="porTrufi ? 'address-level2' : 'street-address'"
+      [formField]="campoDestino"
+      [attr.aria-invalid]="errorDestino ? 'true' : null"
+      [attr.aria-describedby]="errorDestino ? 'error-destino' : 'ayuda-destino'"
+    />
+    <p class="ayuda" id="ayuda-destino">
+      @if (porTrufi) {
+        Cuando salga, le avisamos con qué empresa va y dónde lo recoge.
+      } @else {
+        Con una referencia para encontrarla: el color del portón, una esquina, un negocio cercano.
+      }
+    </p>
+    @if (errorDestino) {
+      <p class="error" id="error-destino">{{ errorDestino }}</p>
+    }
+  </div>
+}

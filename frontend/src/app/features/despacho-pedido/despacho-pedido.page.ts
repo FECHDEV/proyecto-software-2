@@ -17,7 +17,7 @@ import { DespachoService } from '../../core/api/despacho.service';
 import { mensajeDeError } from '../../core/api/mensajes-error';
 import { DevolucionEnFicha, FichaDePedido } from '../../core/modelos/despacho';
 import { comoError, comoErrorApi, ErrorApi } from '../../core/modelos/error-api';
-import { LineaDePedido, NOMBRES_DE_ESTADO, TONO_DE_ESTADO } from '../../core/modelos/pedido';
+import { LineaDePedido, envioDe, nombreDelEstadoDe, NOMBRES_DE_ENVIO, TONO_DE_ESTADO } from '../../core/modelos/pedido';
 import { unidadPara } from '../../core/modelos/producto';
 import { NOMBRES_DE_MEDIO } from '../../core/modelos/venta';
 import { SesionService } from '../../core/sesion/sesion.service';
@@ -27,11 +27,13 @@ import { cantidad, precio } from '../../shared/formato/precios';
 import { idDeLaUrl } from '../../shared/navegacion/id-de-la-url';
 import { DevolverProductos } from './devolver-productos';
 import { EntregarPedido } from './entregar-pedido';
+import { EnviarPedido } from './enviar-pedido';
 import { RegistrarDevolucion } from './registrar-devolucion';
 
 const YA_CAMBIO: ReadonlySet<string> = new Set([
 	'PEDIDO_NO_ENTREGABLE',
 	'PEDIDO_NO_PREPARABLE',
+	'PEDIDO_NO_ENVIABLE',
 	'PEDIDO_NO_DEVOLVIBLE',
 	'PRODUCTOS_NO_DEVOLVIBLES',
 	'DEVOLUCION_DESACTUALIZADA',
@@ -39,12 +41,13 @@ const YA_CAMBIO: ReadonlySet<string> = new Set([
 
 // La ficha de un pedido para el personal (HU-17 RF-4): lo pedido, quién lo
 // retira y la cuenta que lo pidió. Pagado, el Empleado y el Administrador lo
-// marcan listo y registran la entrega con el código de retiro (HU-28); el
+// marcan listo y registran la entrega con el código de retiro (HU-28), o con
+// quién salió si es un envío (HU-31); el
 // Contador solo mira. Con un pago a devolver, el Administrador registra la
 // devolución (HU-25), y la de productos ya entregados (HU-26). Ocultar el botón es usabilidad: autoriza el backend
 @Component({
 	selector: 'app-despacho-pedido',
-	imports: [RouterLink, DialogoConfirmacion, EntregarPedido, RegistrarDevolucion, DevolverProductos],
+	imports: [RouterLink, DialogoConfirmacion, EntregarPedido, EnviarPedido, RegistrarDevolucion, DevolverProductos],
 	templateUrl: './despacho-pedido.page.html',
 	styleUrl: './despacho-pedido.page.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -95,7 +98,9 @@ export class DespachoPedidoPage {
 	// Se reinicia con otro pedido en la misma pantalla
 	protected readonly aviso = linkedSignal({ source: this.idPedido, computation: () => '' });
 
-	protected readonly nombresDeEstado = NOMBRES_DE_ESTADO;
+	protected readonly nombreDelEstado = nombreDelEstadoDe;
+	protected readonly nombresDeEnvio = NOMBRES_DE_ENVIO;
+	protected readonly envioDe = envioDe;
 	protected readonly tono = TONO_DE_ESTADO;
 	protected readonly nombresDeMedio = NOMBRES_DE_MEDIO;
 	protected readonly precio = precio;
@@ -111,13 +116,14 @@ export class DespachoPedidoPage {
 	protected entrega(ficha: FichaDePedido): string {
 		const cuando = ficha.entregado === null ? '' : ` el ${this.fecha(ficha.entregado)} a las ${this.hora(ficha.entregado)}`;
 		const quien = ficha.entregadoPor === null ? '' : ` por ${ficha.entregadoPor}`;
-		return `Entregado${cuando}${quien}.`;
+		// Con todo devuelto el estado ya es otro, y la entrega se sigue contando igual (HU-26, HU-31 RF-10)
+		return `${nombreDelEstadoDe({ ...ficha, estado: 'ENTREGADO' })}${cuando}${quien}.`;
 	}
 
 	// HU-28 RF-5
 	protected listo(ficha: FichaDePedido): string {
 		const cuando = ficha.listo === null ? '' : ` desde el ${this.fecha(ficha.listo)} a las ${this.hora(ficha.listo)}`;
-		return `Listo para retirar${cuando}. Lo marcó ${ficha.listoPor}.`;
+		return `${nombreDelEstadoDe(ficha)}${cuando}. Lo marcó ${ficha.listoPor}.`;
 	}
 
 	// HU-25 RF-7: cuánto, cómo, cuándo y quién; vienen siempre con un pago devuelto
@@ -171,11 +177,18 @@ export class DespachoPedidoPage {
 	// HU-28 RF-4, RF-5
 	protected marcarListo(): Promise<void> {
 		return this.confirmarY(
-			{
-				titulo: '¿Marcarlo listo para retirar?',
-				mensaje: 'Le enviamos un correo al cliente con su código de retiro. No se puede deshacer.',
-				confirmar: 'Marcar listo',
-			},
+			// HU-31 RF-8: el que se envía no recibe el correo de «listo»
+			this.ficha()?.envio
+				? {
+						titulo: '¿Marcarlo listo para enviar?',
+						mensaje: 'El cliente lo ve en su pedido; el correo le llega cuando sale. No se puede deshacer.',
+						confirmar: 'Marcar listo',
+					}
+				: {
+						titulo: '¿Marcarlo listo para retirar?',
+						mensaje: 'Le enviamos un correo al cliente con su código de retiro. No se puede deshacer.',
+						confirmar: 'Marcar listo',
+					},
 			(idPedido) => this.despacho.marcarListo(idPedido),
 		);
 	}

@@ -1,0 +1,105 @@
+@use '../../../styles/controles';
+
+:host {
+	display: flex;
+	flex-direction: column;
+	gap: var(--app-espacio-4);
+}
+
+fieldset {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+// Como los títulos de la página
+legend {
+	padding: 0 0 var(--app-espacio-2);
+	font-family: var(--app-familia-titulos);
+	font-size: 24px;
+	font-weight: 800;
+	line-height: 1.1;
+	text-transform: uppercase;
+}
+
+// El círculo a la izquierda; el nombre y quién paga, en la otra columna
+.opcion {
+	display: grid;
+	grid-template-columns: 20px minmax(0, 1fr);
+	align-content: center;
+	align-items: center;
+	column-gap: var(--app-espacio-3);
+	min-height: var(--app-area-tocable);
+	padding-block: var(--app-espacio-2);
+	color: var(--app-texto);
+	font-size: 16px;
+	letter-spacing: normal;
+	text-transform: none;
+	cursor: pointer;
+	overflow-wrap: anywhere;
+}
+
+.opcion input {
+	width: 20px;
+	min-height: 20px;
+	height: 20px;
+	accent-color: var(--app-ambar);
+}
+
+.opcion .ayuda {
+	grid-column: 2;
+}
+
+.ayuda {
+	margin: 0;
+	color: var(--app-texto-suave);
+	font-size: 14px;
+	font-weight: 400;
+}
+
+// Como los campos de la página
+input:not([type='radio']) {
+	padding: var(--app-espacio-3);
+	font-size: inherit;
+}
+
+input[aria-invalid='true'] {
+	border: 2px solid var(--app-error);
+}
+
+.error {
+	margin: 0;
+	color: var(--app-error);
+	font-size: 12.5px;
+	font-weight: 600;
+}
+
+dl {
+	display: grid;
+	gap: var(--app-espacio-3);
+	margin: 0;
+}
+
+dt {
+	display: flex;
+	align-items: center;
+	gap: var(--app-espacio-2);
+	color: var(--app-texto-suave);
+	font-size: 12px;
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+dt svg {
+	width: 16px;
+	height: 16px;
+}
+
+dd {
+	margin: var(--app-espacio-1) 0 0;
+	overflow-wrap: anywhere;
+}

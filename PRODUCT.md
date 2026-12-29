@@ -42,8 +42,8 @@ verdad, de obra) con toques modernos.
   bolivianos; productos con unidad de venta (unidad, metro, kilo, litro, caja,
   par, rollo).
 - Compra con pago en línea por QR (Libélula; el simulador solo para probar
-  en la PC) y retiro en la tienda, sin envío; el personal prepara y entrega
-  el pedido.
+  en la PC). Se retira en la tienda o se envía: con un delivery de afuera en la
+  ciudad, o por trufi a otra localidad. El personal prepara y entrega el pedido.
 - Se muestra en reuniones de revisión y en la defensa del proyecto.
 
 ## Capabilities and Constraints

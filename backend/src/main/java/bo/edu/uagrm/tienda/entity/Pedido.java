@@ -32,9 +32,9 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-// Lo que un Cliente confirmó de su carrito, para retirar en la tienda (HU-12). Espera el pago hasta que se paga
-// (HU-13), vence a los 30 minutos o el cliente lo cancela; el stock lo reserva y lo devuelve PedidoService. Pagado, el
-// personal lo entrega a quien lo retira (HU-17). Una venta del mostrador es un pedido de canal TIENDA (HU-23): sin
+// Lo que un Cliente confirmó de su carrito, para retirar en la tienda (HU-12) o para que se lo envíen
+// (HU-31). Espera el pago hasta que se paga (HU-13), vence a los 30 minutos o el cliente lo cancela; el stock lo reserva
+// y lo devuelve PedidoService. Pagado, el personal lo entrega a quien lo retira (HU-17). Una venta del mostrador es un pedido de canal TIENDA (HU-23): sin
 // datos de retiro, con quien la vendió y, si es de consumidor final, sin cuenta del cliente
 @Entity
 @Table(name = "pedido", indexes = {
@@ -135,6 +135,27 @@ public class Pedido {
 	@Column(name = "motivo_sin_codigo", length = 200)
 	private String motivoSinCodigo;
 
+	// Cómo se envía y a dónde (HU-31 RF-1); nulos si se retira en la tienda, como los pedidos de antes. destino: la
+	// dirección o, por trufi, la localidad
+	@Enumerated(EnumType.STRING)
+	@JdbcTypeCode(SqlTypes.VARCHAR)
+	@Column(length = 10)
+	private TipoEnvio envio;
+
+	@Column(length = 200)
+	private String destino;
+
+	// Con quién salió (HU-31 RF-9): el delivery o la empresa de trufis, su teléfono y, por trufi, dónde llega. Nulo si no
+	// salió, también si el Cliente pasó a retirarlo
+	@Column(length = 80)
+	private String transporte;
+
+	@Column(name = "transporte_telefono", length = 20)
+	private String transporteTelefono;
+
+	@Column(name = "lugar_de_llegada", length = 200)
+	private String lugarDeLlegada;
+
 	// Solo en el mostrador (HU-23): cómo se cobró, cuánto se recibió en efectivo y quién la registró
 	@Enumerated(EnumType.STRING)
 	@JdbcTypeCode(SqlTypes.VARCHAR)
@@ -199,6 +220,12 @@ public class Pedido {
 		pedido.confirmado = Objects.requireNonNull(confirmado);
 		pedido.vence = Objects.requireNonNull(vence);
 		return pedido;
+	}
+
+	// HU-31 RF-1: al confirmar; sin llamarlo, se retira en la tienda
+	public void conEnvio(TipoEnvio tipo, String destino) {
+		this.envio = Objects.requireNonNull(tipo);
+		this.destino = Objects.requireNonNull(destino);
 	}
 
 	// Una venta del mostrador (HU-23 RF-6, RF-7): espera el cobro con la vigencia del mostrador. El comprador es nulo
@@ -314,6 +341,21 @@ public class Pedido {
 		estado = EstadoPedido.ENTREGADO;
 		entregado = Objects.requireNonNull(fecha);
 		entregadoPor = Objects.requireNonNull(quien);
+	}
+
+	public boolean admiteEnvio() {
+		return envio != null && admiteEntrega();
+	}
+
+	// HU-31 RF-10: al salir queda entregado, porque la tienda no sigue el viaje
+	public void enviar(Usuario quien, String transporte, String telefono, String lugar, LocalDateTime fecha) {
+		if (!admiteEnvio()) {
+			throw new IllegalStateException("El pedido " + idPedido + " no se puede enviar");
+		}
+		entregar(quien, fecha);
+		this.transporte = Objects.requireNonNull(transporte);
+		this.transporteTelefono = telefono;
+		this.lugarDeLlegada = lugar;
 	}
 
 	// HU-23 RF-6, RF-8: cobrada en el mostrador, el cliente se la lleva en el acto. Solo desde pendiente: quien la cobra
