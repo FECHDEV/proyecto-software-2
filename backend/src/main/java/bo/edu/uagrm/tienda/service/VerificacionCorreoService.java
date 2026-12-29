@@ -26,6 +26,8 @@ public class VerificacionCorreoService {
 	private final VerificacionCorreoRepository verificacionRepository;
 	private final NotificadorCorreo notificadorCorreo;
 	private final LimiteReenviosVerificacion limiteReenvios;
+	private final LimiteReenviosDelDia limiteReenviosDelDia;
+	private final LimiteCorreosPorIp limiteCorreos;
 	private final Clock clock;
 
 	// La cuenta llega bloqueada o recién creada. A una desactivada o ya verificada no se le envía nada (RF-11, RF-12)
@@ -39,15 +41,14 @@ public class VerificacionCorreoService {
 		verificacionRepository.save(
 				VerificacionCorreo.crear(usuario, TokenRecuperacion.hash(token), LocalDateTime.now(clock)));
 		String correo = usuario.getCorreo();
-		String nombre = usuario.getNombre();
-		TrasElCommit.ejecutar(() -> notificadorCorreo.enviarVerificacion(correo, nombre, token));
+		TrasElCommit.ejecutar(() -> notificadorCorreo.enviarVerificacion(correo, token));
 	}
 
 	// Con la cuenta bloqueada, dos reenvíos a la vez se esperan y queda un solo enlace vigente (RF-9). El ya verificado
 	// no cuenta para el límite (RF-10, RF-11), ni la cuenta desactivada mientras la sesión seguía abierta (RF-12): sin
 	// el error, respondería que el correo salió
 	@Transactional
-	public Usuario reenviar(Long idUsuario) {
+	public Usuario reenviar(Long idUsuario, String ip) {
 		Usuario usuario = usuarioRepository.findConBloqueoByIdUsuario(idUsuario)
 				.orElseThrow(UsuarioNoEncontradoException::new);
 		if (!usuario.estaActiva()) {
@@ -57,6 +58,8 @@ public class VerificacionCorreoService {
 			throw new CorreoYaVerificadoException();
 		}
 		limiteReenvios.registrarIntento(usuario.getCorreo(), LimiteReenviosVerificacion.SIN_IP);
+		limiteReenviosDelDia.registrarIntento(usuario.getCorreo(), LimiteReenviosVerificacion.SIN_IP);
+		limiteCorreos.registrarIntento(ip);
 		iniciar(usuario);
 		return usuario;
 	}

@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, NavigationExtras, Router, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, NavigationExtras, Router, provideRouter } from '@angular/router';
+import { BehaviorSubject } from 'rxjs';
 import { vi } from 'vitest';
 
 import { SesionService } from '../../core/sesion/sesion.service';
@@ -23,6 +24,7 @@ function rechaza(codigo: string, status: number, errores?: ErrorApi['errores']):
 }
 
 describe('RestablecerPage', () => {
+  let fragmento: BehaviorSubject<string | null>;
   let fijo: ComponentFixture<RestablecerPage>;
   let autenticacion: AutenticacionFalsa;
   let navegaciones: { ruta: unknown[]; extras?: NavigationExtras }[];
@@ -33,6 +35,7 @@ describe('RestablecerPage', () => {
     autenticacion = new AutenticacionFalsa();
     navegaciones = [];
 
+    fragmento = new BehaviorSubject(token === null ? null : `token=${token}`);
     await TestBed.configureTestingModule({
       imports: [RestablecerPage],
       providers: [
@@ -40,7 +43,7 @@ describe('RestablecerPage', () => {
         { provide: AutenticacionService, useValue: autenticacion },
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { queryParamMap: convertToParamMap(token === null ? {} : { token }) } },
+          useValue: { fragment: fragmento },
         },
       ],
     }).compileComponents();
@@ -239,5 +242,15 @@ describe('RestablecerPage', () => {
 
     expect(fijo.nativeElement.querySelector('form')).toBeNull();
     expect(texto()).toContain('Este enlace ya no sirve. Pida uno nuevo.');
+  });
+
+  // Pegar otro enlace en la misma pestaña solo cambia lo de después de «#»
+  it('con otro enlace en la misma pestaña usa el nuevo', async () => {
+    fragmento.next('token=otro-token');
+    fijo.detectChanges();
+    escribir('nueva-clave');
+    await enviar();
+
+    expect(autenticacion.llamadas).toEqual([{ token: 'otro-token', contrasena: 'nueva-clave' }]);
   });
 });

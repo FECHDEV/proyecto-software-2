@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal } from '@angular/core';
 import { form, FormField, minLength, required, schema, submit, validate } from '@angular/forms/signals';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { AutenticacionService } from '../../core/api/autenticacion.service';
@@ -7,6 +8,7 @@ import { mensajeDeError, mensajeDelCampo } from '../../core/api/mensajes-error';
 import { comoError, ErrorApi } from '../../core/modelos/error-api';
 import { SesionService } from '../../core/sesion/sesion.service';
 import { VerContrasena } from '../../shared/formularios/ver-contrasena';
+import { tokenDelEnlace } from '../../shared/navegacion/token-del-enlace';
 import { enfocarCampo, primerCampoRechazado } from '../../shared/formularios/primer-campo-con-error';
 import { bytesUtf8 } from '../../shared/validacion/reglas';
 
@@ -25,6 +27,12 @@ const esquema = schema<ContrasenaNueva>((ruta) => {
 	);
 });
 
+const SIN_TOKEN: ErrorApi = {
+	status: 400,
+	detail: 'El enlace no trae token',
+	codigo: 'TOKEN_RECUPERACION_INVALIDO',
+};
+
 @Component({
 	selector: 'app-restablecer',
 	imports: [FormField, RouterLink, VerContrasena],
@@ -40,9 +48,10 @@ export class RestablecerPage {
 	private readonly elemento = inject(ElementRef<HTMLElement>);
 
 	// El token llega en el enlace del correo y no se muestra nunca: vale tanto
-	// como la contraseña que permite cambiar.
-	// Recortado: un enlace cortado que solo trae espacios es un enlace sin token
-	private readonly token = (this.ruta.snapshot.queryParamMap.get('token') ?? '').trim();
+	// como la contraseña que permite cambiar. Como señal: otro enlace pegado en la
+	// misma pestaña solo cambia lo de después de «#» y no recarga la página
+	private readonly fragmento = toSignal(this.ruta.fragment, { requireSync: true });
+	private readonly token = computed(() => tokenDelEnlace(this.fragmento()));
 	private readonly nueva = signal<ContrasenaNueva>({ contrasena: '' });
 	private readonly errorDelServidor = signal<ErrorApi | null>(null);
 
@@ -50,20 +59,12 @@ export class RestablecerPage {
 	protected readonly enviando = signal(false);
 	// Sin token no hay nada que hacer en esta pantalla: se explica y se ofrece
 	// pedir otro enlace, con el mismo texto que da un token ya usado o vencido.
-	protected readonly hayToken = this.token !== '';
-	protected readonly avisoDeError = computed(() => mensajeDeError(this.errorDelServidor()));
+	protected readonly hayToken = computed(() => this.token() !== '');
+	// Sin token, el mismo mensaje que da uno vencido o ya usado, y del mismo lugar
+	protected readonly avisoDeError = computed(() =>
+		mensajeDeError(this.hayToken() ? this.errorDelServidor() : SIN_TOKEN),
+	);
 	protected readonly ayuda = computed(() => this.formulario.contrasena().value().length < 8);
-
-	constructor() {
-		if (!this.hayToken) {
-			// Mismo mensaje que da un token vencido o ya usado, y del mismo lugar
-			this.errorDelServidor.set({
-				status: 400,
-				detail: 'El enlace no trae token',
-				codigo: 'TOKEN_RECUPERACION_INVALIDO',
-			});
-		}
-	}
 
 	protected async enviar(evento: Event): Promise<void> {
 		evento.preventDefault();
@@ -76,7 +77,7 @@ export class RestablecerPage {
 		await submit(this.formulario, {
 			action: async (formulario) => {
 				try {
-					await this.autenticacion.restablecerContrasena(this.token, formulario().value().contrasena);
+					await this.autenticacion.restablecerContrasena(this.token(), formulario().value().contrasena);
 				} catch (error: unknown) {
 					const problema = comoError(error);
 					this.errorDelServidor.set(problema);

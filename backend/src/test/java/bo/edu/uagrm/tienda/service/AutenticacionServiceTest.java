@@ -3,11 +3,13 @@ package bo.edu.uagrm.tienda.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -68,7 +70,43 @@ class AutenticacionServiceTest {
 
 	@BeforeEach
 	void crearServicio() {
-		servicio = new AutenticacionService(usuarioRepository, passwordEncoder, tokenJwt, new LimiteIntentos(RELOJ));
+		servicio = new AutenticacionService(usuarioRepository, passwordEncoder, tokenJwt, new LimiteIntentos(RELOJ),
+				new LimiteIntentosPorIp(RELOJ));
+	}
+
+	// Revisión de seguridad (29/12/2026): pocas contraseñas contra muchas cuentas también se frenan
+	@Test
+	void treintaFallidosDesdeUnaIpLaBloqueanAunqueCambieElCorreo() {
+		for (int i = 0; i < 30; i++) {
+			InicioSesionRequest intento = new InicioSesionRequest("nadie" + i + "@mail.com", "incorrecta1");
+			assertThatThrownBy(() -> servicio.iniciarSesion(intento, IP))
+					.isInstanceOf(CredencialesIncorrectasException.class);
+		}
+
+		InicioSesionRequest otro = new InicioSesionRequest("otra@mail.com", "incorrecta1");
+		assertThatThrownBy(() -> servicio.iniciarSesion(otro, IP)).isInstanceOf(IntentosExcedidosException.class);
+		// Sin llegar a BCrypt, y sin afectar a otra IP
+		then(passwordEncoder).should(times(30)).matches(eq("incorrecta1"), anyString());
+		assertThatThrownBy(() -> servicio.iniciarSesion(otro, "10.0.0.2"))
+				.isInstanceOf(CredencialesIncorrectasException.class);
+	}
+
+	@Test
+	void entrarBienNoGastaElLimiteDeLaIpNiLoReinicia() {
+		given(usuarioRepository.findByCorreo(anyString())).willReturn(Optional.empty());
+		given(usuarioRepository.findByCorreo("ana@mail.com")).willReturn(Optional.of(cliente(1L, HASH_SECRETA12)));
+		for (int i = 0; i < 29; i++) {
+			InicioSesionRequest intento = new InicioSesionRequest("nadie" + i + "@mail.com", "incorrecta1");
+			assertThatThrownBy(() -> servicio.iniciarSesion(intento, IP))
+					.isInstanceOf(CredencialesIncorrectasException.class);
+		}
+		InicioSesionRequest propia = new InicioSesionRequest("ana@mail.com", "secreta12");
+		servicio.iniciarSesion(propia, IP);
+		servicio.iniciarSesion(propia, IP);
+
+		InicioSesionRequest otro = new InicioSesionRequest("otra@mail.com", "incorrecta1");
+		assertThatThrownBy(() -> servicio.iniciarSesion(otro, IP)).isInstanceOf(CredencialesIncorrectasException.class);
+		assertThatThrownBy(() -> servicio.iniciarSesion(otro, IP)).isInstanceOf(IntentosExcedidosException.class);
 	}
 
 	private static Usuario cliente(long id, String hash) {
@@ -242,7 +280,7 @@ class AutenticacionServiceTest {
 			}
 		};
 		AutenticacionService servicioLento = new AutenticacionService(usuarioRepository, comparacionLenta, tokenJwt,
-				new LimiteIntentos(RELOJ));
+				new LimiteIntentos(RELOJ), new LimiteIntentosPorIp(RELOJ));
 		given(usuarioRepository.findByCorreo("ana@mail.com")).willReturn(Optional.of(cliente(7, HASH_SECRETA12)));
 
 		ExecutorService ejecutor = Executors.newFixedThreadPool(hilos);

@@ -13,13 +13,13 @@ import lombok.extern.slf4j.Slf4j;
 public class NotificadorCorreoSimulado implements NotificadorCorreo {
 
 	@Override
-	public void enviarRecuperacion(String correo, String nombre, String token) {
-		log.info("[Correo simulado] Recuperación de contraseña para {} <{}>. Token: {}", nombre, correo, token);
+	public void enviarRecuperacion(String correo, String token) {
+		log.info("[Correo simulado] Recuperación de contraseña para {}. Token: {}", correo, token);
 	}
 
 	@Override
-	public void enviarVerificacion(String correo, String nombre, String token) {
-		log.info("[Correo simulado] Verificación del correo para {} <{}>. Token: {}", nombre, correo, token);
+	public void enviarVerificacion(String correo, String token) {
+		log.info("[Correo simulado] Verificación del correo para {}. Token: {}", correo, token);
 	}
 
 	// Sin el teléfono de quien retira ni las líneas: el log no necesita los datos del pedido (HU-21)

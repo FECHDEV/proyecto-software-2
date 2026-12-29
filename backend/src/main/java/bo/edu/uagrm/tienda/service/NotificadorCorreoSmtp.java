@@ -43,14 +43,17 @@ public class NotificadorCorreoSmtp implements NotificadorCorreo {
 	private final CorreoProperties propiedades;
 	private final RetiroProperties retiro;
 
+	// Estos dos correos llegan a direcciones sin verificar: no llevan el nombre, que podría ser el mensaje de quien
+	// registró un correo ajeno. El token va después de «#»: el navegador no lo manda al servidor, así que no queda en los
+	// registros de nginx (revisión de seguridad, 29/12/2026)
 	@Async
 	@Override
-	public void enviarRecuperacion(String correo, String nombre, String token) {
+	public void enviarRecuperacion(String correo, String token) {
 		// El token es base64 para URL (TokenRecuperacion): va tal cual en el enlace
-		String enlace = propiedades.urlDelSitio() + "/restablecer?token=" + token;
+		String enlace = propiedades.urlDelSitio() + "/restablecer#token=" + token;
 		String marca = propiedades.marca();
 		String texto = """
-				Hola, %s:
+				Hola:
 
 				Recibimos una solicitud para recuperar la contraseña de su cuenta de %s. Para elegir una \
 				contraseña nueva, abra este enlace:
@@ -59,15 +62,15 @@ public class NotificadorCorreoSmtp implements NotificadorCorreo {
 
 				El enlace vence en 1 hora y sirve una sola vez. Si no pidió recuperar su contraseña, ignore este \
 				correo: su contraseña sigue siendo la misma.
-				""".formatted(nombre, marca, enlace);
+				""".formatted(marca, enlace);
 		String html = """
-				<p>Hola, %s:</p>
+				<p>Hola:</p>
 				<p>Recibimos una solicitud para recuperar la contraseña de su cuenta de %s.</p>
 				%s
 				<p>O copie este enlace en su navegador:<br><a href="%s" style="color:#8a5a00;word-break:break-all">%s</a></p>
 				<p style="color:#5d636b">El enlace vence en 1 hora y sirve una sola vez. Si no pidió recuperar su \
 				contraseña, ignore este correo: su contraseña sigue siendo la misma.</p>
-				""".formatted(escapar(nombre), escapar(marca), boton("Elegir una contraseña nueva", enlace),
+				""".formatted(escapar(marca), boton("Elegir una contraseña nueva", enlace),
 				enlace, enlace);
 		enviar("recuperación", correo, "Recupere su contraseña de " + marca, texto, html);
 	}
@@ -75,26 +78,26 @@ public class NotificadorCorreoSmtp implements NotificadorCorreo {
 	// De usted, como la tienda (HU-20 RF-14)
 	@Async
 	@Override
-	public void enviarVerificacion(String correo, String nombre, String token) {
-		String enlace = propiedades.urlDelSitio() + "/verificacion?token=" + token;
+	public void enviarVerificacion(String correo, String token) {
+		String enlace = propiedades.urlDelSitio() + "/verificacion#token=" + token;
 		String marca = propiedades.marca();
 		String texto = """
-				Hola, %s:
+				Hola:
 
 				Para confirmar pedidos en %s necesitamos verificar su correo. Abra este enlace:
 
 				%s
 
 				El enlace vence en 24 horas y sirve una sola vez. Si usted no creó una cuenta, ignore este correo.
-				""".formatted(nombre, marca, enlace);
+				""".formatted(marca, enlace);
 		String html = """
-				<p>Hola, %s:</p>
+				<p>Hola:</p>
 				<p>Para confirmar pedidos en %s necesitamos verificar su correo.</p>
 				%s
 				<p>O copie este enlace en su navegador:<br><a href="%s" style="color:#8a5a00;word-break:break-all">%s</a></p>
 				<p style="color:#5d636b">El enlace vence en 24 horas y sirve una sola vez. Si usted no creó una cuenta, \
 				ignore este correo.</p>
-				""".formatted(escapar(nombre), escapar(marca), boton("Verificar mi correo", enlace), enlace,
+				""".formatted(escapar(marca), boton("Verificar mi correo", enlace), enlace,
 				enlace);
 		enviar("verificación", correo, "Confirme su correo en " + marca, texto, html);
 	}

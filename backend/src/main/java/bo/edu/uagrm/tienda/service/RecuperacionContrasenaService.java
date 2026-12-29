@@ -25,6 +25,7 @@ public class RecuperacionContrasenaService {
 	private final PasswordEncoder passwordEncoder;
 	private final NotificadorCorreo notificadorCorreo;
 	private final LimiteSolicitudesRecuperacion limiteSolicitudes;
+	private final LimiteCorreosPorIp limiteCorreos;
 	private final LimiteIntentos limiteIntentos;
 	private final Clock clock;
 
@@ -33,6 +34,7 @@ public class RecuperacionContrasenaService {
 	public void solicitar(SolicitudRecuperacionRequest solicitud, String ip) {
 		String correo = Usuario.normalizarCorreo(solicitud.correo());
 		limiteSolicitudes.registrarIntento(correo, ip);
+		limiteCorreos.registrarIntento(ip);
 		// Con la cuenta bloqueada, una solicitud simultánea espera y ve el token de esta: solo queda uno vigente.
 		// A una cuenta desactivada no se le envía nada: cambiar la contraseña no le serviría para entrar (HU-03 RF-3)
 		usuarioRepository.findConBloqueoByCorreo(correo).filter(Usuario::estaActiva)
@@ -64,8 +66,7 @@ public class RecuperacionContrasenaService {
 		recuperacionRepository.save(
 				RecuperacionContrasena.crear(usuario, TokenRecuperacion.hash(token), LocalDateTime.now(clock)));
 		String correo = usuario.getCorreo();
-		String nombre = usuario.getNombre();
-		TrasElCommit.ejecutar(() -> notificadorCorreo.enviarRecuperacion(correo, nombre, token));
+		TrasElCommit.ejecutar(() -> notificadorCorreo.enviarRecuperacion(correo, token));
 	}
 
 	// Incluye la recuperación que se acaba de usar al restablecer

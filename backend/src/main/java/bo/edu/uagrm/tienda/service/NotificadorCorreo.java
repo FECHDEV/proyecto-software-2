@@ -4,9 +4,9 @@ package bo.edu.uagrm.tienda.service;
 // y en el adaptador SMTP
 public interface NotificadorCorreo {
 
-	void enviarRecuperacion(String correo, String nombre, String token);
+	void enviarRecuperacion(String correo, String token);
 
-	void enviarVerificacion(String correo, String nombre, String token);
+	void enviarVerificacion(String correo, String token);
 
 	// HU-21: cuando se confirma el pago, también un pago tardío que revive el pedido
 	void enviarPedidoPagado(CorreoDelPedido pedido);

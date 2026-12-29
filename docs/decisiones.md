@@ -492,6 +492,13 @@ personal en el repositorio: van en el `.env`.
   desde todas las IPs). Los correos inexistentes también cuentan. Los
   contadores viven en memoria: se pierden al reiniciar y suponen una sola
   instancia del backend.
+- *29/12/2026 (revisión de seguridad, pedido de Fabio).* **También por IP:** 30
+  fallidos desde la misma IP en 15 minutos, con cualquier correo, la bloquean 15
+  minutos (mismo 429). **Motivo:** el límite por correo no frenaba a quien prueba
+  pocas contraseñas en muchas cuentas. 30 y no 5, porque varias personas comparten
+  la IP; un ingreso exitoso descuenta solo el suyo, así una cuenta propia no
+  sirve para reiniciar el conteo. El inicio de sesión **no abre transacción**:
+  BCrypt tarda a propósito y cada intento retenía una conexión a la base.
 - *09/10/2026 (HU-02).* **Con la sesión iniciada, «Iniciar sesión» lleva al
   inicio,** como «Crear cuenta» (HU-01).
 - *09/10/2026 (HU-02).* **Cuando la sesión se cierra sola** (vence el token o
@@ -685,6 +692,19 @@ pieza.
 
 Cada correo nuevo es un método más de la interfaz, con su versión en el
 simulador y en el adaptador.
+
+*29/12/2026 (revisión de seguridad, pedido de Fabio).* Los correos de
+verificación y de recuperación llegan a direcciones que nadie verificó:
+
+- **Tope diario:** 5 reenvíos de la verificación por cuenta y 20 correos de los
+  dos tipos por IP (429 `CORREOS_DEL_DIA_EXCEDIDOS`), además de los límites de 15
+  minutos. **Motivo:** una sola persona podía agotar los envíos diarios de Gmail, y
+  sin correo nadie verifica su cuenta ni compra.
+- **No llevan el nombre:** quien registraba un correo ajeno podía mandarle un
+  mensaje suyo escrito como nombre.
+- **El token va después de «#»** (`/restablecer#token=…`, `/verificacion#token=…`),
+  no como parámetro: el navegador no manda esa parte al servidor, y antes el
+  enlace quedaba en los registros de nginx, donde quien los leyera podía usarlo.
 
 ### Gmail por SMTP, sin servidor de correo propio
 
@@ -1415,6 +1435,11 @@ mismo equipo.
   legítimos llegan siempre desde los servidores del proveedor, y un límite
   por IP frenaría justo a esos; lo que se protege es el proveedor y los
   hilos del servidor, y eso depende del cobro, no de quién avisa.
+- *29/12/2026 (revisión de seguridad).* **Un cobro a la vez por cliente:**
+  mientras se genera uno, otro «Pagar» responde 409 `COBRO_EN_CURSO` sin llamar al
+  proveedor. **Motivo:** muchas peticiones a la vez ocupaban los hilos del
+  servidor y dejaban deudas repetidas en la pasarela. Por cliente y no por pedido,
+  para que nadie frene el pago de otro.
 - *18/11/2026 (auditoría, issue #121).* **La dirección de vuelta de la
   pasarela** (`url_retorno`) es la página del pedido solo en línea; una venta
   del mostrador manda la portada de la tienda: quien paga frente al

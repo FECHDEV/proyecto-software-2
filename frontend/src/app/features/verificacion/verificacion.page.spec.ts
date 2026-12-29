@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, provideRouter } from '@angular/router';
+import { BehaviorSubject } from 'rxjs';
 import { vi } from 'vitest';
 
 import { AutenticacionService } from '../../core/api/autenticacion.service';
@@ -12,6 +13,7 @@ class AutenticacionFalsa {
 
 // HU-20: la página del enlace «Confirme su correo»
 describe('VerificacionPage', () => {
+  let fragmento: BehaviorSubject<string | null>;
   let fijo: ComponentFixture<VerificacionPage>;
   let autenticacion: AutenticacionFalsa;
 
@@ -19,6 +21,7 @@ describe('VerificacionPage', () => {
     TestBed.resetTestingModule();
     autenticacion = new AutenticacionFalsa();
     configurar(autenticacion);
+    fragmento = new BehaviorSubject(token === null ? null : `token=${token}`);
     await TestBed.configureTestingModule({
       imports: [VerificacionPage],
       providers: [
@@ -26,7 +29,7 @@ describe('VerificacionPage', () => {
         { provide: AutenticacionService, useValue: autenticacion },
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { queryParamMap: convertToParamMap(token === null ? {} : { token }) } },
+          useValue: { fragment: fragmento },
         },
       ],
     }).compileComponents();
@@ -136,5 +139,18 @@ describe('VerificacionPage', () => {
     await fijo.whenStable();
 
     expect(autenticacion.verificarCorreo).toHaveBeenCalledTimes(1);
+  });
+
+  // Pegar otro enlace en la misma pestaña solo cambia lo de después de «#»
+  it('con otro enlace en la misma pestaña verifica el nuevo', async () => {
+    await abrir(null);
+    expect(texto()).toContain('Este enlace ya no sirve');
+
+    fragmento.next('token=otro-token');
+    await fijo.whenStable();
+    fijo.detectChanges();
+
+    expect(autenticacion.verificarCorreo).toHaveBeenCalledExactlyOnceWith('otro-token');
+    expect(texto()).toContain('Su correo quedó verificado');
   });
 });
