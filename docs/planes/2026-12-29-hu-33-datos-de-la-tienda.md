@@ -35,7 +35,7 @@ dato que termina en un enlace: seguridad.
 
 ## Resultado
 
-*29/12/2026.* Implementada; falta la prueba manual de Fabio. Suites completas: 1192
+*29/12/2026.* Implementada; probada a mano por Fabio. Suites completas: 1192
 pruebas en el backend y 1268 en el frontend, con lint y build sin avisos. RF-1 a RF-11
 con prueba, salvo que el pie no se imprime (RF-6), comprobado en el navegador. Probado en
 MySQL sobre una base de la versión anterior y en el navegador (escritorio, celular y

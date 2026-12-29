@@ -1,2 +1,13 @@
 // Los resultados, de styles/_resultados.scss
 @use '../../../styles/resultados';
+
+.varios {
+	margin: 0;
+	color: var(--app-texto-suave);
+	font-size: 14px;
+}
+
+// Vacía no suma un hueco, y sigue en el árbol de accesibilidad
+.varios:empty {
+	position: absolute;
+}
