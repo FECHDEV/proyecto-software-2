@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { vi } from 'vitest';
 
 import { CuentaService } from '../../core/api/cuenta.service';
@@ -97,6 +97,18 @@ describe('MisDatosPage', () => {
 
   beforeEach(async () => {
     await preparar();
+  });
+
+  // HU-09 RF-23: también si los datos no cargaron
+  it('«Cerrar sesión» la cierra y lleva a iniciar sesión', () => {
+    cuenta.recurso.value.set(undefined);
+    fijo.detectChanges();
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    (fijo.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button.salir')!.click();
+
+    expect(sesion.autenticado()).toBe(false);
+    expect(navegar).toHaveBeenCalledWith(['/inicio-sesion']);
   });
 
   afterEach(() => localStorage.clear());

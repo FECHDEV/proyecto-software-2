@@ -63,7 +63,8 @@ h1 {
 }
 
 .busqueda button,
-.abrir-filtros {
+.abrir-filtros,
+.ver-resultados {
 	display: inline-flex;
 	align-items: center;
 	gap: var(--app-espacio-2);
@@ -82,7 +83,8 @@ h1 {
 
 // La acción principal y el botón de filtros, cortados en sesgo con el texto derecho
 .busqueda button,
-.abrir-filtros {
+.abrir-filtros,
+.ver-resultados {
 	transform: skewX(var(--app-sesgo));
 }
 
@@ -103,7 +105,8 @@ h1 {
 }
 
 .busqueda button:active,
-.abrir-filtros:active {
+.abrir-filtros:active,
+.ver-resultados:active {
 	transform: skewX(var(--app-sesgo)) scale(0.97);
 }
 
@@ -126,6 +129,13 @@ svg {
 	background: transparent;
 	color: var(--app-texto);
 	box-shadow: inset 0 0 0 2px currentColor;
+}
+
+.ver-resultados {
+	display: none;
+	justify-content: center;
+	min-height: 52px;
+	margin-inline: 6px;
 }
 
 .filtros {
@@ -315,12 +325,17 @@ select,
 
 // En el celular, los filtros se pliegan detrás de un botón
 @media (max-width: 760px) {
+	:host {
+		gap: var(--app-espacio-4);
+	}
+
 	.cuerpo {
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--app-espacio-4);
 	}
 
-	.abrir-filtros {
+	.abrir-filtros,
+	.ver-resultados {
 		display: inline-flex;
 	}
 

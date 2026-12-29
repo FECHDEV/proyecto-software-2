@@ -24,12 +24,13 @@ import {
 	ORDENES,
 	SIN_FILTROS,
 } from '../../core/modelos/catalogo';
-import { cantidad, leerPrecio } from '../../shared/formato/precios';
+import { cantidad, leerPrecio, precio } from '../../shared/formato/precios';
 import { idDeLaUrl } from '../../shared/navegacion/id-de-la-url';
 import { paginaDeLaUrl } from '../../shared/navegacion/pagina-de-la-url';
 import { TarjetaProducto } from '../../shared/tarjeta-producto/tarjeta-producto';
 import { comoErrorApi } from '../../core/modelos/error-api';
 import { Icono } from '../../shared/icono/icono';
+import { FiltroPuesto, FiltrosPuestos } from './filtros-puestos';
 
 // Cuánto se espera después de la última tecla antes de buscar
 const ESPERA_DE_BUSQUEDA_MS = 300;
@@ -45,6 +46,7 @@ type CampoDePrecio = 'precioMin' | 'precioMax';
 @Component({
 	selector: 'app-catalogo',
 	imports: [
+		FiltrosPuestos,
 		RouterLink,
 		TarjetaProducto,
 		Icono,
@@ -58,6 +60,8 @@ export class CatalogoPage {
 	private readonly ruta = inject(ActivatedRoute);
 	private readonly router = inject(Router);
 	private readonly titulo = viewChild<ElementRef<HTMLElement>>('titulo');
+
+	private readonly abrir = viewChild<ElementRef<HTMLElement>>('abrir');
 
 	private readonly consulta = toSignal(this.ruta.queryParamMap, { requireSync: true });
 	protected readonly filtros = computed(() => leerFiltros(this.consulta()));
@@ -78,6 +82,32 @@ export class CatalogoPage {
 	protected readonly categorias = computed(() =>
 		this.recursoDeCategorias.hasValue() ? (this.recursoDeCategorias.value() ?? []) : [],
 	);
+	// HU-09 RF-25: con palabras, para verlos sin abrir el panel
+	protected readonly puestos = computed((): FiltroPuesto[] => {
+		const { categoria, marca, precioMin, precioMax, disponibles } = this.filtros();
+		const puestos: FiltroPuesto[] = [];
+		if (categoria !== null) {
+			const nombre = this.categorias().find((cada) => cada.idCategoria === categoria)?.nombre;
+			puestos.push({ texto: nombre ?? 'Categoría', sin: { categoria: null } });
+		}
+		if (marca !== null) {
+			puestos.push({ texto: marca, sin: { marca: null } });
+		}
+		if (precioMin !== null || precioMax !== null) {
+			puestos.push({ texto: textoDelRango(precioMin, precioMax), sin: { precioMin: null, precioMax: null } });
+		}
+		if (disponibles) {
+			puestos.push({ texto: 'Solo disponibles', sin: { disponibles: false } });
+		}
+		return puestos;
+	});
+	protected readonly textoDeVerResultados = computed(() => {
+		const total = this.pagina()?.totalElementos;
+		if (total === undefined) {
+			return 'Ver productos';
+		}
+		return total === 0 ? 'Cerrar filtros' : `Ver ${cantidad(total)} ${total === 1 ? 'producto' : 'productos'}`;
+	});
 	private readonly recursoDeMarcas = this.catalogo.marcas();
 	protected readonly marcas = computed(() => (this.recursoDeMarcas.hasValue() ? (this.recursoDeMarcas.value() ?? []) : []));
 
@@ -198,6 +228,22 @@ export class CatalogoPage {
 		this.enfocarTitulo();
 	}
 
+	protected quitarFiltro(sin: Partial<FiltrosDeCatalogo>): void {
+		this.filtrar(sin);
+		this.enfocarTitulo();
+	}
+
+	// Pliega el panel y deja a la vista el comienzo de la lista. Con un precio mal escrito no: se perdería el aviso
+	protected verResultados(): void {
+		if (Object.keys(this.problemaDePrecio()).length > 0) {
+			return;
+		}
+		this.filtrosAbiertos.set(false);
+		const abrir = this.abrir()?.nativeElement;
+		abrir?.focus({ preventScroll: true });
+		abrir?.scrollIntoView?.({ block: 'start' });
+	}
+
 	protected borrarBusqueda(): void {
 		this.cancelarEspera();
 		this.filtrar({ q: '' });
@@ -249,6 +295,13 @@ export class CatalogoPage {
 
 function ordenDe(valor: string | null): OrdenCatalogo {
 	return ORDENES.find((orden) => orden === valor) ?? 'RECIENTES';
+}
+
+function textoDelRango(min: number | null, max: number | null): string {
+	if (min === null) {
+		return `Hasta ${precio(max!)}`;
+	}
+	return max === null ? `Desde ${precio(min)}` : `${precio(min)} a ${precio(max)}`;
 }
 
 function textoDePrecio(valor: number | null): string {

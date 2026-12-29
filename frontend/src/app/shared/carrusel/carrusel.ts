@@ -32,6 +32,8 @@ const AVANCE = 0.9;
 })
 export class Carrusel {
 	readonly titulo = input.required<string>();
+	// En el celular el título ya está a la vista en otro lado: queda solo para los lectores de pantalla
+	readonly tituloRepetido = input(false);
 	// «Ver todo» lleva al catálogo con el filtro de esta sección
 	readonly enlace = input<string | null>(null);
 	readonly parametros = input<Params>({});

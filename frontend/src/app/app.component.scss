@@ -356,13 +356,17 @@ nav a.actual,
 	background: var(--app-ambar-fuerte);
 }
 
-// En el celular la navegación baja a una segunda fila, que se desplaza de
-// costado si no entra, y del perfil queda el ícono
+// En el celular, tres filas bajas: la marca con los íconos, la búsqueda y la navegación, que se desplaza de costado
+// si no entra. «Cerrar sesión» está en «Mis datos» y «Crear cuenta», en el inicio de sesión (HU-09 RF-23)
 @media (max-width: 640px) {
-	// En el celular el encabezado ocupa dos filas: no queda fijo, para no
-	// tapar un cuarto de la pantalla
+	// No queda fijo, para no tapar la pantalla
 	header {
 		position: static;
+	}
+
+	.barra {
+		row-gap: var(--app-espacio-1);
+		padding-block: var(--app-espacio-1) 0;
 	}
 
 	.buscar {
@@ -375,25 +379,74 @@ nav a.actual,
 		order: 5;
 	}
 
-	// Con desplazamiento el contorno de foco se recortaría: se le deja lugar
-	nav ul {
-		padding: var(--app-espacio-1);
+	nav a {
+		justify-content: center;
+		min-width: var(--app-area-tocable);
 	}
 
-	.usuario {
+	// Con desplazamiento el contorno de foco se recortaría: va por dentro
+	nav a:focus-visible {
+		outline-offset: calc(var(--app-foco-separacion) * -2);
+	}
+
+	.usuario,
+	.salir,
+	.crear-cuenta {
 		display: none;
 	}
 
-	// Los íconos ya miden 44 px con el suyo centrado: 4 px entre ellos se ven separados. Con 12 px, la fila del
-	// Cliente (tema, pedidos, carrito, perfil y «Cerrar sesión») medía 326 px y a 320 px se salía 22 px. Si aun así
-	// no entra (el carrito con dos cifras a 320 px), «Cerrar sesión» baja a otra línea en vez de salirse
+	// Los íconos ya miden 44 px con el suyo centrado: se ven separados sin hueco entre ellos
 	.sesion {
-		flex-wrap: wrap;
-		justify-content: flex-end;
-		gap: var(--app-espacio-1);
+		gap: 0;
 	}
 
-	.salir {
-		padding-inline: var(--app-espacio-2);
+	// La cantidad, en la esquina del carrito: al lado, la fila del Cliente no entraba
+	.carrito {
+		position: relative;
+	}
+
+	.cuenta {
+		position: absolute;
+		top: 2px;
+		right: 0;
+		min-width: 18px;
+		font-size: 12px;
+		line-height: 18px;
+	}
+}
+
+// El logotipo repite la inicial del nombre: es lo que sobra cuando la fila no entra, antes con los íconos del Cliente
+@media (max-width: 430px) {
+	.barra:has(.carrito) .logotipo {
+		display: none;
+	}
+}
+
+@media (max-width: 380px) {
+	.logotipo {
+		display: none;
+	}
+
+	.marca {
+		font-size: 19px;
+	}
+}
+
+// A 320 px, con los cuatro íconos del Cliente no entra el nombre: queda el logotipo, y el nombre para los lectores
+@media (max-width: 350px) {
+	.barra:has(.carrito) .marca {
+		min-width: var(--app-area-tocable);
+	}
+
+	.barra:has(.carrito) .logotipo {
+		display: grid;
+	}
+
+	.barra:has(.carrito) .nombre {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
 	}
 }

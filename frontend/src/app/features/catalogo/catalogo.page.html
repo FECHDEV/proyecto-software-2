@@ -28,13 +28,20 @@
 <div class="cuerpo">
   <button
     type="button"
+    #abrir
     class="abrir-filtros"
     [attr.aria-expanded]="filtrosAbiertos()"
     aria-controls="filtros"
     (click)="filtrosAbiertos.set(!filtrosAbiertos())"
   >
-    <span class="derecho"><svg appIcono="sliders-horizontal" aria-hidden="true"></svg>Filtros</span>
+    <span class="derecho"><svg appIcono="sliders-horizontal" aria-hidden="true"></svg>{{
+      puestos().length > 0 ? 'Filtros (' + puestos().length + ')' : 'Filtros'
+    }}</span>
   </button>
+
+  @if (!filtrosAbiertos() && puestos().length > 0) {
+    <app-filtros-puestos [filtros]="puestos()" (quitar)="quitarFiltro($event)" />
+  }
 
   <aside id="filtros" class="filtros" [class.abiertos]="filtrosAbiertos()" aria-label="Filtros">
     <div class="campo">
@@ -125,6 +132,12 @@
       </select><svg appIcono="chevron-down" aria-hidden="true"></svg></span>
     </div>
 
+    <!-- Solo en el celular: el panel tapa la lista (HU-09 RF-25) -->
+    <button type="button" class="ver-resultados" (click)="verResultados()">
+      <span class="derecho">{{ textoDeVerResultados() }}</span>
+    </button>
+
+    <!-- Después de «Ver»: si apareciera antes, lo correría justo cuando se lo está pulsando -->
     @if (hayFiltros()) {
       <button type="button" class="secundario" (click)="quitarFiltros()">Quitar filtros</button>
     }

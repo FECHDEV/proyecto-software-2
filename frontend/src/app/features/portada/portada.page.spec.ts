@@ -107,7 +107,10 @@ describe('PortadaPage', () => {
 
     expect(leyenda()).toBe('Jardín');
     expect(jardin?.getAttribute('aria-current')).toBe('true');
-    expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+    // Primero se achica el letrero y después baja: con el grande, se detenía lejos de la sección
+    expect(pantalla().querySelector('.letrero')?.classList.contains('compacto')).toBe(true);
+    expect(document.activeElement?.id).toBe('categoria-4');
+    await vi.waitFor(() => expect(Element.prototype.scrollIntoView).toHaveBeenCalledOnce());
   });
 
   // HU-09 RF-3: «Destacados» no tiene «Ver todo»: el catálogo no filtra por destacados

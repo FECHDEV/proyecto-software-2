@@ -1250,6 +1250,12 @@ línea queda con «cantidad inválida» y el pedido no se confirma.
 solo le quita el producto a quien lo estaba mirando; mostrar la cantidad en
 stock expone el inventario a cualquiera.
 
+*29/12/2026 (HU-09 RF-23 a RF-25, decisiones de Fabio).* En el celular, «Cerrar sesión»
+pasa a «Mis datos» y «Crear cuenta» sale del encabezado: queda en la pantalla de inicio de
+sesión. El cartel de la portada se mantiene, más bajo. Los filtros puestos se ven sin abrir
+el panel. **Motivo:** el encabezado ocupaba 227 de 844 px y el primer precio de la portada
+aparecía a 815 px. En la PC no cambia nada.
+
 ### Detalle del producto
 
 *16/10/2026 (HU-10).* Cada producto que se puede listar tiene su página
