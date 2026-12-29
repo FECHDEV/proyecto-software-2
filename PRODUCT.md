@@ -56,8 +56,8 @@ verdad, de obra) con toques modernos.
   pago, despacho, reportes y los correos (verificación, recuperación y
   avisos del pedido).
 - Angular 22 en el frontend; estilos por tokens; iconos Lucide.
-- **Pendiente de datos reales:** nombre comercial definitivo, dirección,
-  horarios y contacto del local. No se inventan.
+- **Pendiente de datos reales:** nombre comercial definitivo. La dirección, el
+  horario y el WhatsApp los carga el Administrador (HU-33). No se inventan.
 
 ## Brand Commitments
 

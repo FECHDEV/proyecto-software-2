@@ -1,0 +1,36 @@
+dl {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--app-espacio-4) var(--app-espacio-8);
+	margin: 0;
+}
+
+dt {
+	display: flex;
+	align-items: center;
+	gap: var(--app-espacio-2);
+	color: var(--app-texto-suave);
+	font-size: 14px;
+}
+
+dt svg {
+	flex: none;
+	width: 16px;
+	height: 16px;
+}
+
+dd {
+	max-width: 46ch;
+	margin: var(--app-espacio-1) 0 0;
+	overflow-wrap: anywhere;
+}
+
+a {
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--app-area-tocable);
+	margin-top: calc(var(--app-espacio-3) * -1);
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	text-underline-offset: 3px;
+}

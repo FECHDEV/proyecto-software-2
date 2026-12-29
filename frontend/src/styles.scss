@@ -194,6 +194,7 @@ main > :not(router-outlet) {
 		color: var(--app-impresion-tinta);
 
 		app-root > header,
+		app-pie-de-pagina,
 		.salto-al-contenido,
 		.solo-pantalla {
 			display: none !important;

@@ -17,7 +17,7 @@ solo las secciones que tocan la tarea. Al agregar una decisión, sumarla al
 - **[Seguridad](#seguridad)**: [`Usuario` es una sola clase con `rol` enumerado](#usuario-es-una-sola-clase-con-rol-enumerado) · [Autenticación por JWT stateless](#autenticación-por-jwt-stateless) · [Contraseñas con BCrypt](#contraseñas-con-bcrypt) · [Administrador inicial al arrancar](#administrador-inicial-al-arrancar) · [Registro](#registro) · [Inicio de sesión](#inicio-de-sesión) · [Recuperación de contraseña](#recuperación-de-contraseña) · [Verificación del correo](#verificación-del-correo) · [Datos personales](#datos-personales) · [Gestión de usuarios](#gestión-de-usuarios) · [Política de contenido](#política-de-contenido)
 - **[Notificaciones](#notificaciones)**: [Envío de correo detrás de `NotificadorCorreo`](#envío-de-correo-detrás-de-notificadorcorreo) · [Gmail por SMTP, sin servidor de correo propio](#gmail-por-smtp-sin-servidor-de-correo-propio) · [Correos del pedido](#correos-del-pedido)
 - **[Sistema de diseño (frontend)](#sistema-de-diseño-frontend)**: [La aplicación es un producto, no un trabajo académico](#la-aplicación-es-un-producto-no-un-trabajo-académico) · [Lo visual vive en `DESIGN.md`](#lo-visual-vive-en-designmd) · [Decisiones técnicas del frontend](#decisiones-técnicas-del-frontend) · [ESLint](#eslint)
-- **[Decisiones del proyecto](#decisiones-del-proyecto)**: [Tienda propia, no marketplace](#tienda-propia-no-marketplace) · [Roles de la tienda](#roles-de-la-tienda) · [Pago con Libélula, sin facturación SIAT](#pago-con-libélula-sin-facturación-siat) · [Rediseño del frontend dentro del flujo](#rediseño-del-frontend-dentro-del-flujo) · [Rubro: ferretería, con vista 3D](#rubro-ferretería-con-vista-3d) · [Visor 3D y modelos](#visor-3d-y-modelos) · [Categorías del catálogo](#categorías-del-catálogo) · [Productos](#productos) · [Inventario](#inventario) · [Catálogo público](#catálogo-público) · [Detalle del producto](#detalle-del-producto) · [Carrito](#carrito) · [Pedidos](#pedidos) · [Pagos](#pagos) · [Reportes](#reportes) · [Exportar reportes](#exportar-reportes) · [Catálogo de demostración](#catálogo-de-demostración) · [Fotos achicadas](#fotos-achicadas) · [Venta en tienda](#venta-en-tienda) · [Descuentos](#descuentos) · [Devolución del dinero](#devolución-del-dinero) · [Devolución de productos](#devolución-de-productos) · [Cierre de caja](#cierre-de-caja) · [Listo para retirar y código de retiro](#listo-para-retirar-y-código-de-retiro) · [Volver a comprar](#volver-a-comprar) · [Envío a domicilio](#envío-a-domicilio) · [Proveedores y compras](#proveedores-y-compras)
+- **[Decisiones del proyecto](#decisiones-del-proyecto)**: [Tienda propia, no marketplace](#tienda-propia-no-marketplace) · [Roles de la tienda](#roles-de-la-tienda) · [Pago con Libélula, sin facturación SIAT](#pago-con-libélula-sin-facturación-siat) · [Rediseño del frontend dentro del flujo](#rediseño-del-frontend-dentro-del-flujo) · [Rubro: ferretería, con vista 3D](#rubro-ferretería-con-vista-3d) · [Visor 3D y modelos](#visor-3d-y-modelos) · [Categorías del catálogo](#categorías-del-catálogo) · [Productos](#productos) · [Inventario](#inventario) · [Catálogo público](#catálogo-público) · [Detalle del producto](#detalle-del-producto) · [Carrito](#carrito) · [Pedidos](#pedidos) · [Pagos](#pagos) · [Reportes](#reportes) · [Exportar reportes](#exportar-reportes) · [Catálogo de demostración](#catálogo-de-demostración) · [Fotos achicadas](#fotos-achicadas) · [Venta en tienda](#venta-en-tienda) · [Descuentos](#descuentos) · [Devolución del dinero](#devolución-del-dinero) · [Devolución de productos](#devolución-de-productos) · [Cierre de caja](#cierre-de-caja) · [Listo para retirar y código de retiro](#listo-para-retirar-y-código-de-retiro) · [Volver a comprar](#volver-a-comprar) · [Envío a domicilio](#envío-a-domicilio) · [Proveedores y compras](#proveedores-y-compras) · [Datos de la tienda](#datos-de-la-tienda)
 
 ---
 
@@ -1326,6 +1326,7 @@ retira en la tienda.
   que no entran en las 50 líneas no vuelven, con un aviso.
 - **Dirección y horario de retiro** en `TIENDA_RETIRO_DIRECCION` y
   `TIENDA_RETIRO_HORARIO` (`.env`); sin configurar, no se muestran.
+  *29/12/2026 (HU-33):* reemplazado por «Datos de la tienda».
 - *19/10/2026 (revisión de HU-12).* **Lo devuelto no pasa del stock
   máximo:** si mientras el pedido esperaba el stock llegó al máximo
   (9 999 999,99, o 9 999 999 en una unidad entera), al cancelar o vencer
@@ -2019,3 +2020,24 @@ donde los costos y los proveedores quedaban fuera.
 **Motivo:** el margen de los reportes vale lo que vale el costo cargado, y escrito a
 mano se olvida. El de la última compra dice cuánto cuesta reponer y se entiende sin
 hacer cuentas.
+
+### Datos de la tienda
+
+*29/12/2026, HU-33, decisiones de Fabio.* **Cambia lo decidido en «Pedidos»**, donde la
+dirección y el horario iban en el `.env`.
+
+- **Los carga el Administrador** en «Datos de la tienda»: dirección, horario y WhatsApp,
+  los tres opcionales. Las variables `TIENDA_RETIRO_*` dejan de existir.
+- **El contacto es solo por WhatsApp,** un celular de Bolivia. Sin teléfono, correo ni
+  redes.
+- **Los ve quien compra,** en un pie de página y en `/ayuda`, además de en el pedido y en
+  los correos. El personal no ve el pie.
+- **Si falta la dirección o el horario, el panel avisa** al Administrador, y se sigue
+  vendiendo.
+- **Las dudas frecuentes están escritas en el código** (`features/ayuda/`): cuando cambia
+  una regla de la compra, se cambia también ahí.
+- **Una sola fila, con id fijo:** la excepción a los ids autoincrementales, para que no
+  pueda haber dos.
+
+**Motivo:** vacíos en el `.env`, nadie se enteraba de que faltaban y el cliente pagaba sin
+saber a dónde ir. En una pantalla se cambian en el momento, sin reiniciar.

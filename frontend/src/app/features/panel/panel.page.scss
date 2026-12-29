@@ -9,6 +9,24 @@ h1 {
 	font-weight: 700;
 }
 
+.falta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0 var(--app-espacio-4);
+	margin: 0 0 var(--app-espacio-6);
+	padding: var(--app-espacio-2) var(--app-espacio-4);
+	border: 1px solid var(--app-ambar);
+	background: var(--app-superficie);
+}
+
+.falta a {
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--app-area-tocable);
+	font-weight: 600;
+}
+
 .accesos {
 	list-style: none;
 	margin: 0;

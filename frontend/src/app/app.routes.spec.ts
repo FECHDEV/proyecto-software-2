@@ -5,6 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { routes } from './app.routes';
+import { cambiosSinGuardarGuard } from './core/guards/cambios-sin-guardar.guard';
 import { Sesion } from './core/modelos/sesion';
 import { Rol } from './core/modelos/usuario';
 import { SesionService } from './core/sesion/sesion.service';
@@ -60,6 +61,8 @@ describe('rutas', () => {
     await import('./features/compras/nueva-compra.page');
     await import('./features/compras/compra.page');
     await import('./features/proveedores/proveedores.page');
+    await import('./features/ayuda/ayuda.page');
+    await import('./features/datos-tienda/datos-tienda.page');
     await import('./features/no-encontrada/no-encontrada.page');
   }, 60_000);
 
@@ -84,6 +87,20 @@ describe('rutas', () => {
     }
     expect(await navegarComo('ADMINISTRADOR', '/compras/nueva')).toBe('/compras/nueva');
     expect(await navegarComo('CONTADOR', '/compras/nueva')).toBe('/panel');
+  });
+
+  // HU-33 RF-1, RF-9
+  it('los datos de la tienda son del Administrador y la ayuda es pública', async () => {
+    expect(await navegarComo(null, '/ayuda')).toBe('/ayuda');
+    expect(await navegarComo('ADMINISTRADOR', '/datos-de-la-tienda')).toBe('/datos-de-la-tienda');
+    expect(await navegarComo('CONTADOR', '/datos-de-la-tienda')).toBe('/panel');
+    expect(await navegarComo('CLIENTE', '/datos-de-la-tienda')).toBe('/');
+  });
+
+  // HU-33 RF-5
+  it('salir de los datos de la tienda pasa por la pregunta de los cambios sin guardar', () => {
+    const ruta = routes.find((cada) => cada.path === 'datos-de-la-tienda');
+    expect(ruta?.canDeactivate).toEqual([cambiosSinGuardarGuard]);
   });
 
   // HU-02 RF-12: con la sesión iniciada no tiene sentido volver a entrar

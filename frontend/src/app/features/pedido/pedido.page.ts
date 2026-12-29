@@ -20,7 +20,9 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { mensajeDeError } from '../../core/api/mensajes-error';
 import { CarritoService } from '../../core/api/carrito.service';
 import { PedidosService } from '../../core/api/pedidos.service';
+import { TiendaService } from '../../core/api/tienda.service';
 import { MOTIVOS_DE_RECOMPRA, Recompra } from '../../core/modelos/carrito';
+import { enlaceDeWhatsapp } from '../../core/modelos/datos-tienda';
 import { comoError, comoErrorApi } from '../../core/modelos/error-api';
 import { EstadoDePedido, LineaDePedido, envioDe, nombreDelEstadoDe, NOMBRES_DE_ENVIO, Pedido } from '../../core/modelos/pedido';
 import { unidadPara } from '../../core/modelos/producto';
@@ -106,6 +108,13 @@ export class PedidoPage {
 		computation: () => null,
 	});
 	protected readonly motivosDeRecompra = MOTIVOS_DE_RECOMPRA;
+
+	// HU-33 RF-8
+	private readonly tienda = inject(TiendaService).datos;
+	protected readonly whatsapp = computed(() => {
+		const numero = this.tienda.hasValue() ? this.tienda.value().whatsapp : null;
+		return numero && enlaceDeWhatsapp(numero, `Hola, le escribo por mi pedido N.º ${this.idPedido()}.`);
+	});
 
 	protected readonly nombreDelEstado = nombreDelEstadoDe;
 	protected readonly nombresDeEnvio = NOMBRES_DE_ENVIO;

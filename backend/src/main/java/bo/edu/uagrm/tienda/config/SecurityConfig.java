@@ -52,6 +52,8 @@ public class SecurityConfig {
 						.requestMatchers("/api/usuarios/**").hasRole("ADMINISTRADOR")
 						// Lo que lee el catálogo es público; la gestión de la tienda es del Administrador (HU-06)
 						.requestMatchers(HttpMethod.GET, "/api/categorias/**", "/api/productos/**").permitAll()
+						// Dónde está la tienda y cómo escribirle (HU-33 RF-6)
+						.requestMatchers(HttpMethod.GET, "/api/tienda").permitAll()
 						// El mapa del sitio, para los buscadores
 						.requestMatchers(HttpMethod.GET, "/api/sitemap.xml").permitAll()
 						.requestMatchers("/api/gestion/**").hasRole("ADMINISTRADOR")

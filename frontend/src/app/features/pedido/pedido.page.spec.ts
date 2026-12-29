@@ -7,7 +7,10 @@ import { vi } from 'vitest';
 
 import { CarritoService } from '../../core/api/carrito.service';
 import { PedidosService } from '../../core/api/pedidos.service';
+import { TiendaService } from '../../core/api/tienda.service';
+import { DatosDeTienda } from '../../core/modelos/datos-tienda';
 import { Cancelacion, Pedido } from '../../core/modelos/pedido';
+import { recurso } from '../../shared/recursos/recurso-falso.spec-helper';
 import { PedidoPage } from './pedido.page';
 
 // Como responde GET /api/pedidos/12 (PedidoIntegracionTest)
@@ -70,6 +73,7 @@ class PedidosFalso {
 describe('PedidoPage', () => {
   let harness: RouterTestingHarness;
   let pedidos: PedidosFalso;
+  const tienda = recurso<DatosDeTienda>();
   let carrito: { carrito: { reload: ReturnType<typeof vi.fn> }; volverAComprar: ReturnType<typeof vi.fn> };
 
   async function abrir(url = '/mis-pedidos/12', configurar: (falso: PedidosFalso) => void = () => {}): Promise<void> {
@@ -90,6 +94,7 @@ describe('PedidoPage', () => {
         ]),
         { provide: PedidosService, useValue: pedidos },
         { provide: CarritoService, useValue: carrito },
+        { provide: TiendaService, useValue: { datos: tienda } },
       ],
     });
     harness = await RouterTestingHarness.create();
@@ -857,6 +862,25 @@ describe('PedidoPage', () => {
       await abrir('/mis-pedidos/12', (falso) => falso.recurso.value.set({ ...PENDIENTE, ...cerrado, estado }));
       expect(verComprobante()).toBeUndefined();
     }
+  });
+
+  // HU-33 RF-8
+  it('con el WhatsApp cargado se escribe por ese pedido; sin él, el enlace no está', async () => {
+    const enlace = () => pantalla().querySelector<HTMLAnchorElement>('a[href^="https://wa.me/"]');
+    await abrir();
+    expect(enlace()).toBeNull();
+
+    tienda.value.set({ direccion: null, horario: null, whatsapp: '70012345' });
+    await harness.fixture.whenStable();
+    expect(decodeURIComponent(enlace()!.href)).toBe(
+      'https://wa.me/59170012345?text=Hola, le escribo por mi pedido N.º 12.',
+    );
+
+    // Una venta del mostrador ya se llevó: no hay nada que coordinar
+    pedidos.recurso.value.set({ ...PENDIENTE, canal: 'TIENDA' });
+    await harness.fixture.whenStable();
+    expect(enlace()).toBeNull();
+    tienda.value.set(undefined);
   });
 
   it('RF-9: al pasar a Pagado aparece «Ver comprobante» sin recargar', async () => {

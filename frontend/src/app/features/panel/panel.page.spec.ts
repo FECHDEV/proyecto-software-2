@@ -1,9 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
+import { TiendaService } from '../../core/api/tienda.service';
+import { DatosDeTienda } from '../../core/modelos/datos-tienda';
 import { Sesion } from '../../core/modelos/sesion';
 import { Rol } from '../../core/modelos/usuario';
 import { SesionService } from '../../core/sesion/sesion.service';
+import { recurso } from '../../shared/recursos/recurso-falso.spec-helper';
 import { PanelPage } from './panel.page';
 
 function sesionCon(rol: Rol): Sesion {
@@ -28,13 +31,15 @@ function sesionCon(rol: Rol): Sesion {
 describe('PanelPage', () => {
   let fijo: ComponentFixture<PanelPage>;
   let sesion: SesionService;
+  let tienda: ReturnType<typeof recurso<DatosDeTienda>>;
 
   beforeEach(async () => {
     localStorage.clear();
     TestBed.resetTestingModule();
+    tienda = recurso<DatosDeTienda>({ direccion: 'Calle 1', horario: 'De 8 a 18', whatsapp: null });
     await TestBed.configureTestingModule({
       imports: [PanelPage],
-      providers: [provideRouter([])],
+      providers: [provideRouter([]), { provide: TiendaService, useValue: { datos: tienda } }],
     }).compileComponents();
     sesion = TestBed.inject(SesionService);
   });
@@ -49,6 +54,28 @@ describe('PanelPage', () => {
     sesion.iniciar(sesionCon('CLIENTE'));
 
     expect(crear().textContent).toContain('Ana');
+  });
+
+  // HU-33 RF-4
+  it.each([
+    [null, null, 'Falta cargar la dirección y el horario de la tienda'],
+    ['Calle 1', null, 'Falta cargar el horario de la tienda'],
+    [null, 'De 8 a 18', 'Falta cargar la dirección de la tienda'],
+  ])('avisa al Administrador lo que falta (%s, %s)', (direccion, horario, texto) => {
+    tienda.value.set({ direccion, horario, whatsapp: null });
+    sesion.iniciar(sesionCon('ADMINISTRADOR'));
+
+    expect(crear().querySelector('.falta')?.textContent).toContain(texto);
+  });
+
+  // HU-33 RF-4
+  it('sin nada que falte, o para otro rol, no avisa', () => {
+    sesion.iniciar(sesionCon('ADMINISTRADOR'));
+    expect(crear().querySelector('.falta')).toBeNull();
+
+    tienda.value.set({ direccion: null, horario: null, whatsapp: null });
+    sesion.iniciar(sesionCon('EMPLEADO'));
+    expect(crear().querySelector('.falta')).toBeNull();
   });
 
   // Pedido en la prueba manual: el lema de la marca sobraba

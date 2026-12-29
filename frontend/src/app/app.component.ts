@@ -19,6 +19,7 @@ import { nombreCompleto } from './core/modelos/usuario';
 import { Modulo, puedeEntrar } from './core/sesion/modulos';
 import { SesionService } from './core/sesion/sesion.service';
 import { TemaService } from './core/tema/tema.service';
+import { PieDePagina } from './features/pie-de-pagina/pie-de-pagina';
 import { centrarEnLaFila } from './shared/navegacion/centrar-en-la-fila';
 import { Icono } from './shared/icono/icono';
 
@@ -45,6 +46,7 @@ const MODULOS: readonly { ruta: string; nombre: string; modulo: Modulo }[] = [
     RouterLinkActive,
     RouterOutlet,
     Icono,
+    PieDePagina,
   ],
   templateUrl: './app.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -77,6 +79,9 @@ export class AppComponent {
     }
     return lineas === 0 ? 'Carrito, sin productos' : `Carrito, ${lineas} ${lineas === 1 ? 'producto' : 'productos'}`;
   });
+
+  // El pie es para quien compra: el personal no lo ve (HU-33 RF-6)
+  protected readonly conPie = computed(() => this.sesion.rol() === null || this.esCliente());
 
   // El botón ofrece el otro modo: con el oscuro activo, el sol lleva al claro
   protected readonly enClaro = computed(() => this.temas.tema() === 'claro');

@@ -1,0 +1,78 @@
+<h1>Datos de la tienda</h1>
+
+@if (errorDeCarga()) {
+  <p class="aviso" role="alert">{{ errorDeCarga() }}</p>
+  <button type="button" class="boton secundario" (click)="recurso.reload()">Reintentar</button>
+} @else if (recurso.isLoading()) {
+  <p class="cargando" role="status">Cargando los datos…</p>
+} @else {
+  <section class="tarjeta" aria-label="Datos para los clientes">
+    <p>Los clientes los ven al pie de la tienda, en «Ayuda», en su pedido y en los correos.</p>
+    @if (aviso()) {
+      <p class="aviso" role="alert">{{ aviso() }}</p>
+    }
+    <form (submit)="guardar($event)" novalidate>
+      <div class="campo">
+        @let errorDireccion = mensajeDe('direccion');
+        <label for="direccion">Dirección <span class="opcional">(opcional)</span></label>
+        <input
+          id="direccion"
+          type="text"
+          autocomplete="off"
+          [formField]="formulario.direccion"
+          [attr.aria-invalid]="errorDireccion ? 'true' : null"
+          [attr.aria-describedby]="errorDireccion ? 'error-direccion' : 'ayuda-direccion'"
+        />
+        @if (errorDireccion) {
+          <p class="error" id="error-direccion">{{ errorDireccion }}</p>
+        } @else {
+          <p class="ayuda" id="ayuda-direccion">Con una referencia para encontrarla.</p>
+        }
+      </div>
+      <div class="campo">
+        @let errorHorario = mensajeDe('horario');
+        <label for="horario">Horario de atención <span class="opcional">(opcional)</span></label>
+        <input
+          id="horario"
+          type="text"
+          autocomplete="off"
+          [formField]="formulario.horario"
+          [attr.aria-invalid]="errorHorario ? 'true' : null"
+          [attr.aria-describedby]="errorHorario ? 'error-horario' : 'ayuda-horario'"
+        />
+        @if (errorHorario) {
+          <p class="error" id="error-horario">{{ errorHorario }}</p>
+        } @else {
+          <p class="ayuda" id="ayuda-horario">Por ejemplo, lunes a sábado, de 8:00 a 18:00.</p>
+        }
+      </div>
+      <div class="campo">
+        @let errorWhatsapp = mensajeDe('whatsapp');
+        <label for="whatsapp">WhatsApp <span class="opcional">(opcional)</span></label>
+        <input
+          id="whatsapp"
+          type="tel"
+          autocomplete="off"
+          [formField]="formulario.whatsapp"
+          [attr.aria-invalid]="errorWhatsapp ? 'true' : null"
+          [attr.aria-describedby]="errorWhatsapp ? 'error-whatsapp' : 'ayuda-whatsapp'"
+        />
+        @if (errorWhatsapp) {
+          <p class="error" id="error-whatsapp">{{ errorWhatsapp }}</p>
+        } @else {
+          <p class="ayuda" id="ayuda-whatsapp">El celular que responde a los clientes, de 8 dígitos.</p>
+        }
+      </div>
+      <button type="submit" class="boton" [attr.aria-disabled]="guardando() ? 'true' : null">
+        {{ guardando() ? 'Guardando…' : 'Guardar datos' }}
+      </button>
+    </form>
+    <div role="status">
+      @if (alDia()) {
+        <p class="aviso exito">Datos guardados.</p>
+      }
+    </div>
+  </section>
+}
+
+<app-dialogo-confirmacion />

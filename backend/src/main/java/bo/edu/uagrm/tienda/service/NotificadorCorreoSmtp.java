@@ -17,7 +17,7 @@ import org.springframework.stereotype.Service;
 
 import bo.edu.uagrm.tienda.config.CorreoProperties;
 import bo.edu.uagrm.tienda.config.CredencialesSmtp;
-import bo.edu.uagrm.tienda.config.RetiroProperties;
+import bo.edu.uagrm.tienda.dto.DatosTiendaResponse;
 import bo.edu.uagrm.tienda.dto.EnvioResponse;
 import bo.edu.uagrm.tienda.entity.TipoEnvio;
 import bo.edu.uagrm.tienda.entity.UnidadVenta;
@@ -41,7 +41,7 @@ public class NotificadorCorreoSmtp implements NotificadorCorreo {
 
 	private final JavaMailSender mailSender;
 	private final CorreoProperties propiedades;
-	private final RetiroProperties retiro;
+	private final DatosTiendaService datosTiendaService;
 
 	// Estos dos correos llegan a direcciones sin verificar: no llevan el nombre, que podría ser el mensaje de quien
 	// registró un correo ajeno. El token va después de «#»: el navegador no lo manda al servidor, así que no queda en los
@@ -271,7 +271,7 @@ public class NotificadorCorreoSmtp implements NotificadorCorreo {
 	private record Dato(String etiqueta, String valor) {
 	}
 
-	// Quién retira siempre; la dirección y el horario, solo si están configurados (HU-12 RF-17). Con envío, quién lo
+	// Quién retira siempre; la dirección y el horario, solo si están cargados (HU-33). Con envío, quién lo
 	// recibe y a dónde va (HU-31)
 	private List<Dato> datosDeEntrega(CorreoDelPedido pedido) {
 		if (pedido.envio() != null) {
@@ -280,11 +280,12 @@ public class NotificadorCorreoSmtp implements NotificadorCorreo {
 		}
 		List<Dato> datos = new ArrayList<>();
 		datos.add(new Dato("Retira", pedido.nombreRetira() + " (" + pedido.telefonoRetira() + ")"));
-		if (retiro.direccion() != null) {
-			datos.add(new Dato("Dónde retirarlo", retiro.direccion()));
+		DatosTiendaResponse tienda = datosTiendaService.ver();
+		if (tienda.direccion() != null) {
+			datos.add(new Dato("Dónde retirarlo", tienda.direccion()));
 		}
-		if (retiro.horario() != null) {
-			datos.add(new Dato("Horario", retiro.horario()));
+		if (tienda.horario() != null) {
+			datos.add(new Dato("Horario", tienda.horario()));
 		}
 		return datos;
 	}

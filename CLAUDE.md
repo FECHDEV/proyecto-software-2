@@ -107,6 +107,12 @@ de asumir.
   de ella (lo paga la tienda, con una compra mínima opcional). La tienda no cobra
   el envío y el pedido se cierra cuando sale. Sin reparto propio.
 
+### Datos de la tienda
+- *29/12/2026, HU-33.* El Administrador carga la dirección, el horario y el WhatsApp en
+  una pantalla. El cliente los ve al pie, en `/ayuda`, en su pedido y en los correos. Si
+  falta la dirección o el horario, el panel avisa. Al cambiar una regla de la compra, el
+  pago, la entrega o las devoluciones, actualizar también los textos de `/ayuda`.
+
 ### Correos
 - Recuperación de contraseña.
 - Verificación del correo (*21/10/2026*, HU-20): «Confirme su correo», al

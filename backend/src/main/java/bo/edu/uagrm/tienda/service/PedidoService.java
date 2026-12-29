@@ -22,7 +22,6 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import bo.edu.uagrm.tienda.config.EnvioProperties;
-import bo.edu.uagrm.tienda.config.RetiroProperties;
 import bo.edu.uagrm.tienda.dto.CancelacionResponse;
 import bo.edu.uagrm.tienda.dto.CobroResponse;
 import bo.edu.uagrm.tienda.dto.ComprobanteResponse;
@@ -33,6 +32,7 @@ import bo.edu.uagrm.tienda.dto.OpcionesDeEnvioResponse;
 import bo.edu.uagrm.tienda.dto.PaginaResponse;
 import bo.edu.uagrm.tienda.dto.PedidoResponse;
 import bo.edu.uagrm.tienda.dto.PedidoResumenResponse;
+import bo.edu.uagrm.tienda.dto.DatosTiendaResponse;
 import bo.edu.uagrm.tienda.dto.RetiroResponse;
 import bo.edu.uagrm.tienda.entity.Canal;
 import bo.edu.uagrm.tienda.entity.Cobro;
@@ -92,7 +92,7 @@ public class PedidoService {
 	private final UsuarioRepository usuarioRepository;
 	private final MovimientoStockRepository movimientoRepository;
 	private final CobroRepository cobroRepository;
-	private final RetiroProperties retiroProperties;
+	private final DatosTiendaService datosTiendaService;
 	private final EnvioProperties envioProperties;
 	private final PreciosDeVenta preciosDeVenta;
 	private final Clock clock;
@@ -102,7 +102,8 @@ public class PedidoService {
 	private String proveedor;
 
 	public RetiroResponse retiro() {
-		return RetiroResponse.de(retiroProperties.direccion(), retiroProperties.horario());
+		DatosTiendaResponse datos = datosTiendaService.ver();
+		return new RetiroResponse(datos.direccion(), datos.horario());
 	}
 
 	// HU-31 RF-1, RF-4, RF-6

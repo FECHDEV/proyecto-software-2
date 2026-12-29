@@ -1,0 +1,35 @@
+footer {
+	border-top: 1px solid var(--app-borde);
+	background: var(--app-superficie);
+}
+
+// El mismo ancho y margen que el contenido (app.component.scss)
+.contenido {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: var(--app-espacio-4) var(--app-espacio-8);
+	max-width: var(--app-ancho-maximo);
+	margin-inline: auto;
+	padding: var(--app-espacio-6) clamp(var(--app-espacio-4), 5vw, var(--app-espacio-12));
+}
+
+.marca {
+	margin: 0;
+	font-family: var(--app-familia-titulos);
+	font-size: 22px;
+	font-weight: 700;
+	letter-spacing: 0.02em;
+	text-transform: uppercase;
+}
+
+.ayuda {
+	display: inline-flex;
+	align-items: center;
+	min-width: var(--app-area-tocable);
+	min-height: var(--app-area-tocable);
+	margin-top: calc(var(--app-espacio-2) * -1);
+	font-weight: 600;
+	text-underline-offset: 3px;
+}

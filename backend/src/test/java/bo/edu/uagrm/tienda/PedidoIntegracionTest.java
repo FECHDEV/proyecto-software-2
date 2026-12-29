@@ -41,12 +41,12 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 import com.jayway.jsonpath.JsonPath;
 
-import bo.edu.uagrm.tienda.dto.RetiroResponse;
 import bo.edu.uagrm.tienda.entity.Descuento;
 import bo.edu.uagrm.tienda.entity.EstadoPedido;
 import bo.edu.uagrm.tienda.entity.TipoMovimiento;
 import bo.edu.uagrm.tienda.entity.Usuario;
 import bo.edu.uagrm.tienda.repository.CategoriaRepository;
+import bo.edu.uagrm.tienda.repository.DatosTiendaRepository;
 import bo.edu.uagrm.tienda.repository.DescuentoRepository;
 import bo.edu.uagrm.tienda.repository.LineaCarritoRepository;
 import bo.edu.uagrm.tienda.repository.MovimientoStockRepository;
@@ -58,8 +58,7 @@ import bo.edu.uagrm.tienda.service.VencimientoPedidos;
 
 // HU-12: confirmar, ver, cancelar y vencer el pedido, de punta a punta. El reloj lo mueve cada prueba: arranca en la
 // hora real, así la tarea programada de otro contexto (con el reloj real) no vence estos pedidos antes de tiempo
-@SpringBootTest(properties = { "tienda.retiro.direccion=Av. Principal 123, Montero",
-		"tienda.retiro.horario=Lunes a sábado, de 8:00 a 18:00" })
+@SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class PedidoIntegracionTest {
@@ -135,6 +134,9 @@ class PedidoIntegracionTest {
 	private Integer martillo;
 	private Integer cable;
 
+	@Autowired
+	private DatosTiendaRepository datosTiendaRepository;
+
 	@BeforeEach
 	void preparar() throws Exception {
 		// La H2 es compartida y otro contexto pudo recrearla sin el administrador inicial
@@ -145,6 +147,9 @@ class PedidoIntegracionTest {
 		beto = cuentaCon("beto.hu12@mail.com", null);
 		idAna = usuarioRepository.findByCorreo("ana.hu12@mail.com").orElseThrow().getIdUsuario().intValue();
 		herramientas = id(post("/api/gestion/categorias", admin, "{\"nombre\":\"Herramientas\"}"), "$.idCategoria");
+		assertThat(put("/api/gestion/tienda", admin,
+				"{\"direccion\":\"Av. Principal 123, Montero\",\"horario\":\"Lunes a sábado, de 8:00 a 18:00\"}"))
+				.hasStatus(HttpStatus.OK);
 		martillo = producto("Martillo", "UNIDAD", "85.50", "10");
 		cable = producto("Cable", "METRO", "12", "100");
 	}
@@ -159,6 +164,7 @@ class PedidoIntegracionTest {
 		descuentoRepository.deleteAll();
 		productoRepository.deleteAll();
 		categoriaRepository.deleteAll();
+		datosTiendaRepository.deleteAll();
 		CORREOS.forEach(correo -> usuarioRepository.findByCorreo(correo).ifPresent(usuarioRepository::delete));
 	}
 
@@ -810,23 +816,14 @@ class PedidoIntegracionTest {
 		assertThat(stock(cable)).isEqualTo(1100.0);
 	}
 
-	// HU-12 RF-17
+	// HU-12 RF-17, HU-33 RF-3
 	@Test
-	void elRetiroSaleDeLaConfiguracion() {
+	void elRetiroSaleDeLosDatosDeLaTienda() {
 		MvcTestResult retiro = get(PEDIDOS + "/retiro", ana);
 
 		assertThat(retiro).hasStatus(HttpStatus.OK);
 		assertThat(retiro).bodyJson().extractingPath("$.direccion").isEqualTo("Av. Principal 123, Montero");
 		assertThat(retiro).bodyJson().extractingPath("$.horario").isEqualTo("Lunes a sábado, de 8:00 a 18:00");
-	}
-
-	// HU-12 RF-17
-	@Test
-	void sinConfigurarVieneVacio() {
-		assertThat(RetiroResponse.de(null, null)).isEqualTo(new RetiroResponse(null, null));
-		assertThat(RetiroResponse.de("  ", "")).isEqualTo(new RetiroResponse(null, null));
-		assertThat(RetiroResponse.de(" Av. Principal ", null))
-				.isEqualTo(new RetiroResponse("Av. Principal", null));
 	}
 
 	// Caso límite: cancelar justo cuando vence; gana uno y el stock vuelve una sola vez (RF-12)

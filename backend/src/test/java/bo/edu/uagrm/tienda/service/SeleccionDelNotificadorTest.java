@@ -16,6 +16,7 @@ class SeleccionDelNotificadorTest {
 	private final ApplicationContextRunner contexto = new ApplicationContextRunner()
 			.withUserConfiguration(ProgramacionConfig.class, NotificadorCorreoSimulado.class,
 					NotificadorCorreoSmtp.class)
+			.withBean(DatosTiendaService.class, () -> mock(DatosTiendaService.class))
 			.withBean(JavaMailSender.class, () -> mock(JavaMailSender.class))
 			.withPropertyValues("tienda.correo.marca=Tienda", "tienda.correo.remitente=Tienda <no-responder@mail.com>",
 					"tienda.correo.url-del-sitio=http://localhost");

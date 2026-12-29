@@ -31,7 +31,7 @@ public class MapaDelSitioController {
 	public ResponseEntity<String> mapa() {
 		// Con la codificación, escapa solo & < > " ': las entidades con nombre de HTML no existen en XML
 		String origen = HtmlUtils.htmlEscape(sitio.urlDelSitio(), "UTF-8");
-		List<String> rutas = new ArrayList<>(List.of("/", "/catalogo"));
+		List<String> rutas = new ArrayList<>(List.of("/", "/catalogo", "/ayuda"));
 		catalogoService.idsPublicos().forEach(id -> rutas.add("/producto/" + id));
 		StringBuilder xml = new StringBuilder("""
 				<?xml version="1.0" encoding="UTF-8"?>

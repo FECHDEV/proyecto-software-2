@@ -161,9 +161,10 @@ de pruebas. El aviso de pago de Libélula llega a `TIENDA_SITIO_URL`, así que
 solo funciona con el sitio publicado; en `localhost` alcanzan la pantalla y la
 revisión de cada minuto.
 
-Otras variables opcionales del `.env.example`: `TIENDA_RETIRO_DIRECCION` y
-`TIENDA_RETIRO_HORARIO` (dónde y cuándo se retiran los pedidos),
-`TIENDA_ENVIO_CIUDAD` y `TIENDA_ENVIO_MINIMO_TRUFI` (el envío a domicilio) y
+La dirección, el horario y el WhatsApp de la tienda no van en el `.env`: los carga
+el Administrador en «Datos de la tienda», desde su panel.
+
+Otras variables opcionales del `.env.example`: `TIENDA_ENVIO_CIUDAD` y `TIENDA_ENVIO_MINIMO_TRUFI` (el envío a domicilio) y
 `TIENDA_DEMO_DIRECTORIO` (el catálogo de demostración).
 
 ## Despliegue con Docker
