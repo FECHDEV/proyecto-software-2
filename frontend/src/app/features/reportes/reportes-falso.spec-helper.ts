@@ -5,6 +5,7 @@ import { Pagina } from '../../core/modelos/pagina';
 import {
   ClienteInactivo,
   ClienteQueCompra,
+  ComprasDelPeriodo,
   FiltrosDeReportes,
   ProductoPerdido,
   ProductoSinVenta,
@@ -35,6 +36,7 @@ export class ReportesFalso {
   readonly compradoresRecurso = new RecursoFalso<Pagina<ClienteQueCompra>>();
   readonly resumenDeCompradoresRecurso = new RecursoFalso<ResumenDeCompradores>();
   readonly empleadosRecurso = new RecursoFalso<VentasDeEmpleado[]>();
+  readonly comprasRecurso = new RecursoFalso<ComprasDelPeriodo>();
   readonly perdidosRecurso = new RecursoFalso<Pagina<ProductoPerdido>>();
   readonly resumenDePerdidosRecurso = new RecursoFalso<ResumenDePerdidos>();
   filtros: Signal<FiltrosDeReportes> | null = null;
@@ -68,6 +70,9 @@ export class ReportesFalso {
   }
   empleados(filtros: Signal<FiltrosDeReportes>) {
     return this.pedir('empleados', filtros, this.empleadosRecurso);
+  }
+  compras(filtros: Signal<FiltrosDeReportes>) {
+    return this.pedir('compras', filtros, this.comprasRecurso);
   }
   resumenDePerdidos(filtros: Signal<FiltrosDeReportes>) {
     this.filtrosDelResumen = filtros;

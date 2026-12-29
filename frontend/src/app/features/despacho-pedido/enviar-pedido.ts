@@ -3,12 +3,12 @@ import { form, FormField, hidden, schema, validate } from '@angular/forms/signal
 
 import { DespachoService } from '../../core/api/despacho.service';
 import { mensajeDelCampo } from '../../core/api/mensajes-error';
+import { DialogoDeRegistro } from '../../core/formularios/dialogo-de-registro';
 import { FichaDePedido } from '../../core/modelos/despacho';
 import { ErrorApi } from '../../core/modelos/error-api';
 import { TipoDeEnvio } from '../../core/modelos/pedido';
 import { primerCampoRechazado } from '../../shared/formularios/primer-campo-con-error';
 import { hastaCaracteres } from '../../shared/formularios/reglas-de-campo';
-import { DialogoDeFicha } from './dialogo-de-ficha';
 
 interface DatosDelFormulario {
 	tipo: TipoDeEnvio;
@@ -52,7 +52,7 @@ const ESQUEMA = schema<DatosDelFormulario>((ruta) => {
 	styleUrl: './entregar-pedido.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class EnviarPedido extends DialogoDeFicha<DatosDelFormulario> {
+export class EnviarPedido extends DialogoDeRegistro<DatosDelFormulario, FichaDePedido> {
 	private readonly despacho = inject(DespachoService);
 
 	protected readonly prefijo = 'salida';
@@ -68,7 +68,7 @@ export class EnviarPedido extends DialogoDeFicha<DatosDelFormulario> {
 		return mensajeDelCampo(this.formulario[campo](), campo, this.rechazo());
 	}
 
-	protected pedir(idPedido: number, datos: DatosDelFormulario): Promise<FichaDePedido> {
+	protected pedir({ idPedido }: FichaDePedido, datos: DatosDelFormulario): Promise<FichaDePedido> {
 		return this.despacho.enviar(idPedido, {
 			transporte: datos.transporte.trim(),
 			telefono: datos.telefono.trim() || null,

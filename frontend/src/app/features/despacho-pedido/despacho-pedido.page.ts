@@ -157,8 +157,8 @@ export class DespachoPedidoPage {
 		this.enfocar(foco);
 	}
 
-	protected alRechazar({ idPedido, error }: { idPedido: number; error: ErrorApi }): void {
-		if (this.idPedido() !== idPedido) {
+	protected alRechazar({ ficha, error }: { ficha: FichaDePedido; error: ErrorApi }): void {
+		if (this.idPedido() !== ficha.idPedido) {
 			return;
 		}
 		this.aviso.set(mensajeDeError(error));
@@ -209,15 +209,15 @@ export class DespachoPedidoPage {
 		pregunta: { titulo: string; mensaje: string; confirmar: string },
 		guardar: (idPedido: number) => Promise<FichaDePedido>,
 	): Promise<void> {
-		const idPedido = this.ficha()?.idPedido;
-		if (idPedido === undefined || this.guardando() || !(await this.dialogo().abrir(pregunta))) {
+		const ficha = this.ficha();
+		if (ficha === undefined || this.guardando() || !(await this.dialogo().abrir(pregunta))) {
 			return;
 		}
 		this.guardando.set(true);
 		try {
-			this.alEntregar(await guardar(idPedido));
+			this.alEntregar(await guardar(ficha.idPedido));
 		} catch (rechazo: unknown) {
-			this.alRechazar({ idPedido, error: comoError(rechazo) });
+			this.alRechazar({ ficha, error: comoError(rechazo) });
 		} finally {
 			this.guardando.set(false);
 		}

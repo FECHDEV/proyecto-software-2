@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 
+import { errorDeLectura } from '../../core/api/error-de-lectura';
 import { ReportesService } from '../../core/api/reportes.service';
 import { ClienteQueCompra, FiltrosDeReportes, GRUPOS } from '../../core/modelos/reportes';
 import { NOMBRES_DE_TIPO } from '../../core/modelos/usuario';
 import { fechaCorta } from '../../shared/formato/fechas';
 import { cantidad, precio } from '../../shared/formato/precios';
-import { conFiltros, errorDeLectura, reintentarLoQueFallo, soloDelPeriodo, ultimoValor } from './lectura';
+import { conFiltros, reintentarLoQueFallo, soloDelPeriodo, ultimoValor } from './lectura';
 import { Paginador } from './paginador';
 
 // Los clientes que compraron en el período, del que más gastó al que menos, con el contacto para atenderlos

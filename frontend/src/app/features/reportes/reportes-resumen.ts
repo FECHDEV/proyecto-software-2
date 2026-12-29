@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 
+import { errorDeLectura } from '../../core/api/error-de-lectura';
 import { ReportesService } from '../../core/api/reportes.service';
 import { FiltrosDeReportes, NOMBRES_DE_MEDIO_DEL_RESUMEN, Totales, VentasDelPeriodo } from '../../core/modelos/reportes';
 import { NOMBRES_DE_TIPO } from '../../core/modelos/usuario';
@@ -7,7 +8,7 @@ import { NOMBRES_DE_CANAL } from '../../core/modelos/venta';
 import { fechaCorta } from '../../shared/formato/fechas';
 import { cantidad, precio } from '../../shared/formato/precios';
 import { comparacion, hora, NOMBRES_DE_DIA, nombreDelMes, porcentaje } from './formato';
-import { conFiltros, errorDeLectura, ultimoValor } from './lectura';
+import { conFiltros, ultimoValor } from './lectura';
 import { FilaDeVentas, TablaDeVentas } from './tabla-de-ventas';
 
 interface Cifra {

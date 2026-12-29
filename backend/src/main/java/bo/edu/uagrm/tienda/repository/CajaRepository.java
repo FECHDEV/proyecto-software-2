@@ -13,6 +13,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import bo.edu.uagrm.tienda.entity.Caja;
+import bo.edu.uagrm.tienda.entity.MovimientoCaja;
 import jakarta.persistence.LockModeType;
 
 public interface CajaRepository extends JpaRepository<Caja, Long> {
@@ -41,4 +42,12 @@ public interface CajaRepository extends JpaRepository<Caja, Long> {
 			order by case when c.cerrada is null then 0 else 1 end, c.abierta desc, c.idCaja desc
 			""")
 	Page<Caja> lista(@Param("idUsuario") Long idUsuario, @Param("soloCerradas") boolean soloCerradas, Pageable pagina);
+
+	// HU-32: solo el número de la caja que pagó una compra, para bloquearla después por su clave
+	@Query("select m.caja.idCaja from MovimientoCaja m where m.compra.idCompra = :idCompra")
+	Optional<Long> idDeLaQuePago(@Param("idCompra") Long idCompra);
+
+	// HU-32: lo que una compra movió en una caja: el pago y, si se anuló a tiempo, el reintegro
+	@Query("select m from MovimientoCaja m join fetch m.caja c join fetch c.usuario where m.compra.idCompra = :idCompra")
+	List<MovimientoCaja> movimientosDeCompra(@Param("idCompra") Long idCompra);
 }

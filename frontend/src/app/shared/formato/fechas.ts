@@ -13,6 +13,11 @@ export function fechaCorta(iso: string): string {
 	return FECHA_CORTA.format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
 }
 
+// Un LocalDateTime entero: «29/12/2026 a las 09:05»
+export function fechaYHora(iso: string): string {
+	return `${fechaCorta(iso)} a las ${horaCorta(iso.slice(11))}`;
+}
+
 // LocalTime llega como HH:mm:ss; en pantalla alcanzan las horas y los minutos
 export function horaCorta(hora: string): string {
 	return hora.slice(0, 5);

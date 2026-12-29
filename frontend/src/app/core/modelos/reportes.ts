@@ -7,7 +7,7 @@ export const CANALES: readonly Canal[] = ['EN_LINEA', 'TIENDA'];
 
 // Espejo de los DTO de /api/reportes (HU-18) y la lectura de la dirección de /reportes
 
-export type Seccion = 'resumen' | 'productos' | 'sin-venta' | 'empleados' | 'compradores' | 'clientes' | 'perdidos';
+export type Seccion = 'resumen' | 'productos' | 'sin-venta' | 'empleados' | 'compradores' | 'clientes' | 'perdidos' | 'compras';
 
 export const SECCIONES: readonly { valor: Seccion; nombre: string }[] = [
 	{ valor: 'resumen', nombre: 'Resumen' },
@@ -18,6 +18,7 @@ export const SECCIONES: readonly { valor: Seccion; nombre: string }[] = [
 	{ valor: 'compradores', nombre: 'Clientes que compran' },
 	{ valor: 'clientes', nombre: 'Clientes inactivos' },
 	{ valor: 'perdidos', nombre: 'Pedidos perdidos' },
+	{ valor: 'compras', nombre: 'Compras' }, // HU-32 RF-24
 ];
 
 // Más o menos vendidos (RF-11, RF-12)
@@ -328,6 +329,23 @@ export interface VentasDeEmpleado {
 	qr: number;
 	anuladas: number;
 	importeAnulado: number;
+}
+
+// GET /api/reportes/compras (HU-32 RF-24): lo comprado en el período y lo que se debe hoy, sin las anuladas
+export interface ComprasDelPeriodo {
+	compras: number;
+	total: number;
+	proveedores: CompradoAProveedor[];
+	deuda: number;
+	vencido: number;
+	deudas: (CompradoAProveedor & { vencido: number })[];
+}
+
+export interface CompradoAProveedor {
+	idProveedor: number;
+	nombre: string;
+	compras: number;
+	total: number;
 }
 
 export interface ProductoPerdido {

@@ -55,6 +55,11 @@ public class MovimientoCaja {
 	@JoinColumn(name = "id_pedido")
 	private Pedido pedido;
 
+	// La del pago a un proveedor o su reintegro (HU-32)
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "id_compra")
+	private Compra compra;
+
 	@Column(nullable = false)
 	private LocalDateTime fecha;
 
@@ -62,13 +67,14 @@ public class MovimientoCaja {
 	@JoinColumn(name = "id_usuario", nullable = false)
 	private Usuario usuario;
 
-	MovimientoCaja(Caja caja, TipoMovimientoCaja tipo, BigDecimal monto, String motivo, Pedido pedido, Usuario quien,
-			LocalDateTime fecha) {
+	MovimientoCaja(Caja caja, TipoMovimientoCaja tipo, BigDecimal monto, String motivo, Pedido pedido, Compra compra,
+			Usuario quien, LocalDateTime fecha) {
 		this.caja = Objects.requireNonNull(caja);
 		this.tipo = Objects.requireNonNull(tipo);
 		this.monto = Objects.requireNonNull(monto);
 		this.motivo = motivo;
 		this.pedido = pedido;
+		this.compra = compra;
 		this.usuario = Objects.requireNonNull(quien);
 		this.fecha = Objects.requireNonNull(fecha);
 	}

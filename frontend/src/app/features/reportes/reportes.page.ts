@@ -23,6 +23,7 @@ import { NOMBRES_DE_CANAL } from '../../core/modelos/venta';
 import { descargarArchivo } from '../../shared/descarga/descargar-archivo';
 import { ReportesClientes } from './reportes-clientes';
 import { ReportesCompradores } from './reportes-compradores';
+import { ReportesCompras } from './reportes-compras';
 import { ReportesEmpleados } from './reportes-empleados';
 import { ReportesPerdidos } from './reportes-perdidos';
 import { ReportesProductos } from './reportes-productos';
@@ -43,6 +44,7 @@ import { Icono } from '../../shared/icono/icono';
 		ReportesSinVenta,
 		ReportesClientes,
 		ReportesCompradores,
+		ReportesCompras,
 		ReportesEmpleados,
 		ReportesPerdidos,
 	],
@@ -84,7 +86,8 @@ export class ReportesPage {
 	});
 	// «Sin venderse» no depende del período ni del tipo; «Clientes», del período
 	protected readonly usaPeriodo = computed(() => !['sin-venta', 'clientes'].includes(this.filtros().seccion));
-	protected readonly usaTipo = computed(() => this.filtros().seccion !== 'sin-venta');
+	protected readonly usaTipo = computed(() => !['sin-venta', 'compras'].includes(this.filtros().seccion));
+	protected readonly usaCanal = computed(() => this.filtros().seccion !== 'compras'); // HU-32
 
 	constructor() {
 		// Un período que no servía se lee como lo más cercano (RF-3): la dirección

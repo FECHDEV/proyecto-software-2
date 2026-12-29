@@ -1,0 +1,148 @@
+@if (noEncontrada()) {
+  <h1>No encontramos esa compra</h1>
+} @else if (errorDeCarga()) {
+  <h1>Compra</h1>
+  <div class="tarjeta-error">
+    <p class="aviso" role="alert">{{ errorDeCarga() }}</p>
+    <button type="button" class="secundario" (click)="recurso.reload()">Reintentar</button>
+  </div>
+} @else if (compra(); as compra) {
+  @let estado = estadoDe(compra);
+  <div class="cabecera">
+    <h1>Compra N.º&nbsp;{{ compra.idCompra }}</h1>
+    <p class="estado" [class]="'tono-' + estado.tono" tabindex="-1">{{ estado.texto }}</p>
+  </div>
+
+  @if (aviso()) {
+    <p class="aviso" role="alert" tabindex="-1">{{ aviso() }}</p>
+  }
+
+  <div class="columnas">
+    <section class="bloque" aria-labelledby="titulo-datos">
+      <h2 id="titulo-datos">Datos</h2>
+      <dl>
+        <div>
+          <dt>Proveedor</dt>
+          <dd>
+            <a routerLink="/compras" [queryParams]="{ proveedor: compra.idProveedor }">{{ compra.proveedor }}</a>
+          </dd>
+        </div>
+        <div>
+          <dt>Registrada</dt>
+          <dd>{{ cuando(compra.fecha) }}, por {{ compra.registradaPor }}</dd>
+        </div>
+        <div>
+          <dt>Factura o recibo</dt>
+          <dd>{{ compra.factura ?? 'Sin número' }}</dd>
+        </div>
+        @if (compra.nota) {
+          <div>
+            <dt>Nota</dt>
+            <dd>{{ compra.nota }}</dd>
+          </div>
+        }
+        <div class="fuerte">
+          <dt>Total</dt>
+          <dd>{{ precio(compra.total) }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="bloque" aria-labelledby="titulo-pagada">
+      <h2 id="titulo-pagada">Pago</h2>
+      @if (compra.pago; as pago) {
+        <dl>
+          <div>
+            <dt>Pagada</dt>
+            <dd>{{ cuando(pago.fecha) }}, por {{ pago.por }}</dd>
+          </div>
+          <div>
+            <dt>Medio</dt>
+            <dd>{{ nombresDeMedio[pago.medio] }}</dd>
+          </div>
+          @if (pago.comprobante) {
+            <div>
+              <dt>Comprobante</dt>
+              <dd>{{ pago.comprobante }}</dd>
+            </div>
+          }
+          @if (pago.medio === 'EFECTIVO') {
+            <div>
+              <dt>Salió de</dt>
+              <dd>{{ pago.cajero ? 'La caja de ' + pago.cajero : 'Ninguna caja' }}</dd>
+            </div>
+          }
+        </dl>
+      } @else if (compra.anulacion) {
+        <p>Se anuló antes de pagarla.</p>
+      } @else {
+        <p>
+          Se compró a crédito y falta pagarla{{
+            compra.vence ? (compra.vencida ? '. Venció el ' : '. Vence el ') + fecha(compra.vence) : ''
+          }}.
+        </p>
+      }
+      @if (compra.anulacion; as anulacion) {
+        <dl>
+          <div>
+            <dt>Anulada</dt>
+            <dd>{{ cuando(anulacion.fecha) }}, por {{ anulacion.por }}</dd>
+          </div>
+          <div>
+            <dt>Motivo</dt>
+            <dd>{{ anulacion.motivo }}</dd>
+          </div>
+        </dl>
+        <!-- RF-21 -->
+        @if (compra.pago; as pago) {
+          <p>
+            {{
+              anulacion.volvioALaCaja
+                ? 'El dinero volvió a la caja de ' + pago.cajero + '.'
+                : 'El dinero no volvió a ninguna caja: arréglelo con el proveedor.'
+            }}
+          </p>
+        }
+      } @else if (registra()) {
+        <div class="acciones">
+          @if (compra.pago === null) {
+            <app-pagar-compra [ficha]="compra" (registrado)="alRegistrar($event)" (rechazado)="alRechazar($event)" />
+          }
+          <app-anular-compra [ficha]="compra" (registrado)="alRegistrar($event)" (rechazado)="alRechazar($event)" />
+        </div>
+      }
+    </section>
+  </div>
+
+  <section class="productos" aria-labelledby="titulo-productos">
+    <h2 id="titulo-productos">Productos</h2>
+    <div class="contenedor-tabla">
+      <table>
+        <caption class="solo-lectores">Lo que entró en esta compra</caption>
+        <thead>
+          <tr>
+            <th scope="col">Producto</th>
+            <th scope="col">Cantidad</th>
+            <th scope="col">Costo</th>
+            <th scope="col">Importe</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (linea of compra.lineas; track linea.idProducto) {
+            <tr>
+              <th scope="row" data-etiqueta="Producto"><span>{{ linea.nombre }}</span></th>
+              <td class="numero" data-etiqueta="Cantidad">
+                {{ cantidad(linea.cantidad) }} {{ unidadPara(linea.unidad, linea.cantidad) }}
+              </td>
+              <td class="numero" data-etiqueta="Costo">{{ precio(linea.costo) }}</td>
+              <td class="numero" data-etiqueta="Importe">{{ precio(linea.importe) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+} @else {
+  <p class="cargando" role="status">Cargando la compra…</p>
+}
+<a class="salida" routerLink="/compras">Ver las compras</a>

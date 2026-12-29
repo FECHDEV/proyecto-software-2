@@ -83,6 +83,7 @@ describe('ReportesPage', () => {
       'Clientes que compran',
       'Clientes inactivos',
       'Pedidos perdidos',
+      'Compras',
     ]);
     expect(enlace('Resumen').getAttribute('aria-current')).toBe('page');
     expect(reportes.pedidas).toEqual(['ventas']);
@@ -288,5 +289,13 @@ describe('ReportesPage', () => {
     expect(pantalla().querySelector('#filtro-canal')).not.toBeNull();
     await abrir('/reportes?seccion=sin-venta');
     expect(pantalla().querySelector('#filtro-canal')).not.toBeNull();
+  });
+
+  // HU-32 RF-24: una compra no tiene canal ni tipo de cliente
+  it('HU-32: en «Compras» solo se elige el período', async () => {
+    await abrir('/reportes?seccion=compras');
+    expect(reportes.pedidas).toEqual(['compras']);
+    expect(pantalla().querySelector('#filtro-desde')).not.toBeNull();
+    expect(pantalla().querySelector('#filtro-canal, #filtro-tipo')).toBeNull();
   });
 });

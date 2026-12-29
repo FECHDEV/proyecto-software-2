@@ -17,7 +17,7 @@ solo las secciones que tocan la tarea. Al agregar una decisión, sumarla al
 - **[Seguridad](#seguridad)**: [`Usuario` es una sola clase con `rol` enumerado](#usuario-es-una-sola-clase-con-rol-enumerado) · [Autenticación por JWT stateless](#autenticación-por-jwt-stateless) · [Contraseñas con BCrypt](#contraseñas-con-bcrypt) · [Administrador inicial al arrancar](#administrador-inicial-al-arrancar) · [Registro](#registro) · [Inicio de sesión](#inicio-de-sesión) · [Recuperación de contraseña](#recuperación-de-contraseña) · [Verificación del correo](#verificación-del-correo) · [Datos personales](#datos-personales) · [Gestión de usuarios](#gestión-de-usuarios) · [Política de contenido](#política-de-contenido)
 - **[Notificaciones](#notificaciones)**: [Envío de correo detrás de `NotificadorCorreo`](#envío-de-correo-detrás-de-notificadorcorreo) · [Gmail por SMTP, sin servidor de correo propio](#gmail-por-smtp-sin-servidor-de-correo-propio) · [Correos del pedido](#correos-del-pedido)
 - **[Sistema de diseño (frontend)](#sistema-de-diseño-frontend)**: [La aplicación es un producto, no un trabajo académico](#la-aplicación-es-un-producto-no-un-trabajo-académico) · [Lo visual vive en `DESIGN.md`](#lo-visual-vive-en-designmd) · [Decisiones técnicas del frontend](#decisiones-técnicas-del-frontend) · [ESLint](#eslint)
-- **[Decisiones del proyecto](#decisiones-del-proyecto)**: [Tienda propia, no marketplace](#tienda-propia-no-marketplace) · [Roles de la tienda](#roles-de-la-tienda) · [Pago con Libélula, sin facturación SIAT](#pago-con-libélula-sin-facturación-siat) · [Rediseño del frontend dentro del flujo](#rediseño-del-frontend-dentro-del-flujo) · [Rubro: ferretería, con vista 3D](#rubro-ferretería-con-vista-3d) · [Visor 3D y modelos](#visor-3d-y-modelos) · [Categorías del catálogo](#categorías-del-catálogo) · [Productos](#productos) · [Inventario](#inventario) · [Catálogo público](#catálogo-público) · [Detalle del producto](#detalle-del-producto) · [Carrito](#carrito) · [Pedidos](#pedidos) · [Pagos](#pagos) · [Reportes](#reportes) · [Exportar reportes](#exportar-reportes) · [Catálogo de demostración](#catálogo-de-demostración) · [Fotos achicadas](#fotos-achicadas) · [Venta en tienda](#venta-en-tienda) · [Descuentos](#descuentos) · [Devolución del dinero](#devolución-del-dinero) · [Devolución de productos](#devolución-de-productos) · [Cierre de caja](#cierre-de-caja) · [Listo para retirar y código de retiro](#listo-para-retirar-y-código-de-retiro) · [Volver a comprar](#volver-a-comprar) · [Envío a domicilio](#envío-a-domicilio)
+- **[Decisiones del proyecto](#decisiones-del-proyecto)**: [Tienda propia, no marketplace](#tienda-propia-no-marketplace) · [Roles de la tienda](#roles-de-la-tienda) · [Pago con Libélula, sin facturación SIAT](#pago-con-libélula-sin-facturación-siat) · [Rediseño del frontend dentro del flujo](#rediseño-del-frontend-dentro-del-flujo) · [Rubro: ferretería, con vista 3D](#rubro-ferretería-con-vista-3d) · [Visor 3D y modelos](#visor-3d-y-modelos) · [Categorías del catálogo](#categorías-del-catálogo) · [Productos](#productos) · [Inventario](#inventario) · [Catálogo público](#catálogo-público) · [Detalle del producto](#detalle-del-producto) · [Carrito](#carrito) · [Pedidos](#pedidos) · [Pagos](#pagos) · [Reportes](#reportes) · [Exportar reportes](#exportar-reportes) · [Catálogo de demostración](#catálogo-de-demostración) · [Fotos achicadas](#fotos-achicadas) · [Venta en tienda](#venta-en-tienda) · [Descuentos](#descuentos) · [Devolución del dinero](#devolución-del-dinero) · [Devolución de productos](#devolución-de-productos) · [Cierre de caja](#cierre-de-caja) · [Listo para retirar y código de retiro](#listo-para-retirar-y-código-de-retiro) · [Volver a comprar](#volver-a-comprar) · [Envío a domicilio](#envío-a-domicilio) · [Proveedores y compras](#proveedores-y-compras)
 
 ---
 
@@ -107,7 +107,11 @@ arrancar, `EstadoPedidoAlArrancar` (desde HU-23, `PedidoAlArrancar`) pasa la col
 MySQL sigue siendo `enum`. Es un cambio de tipo puntual, no una migración: si
 hiciera falta otro, se vuelve a decidir acá. En una base nueva Hibernate crea
 además un `check` con los estados de ahora, que `ddl-auto=update` tampoco
-cambia: un estado nuevo vuelve a pedir esta decisión.
+cambia: un estado nuevo vuelve a pedir esta decisión. *29/12/2026 (HU-32):* vale
+también para `movimiento_stock.tipo` y `movimiento_caja.tipo`; `PedidoAlArrancar`
+les quita el `check` viejo. **Un valor nuevo en un enum guardado se prueba en MySQL
+sobre una base de la versión anterior, usándolo:** que arranque no alcanza, y H2 no
+lo muestra.
 
 ### Pago: interfaz propia con dos implementaciones
 
@@ -1177,6 +1181,10 @@ el cliente devuelve en buen estado suma con un movimiento «Devolución».
 estante; el historial inmutable deja rastro de cada cambio; costos y
 proveedores quedan fuera porque los reportes son de ventas e ingresos.
 
+*29/12/2026 (HU-32).* Los costos y los proveedores entran con las compras, que suman
+con la misma «Entrada» y restan, al anularse, con un movimiento «Anulación»
+(«Proveedores y compras»). La entrada suelta del Empleado sigue sin costo.
+
 *27/10/2026 (revisión total, HU-08 ampliada).* **El ajuste cuenta el
 estante.** El stock guardado es el *disponible*: lo reservado por pedidos
 «Pendiente de pago» y lo pagado sin entregar ya se restó, pero esas unidades
@@ -1979,3 +1987,29 @@ pedido igual que siempre: **la tienda no cobra el envío**.
 seguir un viaje que no controla. Cerrar el pedido al salir evita que quede abierto
 esperando que alguien avise que llegó. Sin un mínimo, la encomienda de una compra
 chica costaría más que lo vendido.
+
+### Proveedores y compras
+
+*29/12/2026, HU-32, decisiones de Fabio.* **Cambia lo decidido en «Inventario»**,
+donde los costos y los proveedores quedaban fuera.
+
+- **Solo el Administrador** registra proveedores y compras; el Contador los ve. El
+  Empleado sigue con su «Entrada» y no ve costos.
+- **La compra se registra cuando llega,** en un paso: sube el stock y el costo del
+  producto pasa a ser el de esa compra, no un promedio.
+- **Al contado o a crédito,** con una fecha límite opcional. Se paga entera, en
+  efectivo o por transferencia. «Vencida» se calcula, no se guarda.
+- **En efectivo se elige la caja,** o ninguna, como en las devoluciones.
+- **Las entradas sueltas de los últimos 7 días se avisan** al armar la compra, para
+  no sumar dos veces. No la impiden.
+- **Un error se corrige anulándola entera,** si el stock alcanza. El costo vuelve al
+  de antes y el dinero, a su caja si sigue abierta hoy.
+- **Un número de factura no se repite** con el mismo proveedor.
+- **Editar un producto sin tocar su costo lo conserva:** una compra pudo cambiarlo
+  desde que se abrió la pantalla.
+- **Orden de bloqueo:** el proveedor o la compra, después la caja y después los
+  productos por id.
+
+**Motivo:** el margen de los reportes vale lo que vale el costo cargado, y escrito a
+mano se olvida. El de la última compra dice cuánto cuesta reponer y se entiende sin
+hacer cuentas.

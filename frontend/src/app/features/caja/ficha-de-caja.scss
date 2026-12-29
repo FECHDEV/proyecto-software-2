@@ -1,6 +1,7 @@
 // Una caja (HU-27), con el tono sobrio del panel: bloques verdes, como «Nueva venta»
 @use '../../../styles/dialogo-de-formulario';
-@use './tonos';
+@use '../../../styles/ficha';
+@use '../../../styles/tonos';
 
 :host {
 	display: flex;
@@ -21,61 +22,10 @@
 	overflow-wrap: anywhere;
 }
 
-.columnas {
-	display: grid;
-	gap: var(--app-espacio-6);
-	align-items: start;
-}
-
-@media (min-width: 900px) {
-	.columnas {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-}
-
 .columna {
 	display: grid;
 	gap: var(--app-espacio-6);
 	min-width: 0;
-}
-
-.bloque {
-	display: flex;
-	flex-direction: column;
-	gap: var(--app-espacio-4);
-	min-width: 0;
-	padding: var(--app-espacio-6);
-	border: 1px solid var(--app-borde);
-	border-radius: var(--app-radio);
-	background: var(--app-superficie);
-}
-
-dl {
-	margin: 0;
-
-	div {
-		display: flex;
-		justify-content: space-between;
-		gap: var(--app-espacio-4);
-		padding-block: var(--app-espacio-2);
-		border-bottom: 1px solid var(--app-borde);
-	}
-
-	dt {
-		color: var(--app-texto-suave);
-	}
-
-	dd {
-		margin: 0;
-		font-variant-numeric: tabular-nums;
-		text-align: right;
-		overflow-wrap: anywhere;
-	}
-
-	.fuerte > * {
-		color: var(--app-texto);
-		font-weight: 700;
-	}
 }
 
 .nota {

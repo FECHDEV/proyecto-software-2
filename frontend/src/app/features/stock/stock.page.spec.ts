@@ -40,6 +40,7 @@ const MOVIMIENTOS: Movimiento[] = [
     usuario: 'Eva Paz',
     nota: null,
     idPedido: null,
+    idCompra: null,
     contado: null,
     comprometido: null,
     canal: null,
@@ -55,6 +56,7 @@ const MOVIMIENTOS: Movimiento[] = [
     usuario: 'Eva Paz',
     nota: 'Factura 123',
     idPedido: null,
+    idCompra: null,
     contado: null,
     comprometido: null,
     canal: null,
@@ -236,6 +238,24 @@ describe('StockPage', () => {
     expect(texto()).toContain('Liberación por pedido N.º 12');
     expect(texto()).toContain('Reserva por pedido N.º 12');
     expect(texto()).toContain('−2');
+  });
+
+  // HU-32 RF-27: solo el número, sin el proveedor ni el costo
+  it('HU-32: el historial muestra las compras y sus anulaciones', async () => {
+    await abrir('/inventario/7', 'EMPLEADO', (falso) =>
+      falso.movimientos.value.set({
+        contenido: [
+          { ...MOVIMIENTOS[1], idMovimiento: 4, tipo: 'ANULACION', cantidad: -10, nota: null, idCompra: 9 },
+          { ...MOVIMIENTOS[1], idMovimiento: 3, tipo: 'ENTRADA', cantidad: 10, nota: null, idCompra: 9 },
+        ],
+        pagina: 0,
+        tamano: 20,
+        totalElementos: 2,
+        totalPaginas: 1,
+      }),
+    );
+    expect(texto()).toContain('Compra anulada N.º 9');
+    expect(texto()).toContain('Compra N.º 9');
   });
 
   // HU-08 RF-3

@@ -50,6 +50,10 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
 	Page<Producto> inventario(@Param("texto") String texto, @Param("idCategoria") Long idCategoria,
 			@Param("activo") Boolean activo, @Param("soloBajo") boolean soloBajo, Pageable paginacion);
 
+	// HU-32: para armar una compra, activos o no. texto llega sin tildes, como en el catálogo
+	@Query("select p from Producto p where p.busqueda like :texto escape '!'")
+	List<Producto> paraComprar(@Param("texto") String texto, Pageable paginacion);
+
 	// Los productos de antes de HU-09, para BusquedaAlArrancar
 	List<Producto> findByBusquedaIsNull();
 

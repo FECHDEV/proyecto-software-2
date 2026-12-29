@@ -1,0 +1,15 @@
+// La tabla y los estados de _lista.scss, las cifras de _reporte.scss
+@use '../../../styles/lista';
+@use 'reporte';
+
+tbody th > * {
+	overflow-wrap: anywhere;
+	min-width: 0;
+}
+
+.enlace {
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--app-area-tocable);
+	color: var(--app-acento-texto);
+}

@@ -14,7 +14,8 @@ import lombok.extern.slf4j.Slf4j;
 // la dejó Hibernate entonces, y ddl-auto=update agrega columnas pero no cambia las que ya existen:
 // - antes de HU-17, pedido.estado era un enum de MySQL, que no admite ENTREGADO: pasa a varchar;
 // - después de HU-17, una base nueva tiene un check con los estados de entonces, que no admite ANULADO (HU-23) o
-//   PAGO_DEVUELTO (HU-25), DEVUELTO (HU-26) o LISTO (HU-28): se quita;
+//   PAGO_DEVUELTO (HU-25), DEVUELTO (HU-26) o LISTO (HU-28): se quita. Lo mismo movimiento_stock y movimiento_caja,
+//   que no admiten lo de las compras (HU-32);
 // - antes de HU-23, el cliente y los datos de retiro eran obligatorios, y una venta del mostrador puede no tenerlos;
 // - los pedidos de antes de HU-23 no tienen canal: son todos en línea;
 // - antes de HU-26, movimiento_stock.tipo era un enum de MySQL, que no admite DEVOLUCION: pasa a varchar;
@@ -46,17 +47,9 @@ public class PedidoAlArrancar implements SmartInitializingSingleton {
 			jdbc.execute("alter table movimiento_stock modify tipo varchar(10) not null");
 			log.info("La columna movimiento_stock.tipo pasó de enum a varchar(10)");
 		}
-		// El nombre del check sale de information_schema, nunca de afuera
-		for (String check : jdbc.queryForList("""
-				select tc.constraint_name from information_schema.table_constraints tc
-				join information_schema.check_constraints cc
-				  on cc.constraint_schema = tc.constraint_schema and cc.constraint_name = tc.constraint_name
-				where tc.table_schema = database() and tc.table_name = 'pedido' and tc.constraint_type = 'CHECK'
-				  and cc.check_clause like '%PENDIENTE_PAGO%' and cc.check_clause not like '%''LISTO%'""",
-				String.class)) {
-			jdbc.execute("alter table pedido drop check `" + check.replace("`", "``") + "`");
-			log.info("Se quitó el check {} de pedido, que no admitía los estados de ahora", check);
-		}
+		quitarCheck("pedido", "PENDIENTE_PAGO", "LISTO");
+		quitarCheck("movimiento_stock", "ENTRADA", "ANULACION");
+		quitarCheck("movimiento_caja", "RETIRO", "REINTEGRO");
 		for (String nombre : OPCIONALES_DESDE_HU_23) {
 			if (columna("pedido", nombre, "is_nullable").contains("NO")) {
 				String tipo = columna("pedido", nombre, "column_type").getFirst();
@@ -75,6 +68,21 @@ public class PedidoAlArrancar implements SmartInitializingSingleton {
 			jdbc.batchUpdate("update pedido set codigo_retiro = ? where id_pedido = ?",
 					sinCodigo.stream().map(id -> new Object[] { Pedido.codigoAlAzar(), id }).toList());
 			log.info("{} pedidos pagados de antes recibieron su código de retiro", sinCodigo.size());
+		}
+	}
+
+	// Quita el check de un enum que tiene un valor de siempre y no el último que se agregó. El nombre sale de
+	// information_schema, nunca de afuera
+	private void quitarCheck(String tabla, String deSiempre, String ultimo) {
+		for (String check : jdbc.queryForList("""
+				select tc.constraint_name from information_schema.table_constraints tc
+				join information_schema.check_constraints cc
+				  on cc.constraint_schema = tc.constraint_schema and cc.constraint_name = tc.constraint_name
+				where tc.table_schema = database() and tc.table_name = ? and tc.constraint_type = 'CHECK'
+				  and cc.check_clause like ? and cc.check_clause not like ?""", String.class, tabla,
+				"%'" + deSiempre + "%", "%'" + ultimo + "%")) {
+			jdbc.execute("alter table " + tabla + " drop check `" + check.replace("`", "``") + "`");
+			log.info("Se quitó el check {} de {}, que no admitía los valores de ahora", check, tabla);
 		}
 	}
 

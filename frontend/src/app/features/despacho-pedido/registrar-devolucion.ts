@@ -4,6 +4,8 @@ import { form, FormField, schema } from '@angular/forms/signals';
 import { CajasService } from '../../core/api/cajas.service';
 import { DespachoService } from '../../core/api/despacho.service';
 import { mensajeDelCampo } from '../../core/api/mensajes-error';
+import { DialogoDeRegistro } from '../../core/formularios/dialogo-de-registro';
+import { comoErrorDeCaja, reglasDelDinero } from '../../core/formularios/reglas-del-dinero';
 import { FichaDePedido, NOMBRES_DE_MEDIO_DE_DEVOLUCION } from '../../core/modelos/despacho';
 import { ErrorApi } from '../../core/modelos/error-api';
 import { MedioDeDevolucion } from '../../core/modelos/pedido';
@@ -11,8 +13,6 @@ import { CajaDeSalida, idDeCaja } from '../../shared/caja-de-salida/caja-de-sali
 import { precio } from '../../shared/formato/precios';
 import { primerCampoRechazado } from '../../shared/formularios/primer-campo-con-error';
 import { hastaCaracteres } from '../../shared/formularios/reglas-de-campo';
-import { DialogoDeFicha } from './dialogo-de-ficha';
-import { comoErrorDeCaja, reglasDelDinero } from './reglas-del-dinero';
 
 interface DatosDelFormulario {
 	medio: MedioDeDevolucion | '';
@@ -39,7 +39,7 @@ const ESQUEMA = schema<DatosDelFormulario>((ruta) => {
 	styleUrl: './registrar-devolucion.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class RegistrarDevolucion extends DialogoDeFicha<DatosDelFormulario> {
+export class RegistrarDevolucion extends DialogoDeRegistro<DatosDelFormulario, FichaDePedido> {
 	private readonly despacho = inject(DespachoService);
 
 	protected readonly prefijo = 'devolucion';
@@ -65,7 +65,7 @@ export class RegistrarDevolucion extends DialogoDeFicha<DatosDelFormulario> {
 		return mensajeDelCampo(this.formulario[campo](), campo, this.rechazo());
 	}
 
-	protected pedir(idPedido: number, { medio, comprobante, caja, nota }: DatosDelFormulario): Promise<FichaDePedido> {
+	protected pedir({ idPedido }: FichaDePedido, { medio, comprobante, caja, nota }: DatosDelFormulario): Promise<FichaDePedido> {
 		return this.despacho.devolver(idPedido, {
 			medio: medio as MedioDeDevolucion, // obligatorio: sin elegirlo no se llega acá
 			comprobante: medio === 'TRANSFERENCIA' ? comprobante.trim() : null,
@@ -82,12 +82,12 @@ export class RegistrarDevolucion extends DialogoDeFicha<DatosDelFormulario> {
 		return primerCampoRechazado(CAMPOS, error.errores);
 	}
 
-	protected override alRechazar(idPedido: number, motivo: ErrorApi): void {
+	protected override alRechazar(ficha: FichaDePedido, motivo: ErrorApi): void {
 		const error = comoErrorDeCaja(motivo);
 		if (this.campoRechazado(error) === 'caja') {
 			this.formulario.caja().reset('');
 			this.cajas.reload();
 		}
-		super.alRechazar(idPedido, error);
+		super.alRechazar(ficha, error);
 	}
 }

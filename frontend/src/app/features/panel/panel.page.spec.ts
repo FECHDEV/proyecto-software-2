@@ -119,6 +119,17 @@ describe('PanelPage', () => {
     }
   });
 
+  // HU-32 RF-26
+  it('las compras y los proveedores, para el Administrador y el Contador', () => {
+    for (const rol of ['ADMINISTRADOR', 'CONTADOR'] as const) {
+      sesion.iniciar(sesionCon(rol));
+      expect(crear().querySelector('a[href="/compras"]')?.textContent).toContain('Compras');
+      expect(crear().querySelector('a[href="/proveedores"]')?.textContent).toContain('Proveedores');
+    }
+    sesion.iniciar(sesionCon('EMPLEADO'));
+    expect(crear().querySelector('a[href="/compras"], a[href="/proveedores"]')).toBeNull();
+  });
+
   // HU-08 RF-1
   it('el empleado, el contador y el administrador tienen el acceso al inventario', () => {
     for (const rol of ['EMPLEADO', 'CONTADOR', 'ADMINISTRADOR'] as const) {

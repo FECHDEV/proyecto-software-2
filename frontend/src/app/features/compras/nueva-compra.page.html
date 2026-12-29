@@ -1,0 +1,133 @@
+<h1>Registrar compra</h1>
+
+@if (errorDeProveedores()) {
+  <div class="tarjeta-error">
+    <p class="aviso" role="alert">{{ errorDeProveedores() }}</p>
+    <button type="button" class="secundario" (click)="recursoProveedores.reload()">Reintentar</button>
+  </div>
+} @else if (proveedores()?.length === 0) {
+  <div class="vacio">
+    <p>Para registrar una compra hace falta un proveedor activo.</p>
+    <a class="enlace" routerLink="/proveedores">Ir a los proveedores</a>
+  </div>
+}
+
+<div class="armado">
+  <div class="columna">
+    <section class="bloque" aria-labelledby="titulo-quien">
+      <h2 id="titulo-quien">De quién</h2>
+      <div class="campo">
+        <label for="compra-proveedor">Proveedor</label>
+        <select
+          id="compra-proveedor"
+          [formField]="formulario.idProveedor"
+          [attr.aria-invalid]="mensajeDe('idProveedor') ? 'true' : null"
+          [attr.aria-describedby]="mensajeDe('idProveedor') ? 'error-proveedor' : null"
+        >
+          <option value="">Elija un proveedor</option>
+          @for (proveedor of proveedores(); track proveedor.idProveedor) {
+            <option [value]="proveedor.idProveedor">{{ proveedor.nombre }}</option>
+          }
+        </select>
+        @if (mensajeDe('idProveedor'); as mensaje) {
+          <p class="error" id="error-proveedor" role="alert">{{ mensaje }}</p>
+        }
+      </div>
+      <div class="campo">
+        <label for="compra-factura">Número de factura o recibo (opcional)</label>
+        <input
+          id="compra-factura"
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+          [formField]="formulario.factura"
+          [attr.aria-invalid]="mensajeDe('factura') ? 'true' : null"
+          [attr.aria-describedby]="mensajeDe('factura') ? 'error-factura' : null"
+        />
+        @if (mensajeDe('factura'); as mensaje) {
+          <p class="error" id="error-factura" role="alert">{{ mensaje }}</p>
+        }
+      </div>
+      <div class="campo">
+        <label for="compra-nota">Nota (opcional)</label>
+        <textarea
+          id="compra-nota"
+          rows="2"
+          [formField]="formulario.nota"
+          [attr.aria-invalid]="mensajeDe('nota') ? 'true' : null"
+          [attr.aria-describedby]="mensajeDe('nota') ? 'error-nota' : null"
+        ></textarea>
+        @if (mensajeDe('nota'); as mensaje) {
+          <p class="error" id="error-nota" role="alert">{{ mensaje }}</p>
+        }
+      </div>
+    </section>
+
+    <section class="bloque" aria-labelledby="titulo-lineas">
+      <h2 id="titulo-lineas">Qué llegó</h2>
+      <app-productos-para-comprar (elegir)="agregar($event)" />
+      @if (avisoDeLineas() || mensajeDe('lineas'); as mensaje) {
+        <p class="error" role="alert">{{ mensaje }}</p>
+      }
+      <div>
+        @for (linea of formulario.lineas; track linea) {
+          <app-linea-de-compra
+            [campos]="linea"
+            [indice]="$index"
+            [rechazo]="rechazo()"
+            (quitar)="quitar($index)"
+          />
+        } @empty {
+          <p class="vacio">Busque un producto y tóquelo para agregarlo.</p>
+        }
+      </div>
+    </section>
+  </div>
+
+  <form class="bloque" (submit)="registrar($event)" novalidate aria-labelledby="titulo-pago">
+    <h2 id="titulo-pago">Pago</h2>
+    <p class="total">Total <strong>{{ precio(total()) }}</strong></p>
+    <fieldset [attr.aria-describedby]="mensajeDe('forma') ? 'error-forma' : null">
+      <legend>Cómo se compró</legend>
+      <label class="opcion">
+        <input type="radio" id="compra-forma" value="CONTADO" [formField]="formulario.forma" />
+        Al contado
+      </label>
+      <label class="opcion">
+        <input type="radio" id="compra-forma-credito" value="CREDITO" [formField]="formulario.forma" />
+        A crédito
+      </label>
+      @if (mensajeDe('forma'); as mensaje) {
+        <p class="error" id="error-forma" role="alert">{{ mensaje }}</p>
+      }
+    </fieldset>
+    @if (!formulario.vence().hidden()) {
+      <div class="campo">
+        <label for="compra-vence">Fecha límite para pagar (opcional)</label>
+        <input
+          id="compra-vence"
+          type="date"
+          [formField]="formulario.vence"
+          [attr.aria-invalid]="mensajeDe('vence') ? 'true' : null"
+          [attr.aria-describedby]="mensajeDe('vence') ? 'error-vence' : null"
+        />
+        @if (mensajeDe('vence'); as mensaje) {
+          <p class="error" id="error-vence" role="alert">{{ mensaje }}</p>
+        }
+      </div>
+    }
+    @if (!formulario.pago().hidden()) {
+      <app-campos-de-pago [campos]="formulario.pago" [cajas]="cajas" [rechazo]="rechazo()" prefijo="compra" />
+    }
+    <p class="ayuda">Al registrarla sube el stock, y el costo de cada producto pasa a ser el de esta compra.</p>
+    @if (aviso()) {
+      <p class="aviso" role="alert">{{ aviso() }}</p>
+    }
+    <button type="submit" class="principal" [attr.aria-disabled]="enviando() ? 'true' : null">
+      {{ enviando() ? 'Registrando…' : 'Registrar compra' }}
+    </button>
+  </form>
+</div>
+<a class="enlace" routerLink="/compras">Ver las compras</a>
+
+<app-dialogo-confirmacion />

@@ -96,7 +96,9 @@ public class ProductoService {
 		producto.editar(solicitud.nombre(), solicitud.marca(), solicitud.descripcion(), solicitud.precio(),
 				solicitud.unidad(), categoria(solicitud.idCategoria()), ficha(solicitud));
 		producto.marcarDestacado(solicitud.destacado());
-		producto.cambiarCosto(solicitud.costo());
+		if (!solicitud.conservarCosto()) {
+			producto.cambiarCosto(solicitud.costo());
+		}
 		return ProductoResponse.from(producto);
 	}
 

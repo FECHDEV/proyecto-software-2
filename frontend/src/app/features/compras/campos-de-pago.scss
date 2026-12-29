@@ -1,0 +1,7 @@
+@use '../../../styles/dialogo-de-formulario';
+
+:host {
+	display: flex;
+	flex-direction: column;
+	gap: var(--app-espacio-4);
+}

@@ -3,11 +3,11 @@ import { form, FormField, hidden, required, schema, validate } from '@angular/fo
 
 import { DespachoService } from '../../core/api/despacho.service';
 import { mensajeDelCampo } from '../../core/api/mensajes-error';
+import { DialogoDeRegistro } from '../../core/formularios/dialogo-de-registro';
 import { FichaDePedido } from '../../core/modelos/despacho';
 import { ErrorApi } from '../../core/modelos/error-api';
 import { primerCampoRechazado } from '../../shared/formularios/primer-campo-con-error';
 import { hastaCaracteres, sinEspaciosSolos } from '../../shared/formularios/reglas-de-campo';
-import { DialogoDeFicha } from './dialogo-de-ficha';
 
 type Como = 'CODIGO' | 'DOCUMENTO';
 
@@ -45,7 +45,7 @@ const ESQUEMA = schema<DatosDelFormulario>((ruta) => {
 	styleUrl: './entregar-pedido.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class EntregarPedido extends DialogoDeFicha<DatosDelFormulario> {
+export class EntregarPedido extends DialogoDeRegistro<DatosDelFormulario, FichaDePedido> {
 	private readonly despacho = inject(DespachoService);
 	private readonly injector = inject(Injector);
 
@@ -70,7 +70,7 @@ export class EntregarPedido extends DialogoDeFicha<DatosDelFormulario> {
 		return mensajeDelCampo(this.formulario[campo](), campo, this.rechazo());
 	}
 
-	protected pedir(idPedido: number, { como, codigo, motivoSinCodigo }: DatosDelFormulario): Promise<FichaDePedido> {
+	protected pedir({ idPedido }: FichaDePedido, { como, codigo, motivoSinCodigo }: DatosDelFormulario): Promise<FichaDePedido> {
 		return this.despacho.entregar(
 			idPedido,
 			como === 'CODIGO' ? { codigo: sinEspacios(codigo) } : { motivoSinCodigo: motivoSinCodigo.trim() },
@@ -85,10 +85,10 @@ export class EntregarPedido extends DialogoDeFicha<DatosDelFormulario> {
 		return primerCampoRechazado(CAMPOS, error.errores);
 	}
 
-	protected override alRechazar(idPedido: number, error: ErrorApi): void {
+	protected override alRechazar(ficha: FichaDePedido, error: ErrorApi): void {
 		if (error.codigo === 'CODIGO_NO_COINCIDE' || error.codigo === 'CODIGO_BLOQUEADO') {
 			const quedan = error.intentosDeCodigo ?? 0;
-			this.intentos.emit({ idPedido, quedan });
+			this.intentos.emit({ idPedido: ficha.idPedido, quedan });
 			if (quedan > 0) {
 				// Pudo elegir la otra opción mientras se registraba: el error se tiene que ver
 				this.formulario.como().value.set('CODIGO');
@@ -101,7 +101,7 @@ export class EntregarPedido extends DialogoDeFicha<DatosDelFormulario> {
 			}
 			return;
 		}
-		super.alRechazar(idPedido, error);
+		super.alRechazar(ficha, error);
 	}
 
 	// Después de dibujar: el campo puede aparecer recién con la opción elegida

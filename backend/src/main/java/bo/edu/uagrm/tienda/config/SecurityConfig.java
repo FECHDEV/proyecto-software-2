@@ -84,6 +84,10 @@ public class SecurityConfig {
 						.requestMatchers(HttpMethod.GET, "/api/cajas/**")
 						.hasAnyRole("EMPLEADO", "ADMINISTRADOR", "CONTADOR")
 						.requestMatchers("/api/cajas/**").hasAnyRole("EMPLEADO", "ADMINISTRADOR")
+						// Los proveedores y las compras (HU-32 RF-26): el Contador los ve y el Administrador los registra
+						.requestMatchers(HttpMethod.GET, "/api/proveedores/**", "/api/compras/**")
+						.hasAnyRole("CONTADOR", "ADMINISTRADOR")
+						.requestMatchers("/api/proveedores/**", "/api/compras/**").hasRole("ADMINISTRADOR")
 						// Los reportes, para el Contador y el Administrador; el Empleado no (HU-18 RF-1)
 						.requestMatchers("/api/reportes/**").hasAnyRole("CONTADOR", "ADMINISTRADOR")
 						// El carrito es solo del Cliente: el personal no compra (HU-11 RF-7)

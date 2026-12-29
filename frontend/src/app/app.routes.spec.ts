@@ -56,6 +56,10 @@ describe('rutas', () => {
     await import('./features/stock/stock.page');
     await import('./features/despacho/despacho.page');
     await import('./features/despacho-pedido/despacho-pedido.page');
+    await import('./features/compras/compras.page');
+    await import('./features/compras/nueva-compra.page');
+    await import('./features/compras/compra.page');
+    await import('./features/proveedores/proveedores.page');
     await import('./features/no-encontrada/no-encontrada.page');
   }, 60_000);
 
@@ -69,6 +73,17 @@ describe('rutas', () => {
     expect(await navegarComo('CLIENTE', '/usuarios')).toBe('/');
     // HU-09 RF-16: el personal sin permiso vuelve a su panel
     expect(await navegarComo('EMPLEADO', '/usuarios')).toBe('/panel');
+  });
+
+  // HU-32 RF-26: el Contador ve; registra solo el Administrador
+  it('las compras y los proveedores, según el rol', async () => {
+    for (const url of ['/proveedores', '/compras', '/compras/9']) {
+      expect(await navegarComo('CONTADOR', url)).toBe(url);
+      expect(await navegarComo('EMPLEADO', url)).toBe('/panel');
+      expect(await navegarComo('CLIENTE', url)).toBe('/');
+    }
+    expect(await navegarComo('ADMINISTRADOR', '/compras/nueva')).toBe('/compras/nueva');
+    expect(await navegarComo('CONTADOR', '/compras/nueva')).toBe('/panel');
   });
 
   // HU-02 RF-12: con la sesión iniciada no tiene sentido volver a entrar

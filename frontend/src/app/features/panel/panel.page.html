@@ -73,6 +73,21 @@
       </a>
     </li>
   }
+  <!-- HU-32 -->
+  @if (veCompras()) {
+    <li>
+      <a class="acceso" routerLink="/compras">
+        <span class="titulo">Compras</span>
+        <span class="detalle">Lo que entró, de quién, cuánto costó y lo que falta pagar.</span>
+      </a>
+    </li>
+    <li>
+      <a class="acceso" routerLink="/proveedores">
+        <span class="titulo">Proveedores</span>
+        <span class="detalle">A quién se le compra y cuánto se le debe.</span>
+      </a>
+    </li>
+  }
   @if (veReportes()) {
     <li>
       <a class="acceso" routerLink="/reportes">

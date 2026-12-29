@@ -1,6 +1,6 @@
 // Espejo de las respuestas de /api/cajas (HU-27)
 
-export type TipoDeMovimientoDeCaja = 'VENTA' | 'INGRESO' | 'RETIRO' | 'ANULACION' | 'DEVOLUCION';
+export type TipoDeMovimientoDeCaja = 'VENTA' | 'INGRESO' | 'RETIRO' | 'ANULACION' | 'DEVOLUCION' | 'COMPRA' | 'REINTEGRO';
 
 export const NOMBRES_DE_MOVIMIENTO_DE_CAJA: Record<TipoDeMovimientoDeCaja, string> = {
 	VENTA: 'Venta',
@@ -8,6 +8,8 @@ export const NOMBRES_DE_MOVIMIENTO_DE_CAJA: Record<TipoDeMovimientoDeCaja, strin
 	RETIRO: 'Retiro',
 	ANULACION: 'Anulación de venta',
 	DEVOLUCION: 'Devolución',
+	COMPRA: 'Compra',
+	REINTEGRO: 'Compra anulada',
 };
 
 export const SUMA_EN_CAJA: Record<TipoDeMovimientoDeCaja, boolean> = {
@@ -16,6 +18,8 @@ export const SUMA_EN_CAJA: Record<TipoDeMovimientoDeCaja, boolean> = {
 	RETIRO: false,
 	ANULACION: false,
 	DEVOLUCION: false,
+	COMPRA: false,
+	REINTEGRO: true,
 };
 
 export interface MovimientoDeCaja {
@@ -25,6 +29,8 @@ export interface MovimientoDeCaja {
 	monto: number;
 	motivo: string | null;
 	idPedido: number | null;
+	// Solo en una compra y en su anulación (HU-32 RF-27)
+	idCompra: number | null;
 	fecha: string;
 }
 
@@ -34,6 +40,8 @@ export interface TotalesDeCaja {
 	retiros: number;
 	anulaciones: number;
 	devoluciones: number;
+	compras: number;
+	reintegros: number;
 	esperado: number;
 }
 

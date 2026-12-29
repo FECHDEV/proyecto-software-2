@@ -1,0 +1,57 @@
+// La ficha de una compra, con los bloques sobrios del panel, como la de la caja
+@use '../../../styles/ficha';
+@use '../../../styles/lista';
+@use '../../../styles/tonos';
+
+:host,
+.productos {
+	display: flex;
+	flex-direction: column;
+	gap: var(--app-espacio-6);
+}
+
+.productos {
+	gap: var(--app-espacio-3);
+}
+
+h1,
+h2,
+p {
+	margin: 0;
+}
+
+h2 {
+	font-size: 22px;
+}
+
+.cabecera,
+.acciones {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--app-espacio-3) var(--app-espacio-4);
+}
+
+dd a,
+.salida {
+	display: inline-flex;
+	align-items: center;
+	min-height: 24px;
+	color: var(--app-acento-texto);
+}
+
+.salida {
+	align-self: flex-start;
+	min-height: var(--app-area-tocable);
+	font-weight: 600;
+}
+
+tbody th > span {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+// Los nombres de los productos que impiden anular
+.aviso {
+	overflow-wrap: anywhere;
+}

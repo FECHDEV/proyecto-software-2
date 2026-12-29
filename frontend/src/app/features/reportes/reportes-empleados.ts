@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 
+import { errorDeLectura } from '../../core/api/error-de-lectura';
 import { ReportesService } from '../../core/api/reportes.service';
 import { FiltrosDeReportes } from '../../core/modelos/reportes';
 import { NOMBRES_DE_TIPO } from '../../core/modelos/usuario';
 import { cantidad, precio } from '../../shared/formato/precios';
-import { errorDeLectura, ultimoValor } from './lectura';
+import { ultimoValor } from './lectura';
 
 // Lo que vendió cada persona en el mostrador, de mayor a menor, con las anuladas aparte (HU-30 RF-2 a RF-5). Sin
 // páginas: una fila por persona del personal

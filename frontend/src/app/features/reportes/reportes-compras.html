@@ -1,0 +1,100 @@
+@if (errorDeCarga()) {
+  <div class="tarjeta-error">
+    <p class="aviso" role="alert">{{ errorDeCarga() }}</p>
+    <button type="button" class="secundario" (click)="recurso.reload()">Reintentar</button>
+  </div>
+} @else if (reporte(); as reporte) {
+  <section class="bloque" aria-labelledby="titulo-comprado">
+    <h2 id="titulo-comprado">Lo comprado en el período</h2>
+    <p class="suave">Las compras anuladas no cuentan.</p>
+    <dl class="cifras">
+      <div class="cifra">
+        <dt>Compras</dt>
+        <dd class="valor">{{ cantidad(reporte.compras) }}</dd>
+      </div>
+      <div class="cifra">
+        <dt>Total comprado</dt>
+        <dd class="valor">{{ precio(reporte.total) }}</dd>
+      </div>
+    </dl>
+    @if (reporte.proveedores.length === 0) {
+      <!-- Mientras cambia el período, la lista vacía es la del anterior -->
+      <p class="vacio" role="status">
+        {{ recurso.isLoading() ? 'Cargando las compras…' : 'No hubo compras en este período.' }}
+      </p>
+    } @else {
+      <div class="contenedor-tabla">
+        <table>
+          <caption class="solo-lectores">Lo comprado a cada proveedor</caption>
+          <thead>
+            <tr>
+              <th scope="col">Proveedor</th>
+              <th scope="col" class="numero">Compras</th>
+              <th scope="col" class="numero">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (fila of reporte.proveedores; track fila.idProveedor) {
+              <tr>
+                <th scope="row" data-etiqueta="Proveedor"><span>{{ fila.nombre }}</span></th>
+                <td class="numero" data-etiqueta="Compras">{{ cantidad(fila.compras) }}</td>
+                <td class="numero" data-etiqueta="Total">{{ precio(fila.total) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <section class="bloque" aria-labelledby="titulo-deuda">
+    <h2 id="titulo-deuda">Lo que se debe hoy</h2>
+    <p class="suave">Todo lo que falta pagar, sin importar el período.</p>
+    @if (reporte.deudas.length === 0) {
+      <p class="vacio">No se le debe a ningún proveedor.</p>
+    } @else {
+      <dl class="cifras">
+        <div class="cifra">
+          <dt>Por pagar</dt>
+          <dd class="valor">{{ precio(reporte.deuda) }}</dd>
+        </div>
+        <div class="cifra">
+          <dt>Ya vencido</dt>
+          <dd class="valor" [class.negativo]="reporte.vencido > 0">{{ precio(reporte.vencido) }}</dd>
+        </div>
+      </dl>
+      <div class="contenedor-tabla">
+        <table>
+          <caption class="solo-lectores">Lo que se debe a cada proveedor</caption>
+          <thead>
+            <tr>
+              <th scope="col">Proveedor</th>
+              <th scope="col" class="numero">Compras</th>
+              <th scope="col" class="numero">Por pagar</th>
+              <th scope="col" class="numero">Vencido</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (fila of reporte.deudas; track fila.idProveedor) {
+              <tr>
+                <th scope="row" data-etiqueta="Proveedor">
+                  <a
+                    class="enlace"
+                    routerLink="/compras"
+                    [queryParams]="{ proveedor: fila.idProveedor, estado: 'POR_PAGAR' }"
+                    >{{ fila.nombre }}</a
+                  >
+                </th>
+                <td class="numero" data-etiqueta="Compras">{{ cantidad(fila.compras) }}</td>
+                <td class="numero" data-etiqueta="Por pagar">{{ precio(fila.total) }}</td>
+                <td class="numero" data-etiqueta="Vencido">{{ fila.vencido > 0 ? precio(fila.vencido) : '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+} @else {
+  <p class="cargando" role="status">Cargando las compras…</p>
+}

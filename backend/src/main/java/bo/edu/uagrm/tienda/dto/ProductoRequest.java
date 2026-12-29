@@ -52,13 +52,17 @@ public record ProductoRequest(
 		List<@Valid CaracteristicaRequest> ficha,
 
 		// Sale en «Destacados» de la portada (HU-09 RF-4); sin decirlo, no
-		Boolean destacado) {
+		Boolean destacado,
+
+		// Al editar sin tocar el costo: queda el guardado, que una compra pudo cambiar mientras tanto (HU-32 RF-6)
+		Boolean conservarCosto) {
 
 	public ProductoRequest {
 		nombre = nombre == null ? null : nombre.strip();
 		marca = marca == null ? null : marca.strip();
 		descripcion = descripcion == null ? null : descripcion.strip();
 		destacado = Boolean.TRUE.equals(destacado);
+		conservarCosto = Boolean.TRUE.equals(conservarCosto);
 		ficha = ficha == null ? List.of()
 				: ficha.stream().filter(Objects::nonNull).filter(par -> !par.estaVacia()).toList();
 	}

@@ -1,20 +1,21 @@
-import { mensajeDeError } from '../../core/api/mensajes-error';
-import { ErrorApi } from '../../core/modelos/error-api';
+import { mensajeDeError } from '../api/mensajes-error';
+import { ErrorApi } from '../modelos/error-api';
 import { hidden, required, SchemaPath } from '@angular/forms/signals';
 
-import { MedioDeDevolucion } from '../../core/modelos/pedido';
+import { MedioDeDevolucion } from '../modelos/pedido';
 import { hastaCaracteres, sinEspaciosSolos } from '../../shared/formularios/reglas-de-campo';
 
 const FALTA_EL_COMPROBANTE = 'Escriba el número de comprobante de la transferencia.';
 
-// Cómo se devolvió el dinero, igual en los dos diálogos de la ficha (HU-25 RF-3, HU-26 RF-3). En efectivo, el
-// comprobante no se pide ni cuenta
+// Cómo salió el dinero, igual en las devoluciones (HU-25 RF-3, HU-26 RF-3) y en las compras (HU-32 RF-11, RF-14,
+// RF-15). En efectivo, el comprobante no se pide ni cuenta
 export function reglasDelDinero(
 	medio: SchemaPath<MedioDeDevolucion | ''>,
 	comprobante: SchemaPath<string>,
 	caja: SchemaPath<string>,
+	faltaElMedio = 'Elija cómo se devolvió el dinero.',
 ): void {
-	required(medio, { message: 'Elija cómo se devolvió el dinero.' });
+	required(medio, { message: faltaElMedio });
 	hidden(comprobante, ({ valueOf }) => valueOf(medio) !== 'TRANSFERENCIA');
 	required(comprobante, { message: FALTA_EL_COMPROBANTE });
 	sinEspaciosSolos(comprobante, FALTA_EL_COMPROBANTE);

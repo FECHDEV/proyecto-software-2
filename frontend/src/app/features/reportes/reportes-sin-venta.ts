@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 
+import { errorDeLectura } from '../../core/api/error-de-lectura';
 import { ReportesService } from '../../core/api/reportes.service';
 import { DIAS, FiltrosDeReportes } from '../../core/modelos/reportes';
 import { fechaCorta } from '../../shared/formato/fechas';
 import { precio } from '../../shared/formato/precios';
 import { cantidadConUnidad } from './formato';
-import { conFiltros, errorDeLectura, ultimoValor } from './lectura';
+import { conFiltros, ultimoValor } from './lectura';
 import { Paginador } from './paginador';
 
 // Los productos que llevan más tiempo sin venderse, para elegir qué rebajar

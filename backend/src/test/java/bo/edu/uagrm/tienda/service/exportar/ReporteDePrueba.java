@@ -9,6 +9,7 @@ import java.util.stream.IntStream;
 
 import bo.edu.uagrm.tienda.dto.reportes.ClienteInactivo;
 import bo.edu.uagrm.tienda.dto.reportes.ClienteQueCompra;
+import bo.edu.uagrm.tienda.dto.reportes.ComprasDelPeriodo;
 import bo.edu.uagrm.tienda.dto.reportes.ProductoPerdido;
 import bo.edu.uagrm.tienda.dto.reportes.ProductoSinVenta;
 import bo.edu.uagrm.tienda.dto.reportes.ProductoVendido;
@@ -27,6 +28,8 @@ import bo.edu.uagrm.tienda.entity.Canal;
 import bo.edu.uagrm.tienda.entity.TipoCliente;
 import bo.edu.uagrm.tienda.entity.UnidadVenta;
 import bo.edu.uagrm.tienda.service.ReporteCompleto;
+import bo.edu.uagrm.tienda.repository.CompraRepository.Comprado;
+import bo.edu.uagrm.tienda.repository.CompraRepository.Deuda;
 
 // Reportes armados a mano para probar los archivos (HU-19) sin base de datos: octubre de 2025, comparado con
 // septiembre, pedido por «Fabio Cruz» el 22/10/2025 a las 15:30
@@ -42,6 +45,9 @@ final class ReporteDePrueba {
 	static BigDecimal bs(String valor) {
 		return new BigDecimal(valor);
 	}
+
+	private static final ComprasDelPeriodo SIN_COMPRAS = new ComprasDelPeriodo(0, new BigDecimal("0.00"), List.of(),
+			new BigDecimal("0.00"), new BigDecimal("0.00"), List.of());
 
 	// Con ventas: una llave sin costo, un taladro con margen y un producto que se vende a pérdida
 	static ReporteCompleto conVentas() {
@@ -95,6 +101,10 @@ final class ReporteDePrueba {
 						bs("300.00"), 1, bs("50.00")),
 						new VentasDeEmpleado(12L, "Leo", "Vaca", false, 0, bs("0.00"), null, bs("0.00"), bs("0.00"), 1,
 								bs("20.00"))),
+				new ComprasDelPeriodo(3, bs("1900.00"),
+						List.of(new Comprado(1L, "Aceros Núñez", 2, bs("1200.00")),
+								new Comprado(2L, "Mayorista", 1, bs("700.00"))),
+						bs("1500.00"), bs("300.00"), List.of(new Deuda(1L, "Aceros Núñez", 2, bs("1500.00"), bs("300.00")))),
 				TipoCliente.CONTRATISTA, null, 60, GENERADO, "Fabio Cruz");
 	}
 
@@ -112,14 +122,14 @@ final class ReporteDePrueba {
 				List.of(vendido(4L, "Sierra", "0", "0.00", null)),
 				List.of(new ProductoSinVenta(5L, "HER-0005", "Rastrillo", UnidadVenta.UNIDAD, bs("3"), bs("20.00"),
 						null, null, 100, bs("60.00"), true)),
-				List.of(), List.of(), new ResumenDeCompradores(0, bs("0.00"), 0, bs("0.00")), List.of(), List.of(), null, null, 30, GENERADO, "Fabio Cruz");
+				List.of(), List.of(), new ResumenDeCompradores(0, bs("0.00"), 0, bs("0.00")), List.of(), List.of(), SIN_COMPRAS, null, null, 30, GENERADO, "Fabio Cruz");
 	}
 
 	static ReporteCompleto sinVentasDe(TipoCliente tipo, Canal canal) {
 		ReporteCompleto base = sinVentas();
 		return new ReporteCompleto(base.ventas(), base.perdidos(), base.masVendidos(), base.menosVendidos(),
 				base.sinVenta(), base.productosPerdidos(), base.clientesQueCompran(), base.resumenDeCompradores(),
-				base.clientesInactivos(), base.empleados(), tipo, canal, 30, GENERADO, "Fabio Cruz");
+				base.clientesInactivos(), base.empleados(), SIN_COMPRAS, tipo, canal, 30, GENERADO, "Fabio Cruz");
 	}
 
 	// Un año: por mes, 13 filas (de octubre de 2024 a octubre de 2025)
@@ -138,7 +148,7 @@ final class ReporteDePrueba {
 				List.of(), porTipo(bs("130.00"), 13), List.of(), List.of());
 		return new ReporteCompleto(ventas, base.perdidos(), base.masVendidos(), base.menosVendidos(),
 				base.sinVenta(), base.productosPerdidos(), base.clientesQueCompran(),
-				base.resumenDeCompradores(), base.clientesInactivos(), base.empleados(), null,
+				base.resumenDeCompradores(), base.clientesInactivos(), base.empleados(), SIN_COMPRAS, null,
 				null, 30, GENERADO,
 				"Fabio Cruz");
 	}

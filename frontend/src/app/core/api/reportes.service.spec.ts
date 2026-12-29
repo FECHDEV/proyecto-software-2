@@ -91,6 +91,16 @@ describe('ReportesService', () => {
     resumen.flush({});
   });
 
+  // HU-32 RF-24: solo el período
+  it('pide las compras', () => {
+    const filtros = signal({ ...DE_ENTRADA, canal: 'TIENDA' as const, tipo: 'EMPRESA' as const });
+    TestBed.runInInjectionContext(() => servicio.compras(filtros));
+    TestBed.tick();
+    const compras = pedido('/api/reportes/compras');
+    expect(compras.request.params.keys().sort()).toEqual(['desde', 'hasta']);
+    compras.flush({});
+  });
+
   // HU-30 RF-5, RF-7, RF-8: las cifras no dependen del grupo ni de la página; las ventas por Empleado no se paginan
   it('pide las ventas por Empleado y los clientes nuevos', () => {
     const filtros = signal({ ...DE_ENTRADA, canal: 'TIENDA' as const, grupo: 'NUEVOS' as const, pagina: 2 });

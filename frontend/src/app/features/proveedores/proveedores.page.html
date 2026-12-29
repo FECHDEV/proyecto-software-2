@@ -1,0 +1,178 @@
+<div class="cabecera">
+  <h1>Proveedores</h1>
+  <a class="enlace" routerLink="/compras">Ver las compras</a>
+</div>
+
+@if (registra()) {
+  <section class="tarjeta" aria-labelledby="titulo-formulario">
+    <h2 id="titulo-formulario">{{ editando() ? 'Editar «' + editando()!.nombre + '»' : 'Nuevo proveedor' }}</h2>
+    <form (submit)="guardar($event)" novalidate>
+      <div class="campo ancho">
+        <label for="proveedor-nombre">Nombre</label>
+        <input
+          id="proveedor-nombre"
+          type="text"
+          autocomplete="off"
+          [formField]="formulario.nombre"
+          [attr.aria-invalid]="mensajeDe('nombre') ? 'true' : null"
+          [attr.aria-describedby]="mensajeDe('nombre') ? 'error-nombre' : null"
+        />
+        @if (mensajeDe('nombre'); as mensaje) {
+          <p class="error" id="error-nombre" role="alert">{{ mensaje }}</p>
+        }
+      </div>
+      <div class="campo">
+        <label for="proveedor-contacto">Persona de contacto <span class="opcional">(opcional)</span></label>
+        <input
+          id="proveedor-contacto"
+          type="text"
+          autocomplete="off"
+          [formField]="formulario.contacto"
+          [attr.aria-invalid]="mensajeDe('contacto') ? 'true' : null"
+          [attr.aria-describedby]="mensajeDe('contacto') ? 'error-contacto' : null"
+        />
+        @if (mensajeDe('contacto'); as mensaje) {
+          <p class="error" id="error-contacto" role="alert">{{ mensaje }}</p>
+        }
+      </div>
+      <div class="campo">
+        <label for="proveedor-telefono">Teléfono <span class="opcional">(opcional)</span></label>
+        <input
+          id="proveedor-telefono"
+          type="tel"
+          autocomplete="off"
+          [formField]="formulario.telefono"
+          [attr.aria-invalid]="mensajeDe('telefono') ? 'true' : null"
+          [attr.aria-describedby]="mensajeDe('telefono') ? 'error-telefono' : null"
+        />
+        @if (mensajeDe('telefono'); as mensaje) {
+          <p class="error" id="error-telefono" role="alert">{{ mensaje }}</p>
+        }
+      </div>
+      <div class="campo">
+        <label for="proveedor-nit">NIT <span class="opcional">(opcional)</span></label>
+        <input
+          id="proveedor-nit"
+          type="text"
+          autocomplete="off"
+          inputmode="numeric"
+          [formField]="formulario.nit"
+          [attr.aria-invalid]="mensajeDe('nit') ? 'true' : null"
+          [attr.aria-describedby]="mensajeDe('nit') ? 'error-nit' : null"
+        />
+        @if (mensajeDe('nit'); as mensaje) {
+          <p class="error" id="error-nit" role="alert">{{ mensaje }}</p>
+        }
+      </div>
+      <div class="campo ancho">
+        <label for="proveedor-nota">Nota <span class="opcional">(opcional)</span></label>
+        <textarea
+          id="proveedor-nota"
+          rows="2"
+          [formField]="formulario.nota"
+          [attr.aria-invalid]="mensajeDe('nota') ? 'true' : null"
+          [attr.aria-describedby]="mensajeDe('nota') ? 'error-nota' : null"
+        ></textarea>
+        @if (mensajeDe('nota'); as mensaje) {
+          <p class="error" id="error-nota" role="alert">{{ mensaje }}</p>
+        }
+      </div>
+      <div class="acciones">
+        <button type="submit" class="boton" [attr.aria-disabled]="guardando() ? 'true' : null">
+          {{ guardando() ? 'Guardando…' : editando() ? 'Guardar cambios' : 'Crear proveedor' }}
+        </button>
+        @if (editando()) {
+          <button type="button" class="boton secundario" [attr.aria-disabled]="guardando() ? 'true' : null" (click)="cancelarEdicion()">Cancelar</button>
+        }
+      </div>
+    </form>
+  </section>
+}
+
+@if (aviso()) {
+  <p class="aviso" role="alert">{{ aviso() }}</p>
+}
+<div class="avisos" role="status">
+  @if (hecho()) {
+    <p class="hecho">{{ hecho() }}</p>
+  }
+</div>
+
+@if (errorDeCarga()) {
+  <p class="aviso" role="alert">{{ errorDeCarga() }}</p>
+  <button type="button" class="boton secundario" (click)="recurso.reload()">Reintentar</button>
+} @else if (lista(); as lista) {
+  @if (lista.length === 0) {
+    <p class="vacio">
+      Todavía no hay proveedores.{{ registra() ? ' Cree el primero con el formulario de arriba.' : '' }}
+    </p>
+  } @else {
+    <ul class="lista" aria-label="Proveedores">
+      @for (proveedor of lista; track proveedor.idProveedor) {
+        <li class="proveedor" [class.inactivo]="!proveedor.activo">
+          <div class="datos">
+            <p class="nombre">{{ proveedor.nombre }}</p>
+            @if (!proveedor.activo) {
+              <p class="rotulo">Desactivado</p>
+            }
+            @if (proveedor.contacto || proveedor.telefono) {
+              <p class="detalle">
+                {{ proveedor.contacto }}
+                @if (proveedor.telefono) {
+                  <a [href]="'tel:' + proveedor.telefono">{{ proveedor.telefono }}</a>
+                }
+              </p>
+            }
+            @if (proveedor.nit) {
+              <p class="detalle">NIT {{ proveedor.nit }}</p>
+            }
+            @if (proveedor.nota) {
+              <p class="detalle">{{ proveedor.nota }}</p>
+            }
+          </div>
+          <div class="deuda">
+            @if (proveedor.deuda > 0) {
+              <p>Se le debe <strong>{{ precio(proveedor.deuda) }}</strong></p>
+              @if (proveedor.vencido > 0) {
+                <p class="vencido">Vencido {{ precio(proveedor.vencido) }}</p>
+              }
+            } @else {
+              <p class="detalle">Sin deuda</p>
+            }
+          </div>
+          <div class="botones">
+            <a
+              class="boton secundario"
+              routerLink="/compras"
+              [queryParams]="{ proveedor: proveedor.idProveedor }"
+              [attr.aria-label]="'Compras a ' + proveedor.nombre"
+            >
+              Compras
+            </a>
+            @if (registra()) {
+              <button
+                type="button"
+                class="boton secundario"
+                [attr.aria-label]="'Editar ' + proveedor.nombre"
+                (click)="editar(proveedor)"
+              >
+                Editar
+              </button>
+              <button
+                type="button"
+                class="boton secundario"
+                [attr.aria-label]="(proveedor.activo ? 'Desactivar ' : 'Activar ') + proveedor.nombre"
+                [attr.aria-disabled]="cambiando() !== null ? 'true' : null"
+                (click)="cambiarActivo(proveedor)"
+              >
+                {{ proveedor.activo ? 'Desactivar' : 'Activar' }}
+              </button>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  }
+} @else {
+  <p class="cargando" role="status">Cargando los proveedores…</p>
+}

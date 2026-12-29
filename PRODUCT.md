@@ -44,6 +44,8 @@ verdad, de obra) con toques modernos.
 - Compra con pago en línea por QR (Libélula; el simulador solo para probar
   en la PC). Se retira en la tienda o se envía: con un delivery de afuera en la
   ciudad, o por trufi a otra localidad. El personal prepara y entrega el pedido.
+- El Administrador registra lo que compra la tienda a sus proveedores y lo que debe;
+  el Contador lo ve.
 - Se muestra en reuniones de revisión y en la defensa del proyecto.
 
 ## Capabilities and Constraints

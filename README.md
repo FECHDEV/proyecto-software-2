@@ -1,9 +1,10 @@
 # Tienda Montero
 
-Tienda en línea propia: catálogo, carrito, pedidos, inventario y reportes, con
-registro, inicio de sesión con JWT, recuperación de contraseña por correo y
-roles fijos (Cliente, Administrador, Empleado y Contador). Se construye
-historia por historia, con Scrum y el flujo SDD de `docs/flujo-sdd.md`.
+Tienda en línea propia: catálogo, carrito, pedidos, inventario, compras a
+proveedores y reportes, con registro, inicio de sesión con JWT, recuperación de
+contraseña por correo y roles fijos (Cliente, Administrador, Empleado y
+Contador). Se construye historia por historia, con Scrum y el flujo SDD de
+`docs/flujo-sdd.md`.
 
 ## Stack
 

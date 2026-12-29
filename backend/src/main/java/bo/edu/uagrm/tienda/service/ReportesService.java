@@ -27,6 +27,7 @@ import bo.edu.uagrm.tienda.dto.reportes.ClienteInactivo;
 import bo.edu.uagrm.tienda.dto.reportes.ClienteQueCompra;
 import bo.edu.uagrm.tienda.dto.reportes.CompraFila;
 import bo.edu.uagrm.tienda.dto.reportes.CompradorFila;
+import bo.edu.uagrm.tienda.dto.reportes.ComprasDelPeriodo;
 import bo.edu.uagrm.tienda.dto.reportes.DescuentosFila;
 import bo.edu.uagrm.tienda.dto.reportes.DevolucionesFila;
 import bo.edu.uagrm.tienda.dto.reportes.EmpleadoFila;
@@ -61,6 +62,9 @@ import bo.edu.uagrm.tienda.entity.TipoCliente;
 import bo.edu.uagrm.tienda.entity.Usuario;
 import bo.edu.uagrm.tienda.exception.CamposInvalidosException;
 import bo.edu.uagrm.tienda.exception.UsuarioNoEncontradoException;
+import bo.edu.uagrm.tienda.repository.CompraRepository;
+import bo.edu.uagrm.tienda.repository.CompraRepository.Comprado;
+import bo.edu.uagrm.tienda.repository.CompraRepository.Deuda;
 import bo.edu.uagrm.tienda.repository.ProductoRepository;
 import bo.edu.uagrm.tienda.repository.ReportesRepository;
 import bo.edu.uagrm.tienda.repository.UsuarioRepository;
@@ -92,6 +96,7 @@ public class ReportesService {
 	private final ReportesRepository reportesRepository;
 	private final ProductoRepository productoRepository;
 	private final UsuarioRepository usuarioRepository;
+	private final CompraRepository compraRepository;
 	private final Clock clock;
 
 	@Transactional(readOnly = true)
@@ -244,6 +249,21 @@ public class ReportesService {
 				.thenComparing(VentasDeEmpleado::idUsuario)).toList();
 	}
 
+	// HU-32 RF-24: sin paginar, una fila por proveedor. El tipo de cliente y el canal no son de las compras
+	@Transactional(readOnly = true)
+	public ComprasDelPeriodo compras(String desde, String hasta) {
+		LocalDate hoy = LocalDate.now(clock);
+		return compras(Periodo.de(desde, hasta, hoy), hoy);
+	}
+
+	private ComprasDelPeriodo compras(Periodo periodo, LocalDate hoy) {
+		List<Comprado> comprado = compraRepository.compradoPorProveedor(periodo.inicio(), periodo.fin());
+		List<Deuda> deudas = compraRepository.deudas(hoy);
+		return new ComprasDelPeriodo(comprado.stream().mapToLong(Comprado::compras).sum(),
+				sumar(comprado, Comprado::total), comprado, sumar(deudas, Deuda::total), sumar(deudas, Deuda::vencido),
+				deudas);
+	}
+
 	// Los usuarios de una vez, sin una consulta por fila
 	private Map<Long, Usuario> usuarios(List<Long> ids) {
 		return usuarioRepository.findAllById(ids).stream()
@@ -318,7 +338,7 @@ public class ReportesService {
 				productos(vendidos, false), productos(vendidos, true), sinVenta(minimo, canal, ahora),
 				productosPerdidos(periodo, tipo, canal), conCuenta(compradores, deAntes),
 				resumenDeCompradores(compradores, deAntes), clientes(comprasHasta(minimo, tipo, canal, ahora)),
-				empleados(periodo, tipo, canal), tipo, canal, minimo, ahora,
+				empleados(periodo, tipo, canal), compras(periodo, ahora.toLocalDate()), tipo, canal, minimo, ahora,
 				autor.getNombre() + " " + autor.getApellido());
 	}
 

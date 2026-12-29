@@ -6,7 +6,7 @@ import type { Canal } from './venta';
 // Espejo de InventarioResponse, MovimientoResponse y de los pedidos de InventarioController (HU-08)
 
 // RESERVA y LIBERACION los registra un pedido al confirmarse y al cancelarse o vencer (HU-12 RF-14)
-export type TipoMovimiento = 'ENTRADA' | 'AJUSTE' | 'RESERVA' | 'LIBERACION' | 'DEVOLUCION';
+export type TipoMovimiento = 'ENTRADA' | 'AJUSTE' | 'RESERVA' | 'LIBERACION' | 'DEVOLUCION' | 'ANULACION';
 
 export type MotivoAjuste = 'CONTEO' | 'MERMA' | 'DEVOLUCION' | 'OTRO';
 
@@ -63,6 +63,8 @@ export interface Movimiento {
 	nota: string | null;
 	// Solo en la reserva y la liberación
 	idPedido: number | null;
+	// Solo en una compra y en su anulación (HU-32 RF-27)
+	idCompra: number | null;
 	// Solo en los ajustes desde el 27/10/2026: lo contado en el estante y lo comprometido (HU-08 RF-17)
 	contado: number | null;
 	comprometido: number | null;
@@ -71,11 +73,13 @@ export interface Movimiento {
 	estadoPedido: EstadoDePedido | null;
 }
 
-// Cómo se nombra cada movimiento en el historial (HU-08 RF-11, HU-12 RF-14, HU-23)
+// Cómo se nombra cada movimiento en el historial (HU-08 RF-11, HU-12 RF-14, HU-23, HU-32)
 export function descripcionDeMovimiento(movimiento: Movimiento): string {
 	switch (movimiento.tipo) {
 		case 'ENTRADA':
-			return 'Entrada';
+			return movimiento.idCompra === null ? 'Entrada' : `Compra N.º ${movimiento.idCompra}`;
+		case 'ANULACION':
+			return `Compra anulada N.º ${movimiento.idCompra}`;
 		case 'AJUSTE': {
 			const motivo = `Ajuste · ${movimiento.motivo === null ? '' : NOMBRES_DE_MOTIVO[movimiento.motivo]}`;
 			return movimiento.contado === null || movimiento.comprometido === null
