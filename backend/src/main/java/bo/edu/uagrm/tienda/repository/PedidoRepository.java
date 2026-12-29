@@ -15,6 +15,7 @@ import org.springframework.data.repository.query.Param;
 
 import bo.edu.uagrm.tienda.entity.Canal;
 import bo.edu.uagrm.tienda.entity.EstadoPedido;
+import bo.edu.uagrm.tienda.entity.LineaPedido;
 import bo.edu.uagrm.tienda.entity.Pedido;
 import bo.edu.uagrm.tienda.entity.TipoEnvio;
 import jakarta.persistence.LockModeType;
@@ -77,12 +78,11 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 	List<PedidoAVencer> findByEstadoAndVenceLessThanEqual(@Param("estado") EstadoPedido estado,
 			@Param("ahora") LocalDateTime ahora);
 
-	// «Mis pedidos» (HU-14 RF-1): una página del Cliente, el más nuevo primero, con la cantidad de líneas contada en
-	// la misma consulta (sin cargar las líneas de cada pedido). Del mostrador, solo las ya pagadas (HU-23 RF-17)
+	// «Mis pedidos» (HU-14 RF-1): una página del Cliente, el más nuevo primero. Lo que se compró, en lineasDe. Del
+	// mostrador, solo las ya pagadas (HU-23 RF-17)
 	@Query(value = """
 			select new bo.edu.uagrm.tienda.repository.PedidoRepository$FilaDePedido(
-				p.idPedido, p.estado, p.confirmado, size(p.lineas), p.total, p.vence, p.canal, p.envio,
-				p.transporte)
+				p.idPedido, p.estado, p.confirmado, p.total, p.vence, p.canal, p.envio, p.transporte)
 			from Pedido p where p.usuario.idUsuario = :idUsuario
 			and (p.canal = bo.edu.uagrm.tienda.entity.Canal.EN_LINEA or p.estado in :visibles)
 			order by p.confirmado desc, p.idPedido desc""",
@@ -91,6 +91,13 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 					and (p.canal = bo.edu.uagrm.tienda.entity.Canal.EN_LINEA or p.estado in :visibles)""")
 	Page<FilaDePedido> misPedidos(@Param("idUsuario") Long idUsuario,
 			@Param("visibles") Collection<EstadoPedido> visibles, Pageable pagina);
+
+	// Las líneas de los pedidos de esa página, con su producto para la foto (HU-14 RF-14): una consulta y no una por pedido
+	@Query("select l from LineaPedido l join fetch l.producto where l.pedido.idPedido in :ids order by l.idLinea")
+	List<LineaPedido> lineasDe(@Param("ids") Collection<Long> ids);
+
+	// Los pendientes del panel (HU-09 RF-26)
+	long countByEstadoIn(Collection<EstadoPedido> estados);
 
 	// La lista del personal (HU-17 RF-1 a RF-3): todos los clientes, con los estados pedidos, un canal o todos
 	// (null, HU-23 RF-16) y, si hay texto, por el nombre de quien retira (patrón LIKE ya normalizado) o por el número.
@@ -144,8 +151,8 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 			String nombreRetira, int cantidadProductos, BigDecimal total, Canal canal, TipoEnvio envio, String transporte) {
 	}
 
-	record FilaDePedido(Long idPedido, EstadoPedido estado, LocalDateTime confirmado, int cantidadProductos,
-			BigDecimal total, LocalDateTime vence, Canal canal, TipoEnvio envio, String transporte) {
+	record FilaDePedido(Long idPedido, EstadoPedido estado, LocalDateTime confirmado, BigDecimal total,
+			LocalDateTime vence, Canal canal, TipoEnvio envio, String transporte) {
 	}
 
 	// idUsuario es nulo en una venta del mostrador a consumidor final

@@ -38,6 +38,14 @@ test.describe('Sin sesión', () => {
     await page.getByRole('button', { name: 'Agregar al carrito' }).click();
     await expect(page).toHaveURL(/\/inicio-sesion\?destino=/);
     expect(decodeURIComponent(page.url())).toContain(new URL(producto).pathname);
+    // HU-11 RF-16: dice por qué, también en «Crear cuenta» y al volver atrás
+    await expect(page.getByText('Para agregar al carrito, inicie sesión')).toBeVisible();
+    await page.locator('main').getByRole('link', { name: 'Crear cuenta' }).click();
+    await expect(page).toHaveURL(/\/registro/);
+    await expect(page.getByText('Para agregar al carrito, inicie sesión')).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/inicio-sesion/);
+    await expect(page.getByText('Para agregar al carrito, inicie sesión')).toBeVisible();
   });
 
   test('con la contraseña equivocada avisa y no entra', async ({ page }) => {

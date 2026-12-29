@@ -90,6 +90,8 @@ public class SecurityConfig {
 						.requestMatchers(HttpMethod.GET, "/api/proveedores/**", "/api/compras/**")
 						.hasAnyRole("CONTADOR", "ADMINISTRADOR")
 						.requestMatchers("/api/proveedores/**", "/api/compras/**").hasRole("ADMINISTRADOR")
+						// Lo pendiente del panel, para el personal; qué ve cada rol, en PendientesService (HU-09 RF-26)
+						.requestMatchers("/api/panel/**").hasAnyRole("EMPLEADO", "ADMINISTRADOR", "CONTADOR")
 						// Los reportes, para el Contador y el Administrador; el Empleado no (HU-18 RF-1)
 						.requestMatchers("/api/reportes/**").hasAnyRole("CONTADOR", "ADMINISTRADOR")
 						// El carrito es solo del Cliente: el personal no compra (HU-11 RF-7)

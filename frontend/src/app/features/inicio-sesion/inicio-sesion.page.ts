@@ -11,7 +11,7 @@ import { inicioDe } from '../../core/sesion/inicio';
 import { SesionService } from '../../core/sesion/sesion.service';
 import { enfocarCampo, primerCampoConError } from '../../shared/formularios/primer-campo-con-error';
 import { VerContrasena } from '../../shared/formularios/ver-contrasena';
-import { destinoInterno, parametrosDelDestino } from '../../shared/navegacion/destino-interno';
+import { destinoInterno, PARA_AGREGAR_AL_CARRITO, parametrosDelDestino } from '../../shared/navegacion/destino-interno';
 
 // Lo que se viene a contar desde otra pantalla. Un solo parámetro con valores
 // conocidos, en vez de una bandera por caso.
@@ -19,6 +19,7 @@ const AVISOS: Record<string, string> = {
 	'contrasena-actualizada': 'Su contraseña quedó actualizada. Inicie sesión con la nueva.',
 	// HU-02 RF-10: la sesión venció o el servidor la rechazó
 	'sesion-cerrada': 'Su sesión se cerró. Inicie sesión de nuevo.',
+	[PARA_AGREGAR_AL_CARRITO.clave]: PARA_AGREGAR_AL_CARRITO.texto,
 };
 
 interface Credenciales {
@@ -64,12 +65,16 @@ export class InicioSesionPage {
 	protected readonly aviso = signal(avisoDe(this.parametros.get('aviso')));
 
 	// Quien no tiene cuenta la crea y vuelve igual a donde iba
-	protected readonly paraElRegistro = parametrosDelDestino(this.parametros.get('destino'));
+	protected readonly paraElRegistro = {
+		...parametrosDelDestino(this.parametros.get('destino')),
+		...(this.parametros.get('aviso') === PARA_AGREGAR_AL_CARRITO.clave ? { aviso: PARA_AGREGAR_AL_CARRITO.clave } : {}),
+	};
 
 	constructor() {
 		// El parámetro ya se leyó. Se saca de la dirección para que el aviso no
 		// reaparezca al recargar; el destino que dejó el guard sí se conserva.
-		if (this.parametros.has('aviso')) {
+		// El motivo de «Agregar al carrito» queda: sigue valiendo al recargar o al volver del registro
+		if (this.parametros.has('aviso') && this.parametros.get('aviso') !== PARA_AGREGAR_AL_CARRITO.clave) {
 			const destino = this.parametros.get('destino');
 			this.ubicacion.replaceState(
 				'/inicio-sesion',

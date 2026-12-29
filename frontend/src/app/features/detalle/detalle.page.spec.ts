@@ -527,7 +527,7 @@ describe('DetallePage', () => {
     expect(campoCantidad()).toBeNull();
   });
 
-  // HU-11 RF-6
+  // HU-11 RF-6, RF-16
   it('sin sesión lleva a iniciar sesión y vuelve al producto', async () => {
     await abrir('/producto/7', null);
     expect(campoCantidad()).toBeNull();
@@ -535,7 +535,7 @@ describe('DetallePage', () => {
     await agregar();
 
     expect(carrito.agregar).not.toHaveBeenCalled();
-    expect(TestBed.inject(Router).url).toBe('/inicio-sesion?destino=%2Fproducto%2F7');
+    expect(TestBed.inject(Router).url).toBe('/inicio-sesion?destino=%2Fproducto%2F7&aviso=agregar-al-carrito');
   });
 
   // HU-11 RF-7

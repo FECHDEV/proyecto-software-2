@@ -4,11 +4,13 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { mensajeDeError } from '../../core/api/mensajes-error';
 import { PedidosService } from '../../core/api/pedidos.service';
+import { urlDeImagen } from '../../core/modelos/catalogo';
 import { comoErrorApi } from '../../core/modelos/error-api';
-import { MisPedidos, nombreDelEstado, NOMBRES_DE_ENVIO, seRetiro, TONO_DE_ESTADO } from '../../core/modelos/pedido';
+import { MisPedidos, nombreDelEstado, NOMBRES_DE_ENVIO, PedidoResumen, seRetiro, TONO_DE_ESTADO } from '../../core/modelos/pedido';
 import { fechaCorta } from '../../shared/formato/fechas';
 import { precio } from '../../shared/formato/precios';
 import { comoReloj } from '../../shared/formato/tiempo';
+import { Icono } from '../../shared/icono/icono';
 import { paginaDeLaUrl } from '../../shared/navegacion/pagina-de-la-url';
 
 // Cada cuánto se pide la lista mientras el pendiente espera la consulta de su
@@ -20,7 +22,7 @@ const ESPERA_SIN_TIEMPO = 5000;
 // página va en la dirección (?pagina=), como en las listas de la gestión
 @Component({
 	selector: 'app-mis-pedidos',
-	imports: [RouterLink],
+	imports: [Icono, RouterLink],
 	templateUrl: './mis-pedidos.page.html',
 	styleUrl: './mis-pedidos.page.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -102,6 +104,16 @@ export class MisPedidosPage {
 				this.irAPagina(mostrada, true);
 			}
 		});
+	}
+
+	protected foto(pedido: PedidoResumen): string | null {
+		return pedido.imagen === null ? null : urlDeImagen(pedido.idProducto, pedido.imagen, 400);
+	}
+
+	// «Taladro, Martillo y 1 más» (RF-14)
+	protected comprado({ nombres, cantidadProductos }: PedidoResumen): string {
+		const restantes = cantidadProductos - nombres.length;
+		return restantes > 0 ? `${nombres.join(', ')} y ${restantes} más` : nombres.join(' y ');
 	}
 
 	protected productos(cantidad: number): string {

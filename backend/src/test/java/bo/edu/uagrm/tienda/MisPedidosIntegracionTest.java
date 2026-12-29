@@ -204,6 +204,45 @@ class MisPedidosIntegracionTest {
 		return get(PEDIDOS, token);
 	}
 
+	// HU-14 RF-14: los dos primeros nombres, como se llamaban al confirmar, y la foto del primero
+	@Test
+	void diceQueSeCompro() throws Exception {
+		new org.springframework.transaction.support.TransactionTemplate(transacciones).executeWithoutResult(
+				estado -> productoRepository.findById(Long.valueOf(martillo)).orElseThrow().agregarImagen("m.png"));
+		Integer herramientas = categoriaRepository.findAll().getFirst().getIdCategoria().intValue();
+		for (String nombre : List.of("Clavos", "Sierra")) {
+			Integer otro = id(post("/api/gestion/productos", admin, """
+					{"nombre":"%s","idCategoria":%d,"unidad":"UNIDAD","precio":10}""".formatted(nombre, herramientas)),
+					"$.idProducto");
+			post("/api/inventario/{id}/entradas", admin, "{\"cantidad\":5}", otro);
+			assertThat(post("/api/carrito/lineas", ana, "{\"idProducto\":%d,\"cantidad\":1}".formatted(otro)))
+					.hasStatus(HttpStatus.OK);
+		}
+		assertThat(post("/api/carrito/lineas", ana, "{\"idProducto\":%d,\"cantidad\":1}".formatted(martillo)))
+				.hasStatus(HttpStatus.OK);
+		assertThat(post(PEDIDOS, ana, """
+				{"nombreRetira":"Ana Paz","telefonoRetira":"70000000","nota":null,"totalEsperado":105.50}"""))
+				.hasStatus(HttpStatus.CREATED);
+		Long clavos = pedidoRepository.lineasDe(pedidoRepository.findAll().stream().map(p -> p.getIdPedido()).toList())
+				.getFirst().getProducto().getIdProducto();
+		assertThat(mvc.put().uri("/api/gestion/productos/{id}", clavos).header(HttpHeaders.AUTHORIZATION, "Bearer " + admin)
+				.contentType(MediaType.APPLICATION_JSON).content("""
+						{"nombre":"Clavos nuevos","idCategoria":%d,"unidad":"UNIDAD","precio":10}""".formatted(herramientas))
+				.exchange()).hasStatus(HttpStatus.OK);
+		pedido(beto);
+
+		MvcTestResult deAna = lista(ana);
+		assertThat(deAna).bodyJson().extractingPath("$.pagina.contenido[0].cantidadProductos").isEqualTo(3);
+		assertThat(deAna).bodyJson().extractingPath("$.pagina.contenido[0].nombres").asArray()
+				.containsExactly("Clavos", "Sierra");
+		assertThat(deAna).bodyJson().extractingPath("$.pendiente.nombres").asArray().containsExactly("Clavos", "Sierra");
+		MvcTestResult deBeto = lista(beto);
+		assertThat(deBeto).bodyJson().extractingPath("$.pagina.contenido[0].nombres").asArray()
+				.containsExactly("Martillo");
+		assertThat(deBeto).bodyJson().extractingPath("$.pagina.contenido[0].idProducto").isEqualTo(martillo);
+		assertThat(deBeto).bodyJson().extractingPath("$.pagina.contenido[0].imagen").isEqualTo("m.png");
+	}
+
 	// HU-14 RF-1, RF-3: todos, el más nuevo primero, con su resumen
 	@Test
 	void listaTodosElMasNuevoPrimeroConSuResumen() throws Exception {

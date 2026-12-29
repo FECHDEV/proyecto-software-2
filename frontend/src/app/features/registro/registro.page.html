@@ -1,6 +1,10 @@
 <section class="tarjeta">
   <h1>Crear cuenta</h1>
 
+  @if (avisoDeError() === '' && aviso) {
+    <p class="aviso exito" role="status">{{ aviso }}</p>
+  }
+
   @if (avisoDeError()) {
     <p class="aviso" role="alert">{{ avisoDeError() }}</p>
   }

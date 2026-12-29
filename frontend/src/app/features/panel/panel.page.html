@@ -8,6 +8,31 @@
   </p>
 }
 
+@if (avisos(); as avisos) {
+  <!-- HU-09 RF-26 -->
+  <section class="pendientes" aria-labelledby="titulo-pendientes">
+    <h2 id="titulo-pendientes">Pendiente</h2>
+    @if (avisos.length > 0) {
+      <ul>
+        @for (aviso of avisos; track aviso.texto) {
+          <li>
+            <a [routerLink]="aviso.ruta" [queryParams]="aviso.filtro">
+              <span class="cuantos">{{ aviso.cuantos }}</span> {{ aviso.texto }}
+            </a>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p>No hay nada pendiente.</p>
+    }
+  </section>
+} @else if (pendientes.error()) {
+  <p class="falta" role="alert">
+    <span>No pudimos cargar lo pendiente.</span>
+    <button type="button" (click)="pendientes.reload()">Reintentar</button>
+  </p>
+}
+
 <ul class="accesos">
   <li>
     <a class="acceso" routerLink="/mis-datos">

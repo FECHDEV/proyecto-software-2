@@ -13,6 +13,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
@@ -267,6 +268,9 @@ public class PedidoService {
 			filas = pedidoRepository.misPedidos(idUsuario, VISIBLES_EN_TIENDA,
 					PageRequest.of(filas.getTotalPages() - 1, POR_PAGINA));
 		}
+		Map<Long, List<LineaPedido>> lineas = pedidoRepository
+				.lineasDe(filas.map(FilaDePedido::idPedido).getContent()).stream()
+				.collect(Collectors.groupingBy(linea -> linea.getPedido().getIdPedido()));
 		// RF-2: el que espera el pago (también uno con la hora pasada y el cobro sin consultar, HU-13 RF-7)
 		PedidoResumenResponse pendiente = pedidoRepository
 				.findByUsuario_IdUsuarioAndCanalAndEstadoOrderByIdPedido(idUsuario, Canal.EN_LINEA,
@@ -275,7 +279,7 @@ public class PedidoService {
 				.findFirst().map(pedido -> PedidoResumenResponse.from(pedido, ahora)).orElse(null);
 		return new MisPedidosResponse(pendiente,
 				PaginaResponse.from(filas, fila -> PedidoResumenResponse.de(fila.idPedido(), fila.estado(),
-						fila.confirmado(), fila.cantidadProductos(), fila.total(), fila.vence(), fila.canal(),
+						fila.confirmado(), lineas.get(fila.idPedido()), fila.total(), fila.vence(), fila.canal(),
 						fila.envio(), fila.transporte() != null, ahora)));
 	}
 

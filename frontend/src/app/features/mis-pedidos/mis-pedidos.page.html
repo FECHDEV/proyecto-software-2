@@ -31,8 +31,16 @@
       @for (pedido of datos.pagina.contenido; track pedido.idPedido) {
         <li>
           <a class="fila" [routerLink]="['/mis-pedidos', pedido.idPedido]">
+            <span class="foto">
+              @if (foto(pedido); as foto) {
+                <img [src]="foto" alt="" width="80" height="60" loading="lazy" />
+              } @else {
+                <svg appIcono="wrench" aria-hidden="true"></svg>
+              }
+            </span>
             <span class="numero">Pedido N.º&nbsp;{{ pedido.idPedido }}</span>
             <span [class]="'estado ' + tono[pedido.estado]">{{ nombreDelEstado(pedido.estado, pedido.envio, pedido.enviado) }}</span>
+            <span class="comprado">{{ comprado(pedido) }}</span>
             <span class="detalle">
               {{ fecha(pedido.confirmado) }} · {{ productos(pedido.cantidadProductos) }}
               <!-- HU-23 RF-17 -->

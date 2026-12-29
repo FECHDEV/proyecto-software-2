@@ -8,6 +8,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import org.hibernate.Hibernate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -166,9 +167,9 @@ class PedidoRepositoryTest {
 		});
 	}
 
-	// HU-14 RF-1: la lista cuenta las líneas en la misma consulta, del más nuevo al más viejo
+	// HU-14 RF-1, RF-14: del más nuevo al más viejo, con las líneas de la página en orden y su producto ya leído
 	@Test
-	void misPedidosCuentaLasLineasSinCargarlas() {
+	void misPedidosTraeLosPedidosYSusLineas() {
 		Pedido viejo = pedido(ana, AHORA.minusHours(2));
 		Pedido nuevo = Pedido.confirmar(ana, "Ana Paz", "70000000", null, AHORA, VENCE);
 		nuevo.agregarLinea(martillo, new BigDecimal("1"), PrecioDeVenta.sinDescuento(martillo.getPrecio()));
@@ -182,8 +183,12 @@ class PedidoRepositoryTest {
 				PageRequest.of(0, 10));
 
 		assertThat(filas.getTotalElements()).isEqualTo(2);
-		assertThat(filas.getContent()).extracting(PedidoRepository.FilaDePedido::idPedido,
-				PedidoRepository.FilaDePedido::cantidadProductos)
-				.containsExactly(tuple(nuevo.getIdPedido(), 2), tuple(viejo.getIdPedido(), 1));
+		List<Long> ids = filas.map(PedidoRepository.FilaDePedido::idPedido).getContent();
+		assertThat(ids).containsExactly(nuevo.getIdPedido(), viejo.getIdPedido());
+		var lineas = pedidoRepository.lineasDe(ids);
+		assertThat(lineas).extracting(linea -> linea.getPedido().getIdPedido(), LineaPedido::getNombre).containsExactly(
+				tuple(viejo.getIdPedido(), "Martillo"), tuple(nuevo.getIdPedido(), "Martillo"),
+				tuple(nuevo.getIdPedido(), "Cable"));
+		assertThat(lineas).allMatch(linea -> Hibernate.isInitialized(linea.getProducto()));
 	}
 }

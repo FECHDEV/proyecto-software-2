@@ -14,6 +14,9 @@ function resumen(cambios: Partial<PedidoResumen>): PedidoResumen {
     estado: 'PAGADO',
     confirmado: '2026-10-19T10:00:00',
     cantidadProductos: 2,
+    nombres: ['Martillo', 'Clavos'],
+    idProducto: 7,
+    imagen: null,
     total: 213,
     segundosParaPagar: 0,
     canal: 'EN_LINEA',
@@ -116,6 +119,27 @@ describe('MisPedidosPage', () => {
       ['Cancelado', 'tono-neutro'],
       ['Pago devuelto', 'tono-neutro'],
     ]);
+  });
+
+  // HU-14 RF-14
+  it('dice qué se compró, con la foto del primero', async () => {
+    await abrir(
+      lista([
+        resumen({ idPedido: 3, cantidadProductos: 3, imagen: 'a.png' }),
+        resumen({ idPedido: 2 }),
+        resumen({ idPedido: 1, cantidadProductos: 1, nombres: ['Pala'] }),
+      ]),
+    );
+
+    expect(Array.from(pantalla().querySelectorAll('.comprado')).map((cada) => cada.textContent)).toEqual([
+      'Martillo, Clavos y 1 más',
+      'Martillo y Clavos',
+      'Pala',
+    ]);
+    const fotos = Array.from(pantalla().querySelectorAll('.foto'));
+    expect(fotos[0].querySelector('img')?.getAttribute('src')).toBe('/api/productos/7/imagenes/a.png?ancho=400');
+    expect(fotos[1].querySelector('img')).toBeNull();
+    expect(fotos[1].querySelector('svg')).not.toBeNull();
   });
 
   // HU-14 RF-2
