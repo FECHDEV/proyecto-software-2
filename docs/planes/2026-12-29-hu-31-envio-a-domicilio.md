@@ -78,6 +78,13 @@ Las de `docs/flujo-sdd.md`, con `/security-review` (direcciones y teléfonos) y
   último envío, un envío que se retiró en la tienda se seguía leyendo como envío,
   el error del mínimo quedaba al cambiar de opción, el lector de pantalla no leía
   el recordatorio de la caja, y textos que solo hablaban de retirar.
-- **`ponytail-review`:** `campoInvalido` estaba copiado en cuatro servicios y pasó a
+- **`ponytail-review` antes del PR, solo del backend:** `campoInvalido` estaba copiado en cuatro servicios y pasó a
   un constructor de `CamposInvalidosException`; se quitó un `strip` repetido y se
   sumó la prueba de «no cargan las opciones» con un envío ya elegido.
+- **`ponytail-review` completa (subagente), después del merge:** siete hallazgos,
+  ninguno grave, corregidos en otro PR. Las listas decían «Envío» en un pedido que
+  se retiró en la tienda; el icono de «sin stock» de la confirmación había quedado
+  en 24 px; el foco del mínimo del trufi iba a «Lo retiro en la tienda»; una prueba
+  para el total igual al mínimo; estilos sin uso; `CamposInvalidosException` de una
+  sola forma en todos lados, y `DialogoDeFicha`, la base de los cuatro diálogos de la
+  ficha, que repetían cómo se registra, se rechaza y se cierra.

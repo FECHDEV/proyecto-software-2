@@ -42,7 +42,6 @@ import bo.edu.uagrm.tienda.entity.TipoEnvio;
 import bo.edu.uagrm.tienda.entity.TipoMovimientoCaja;
 import bo.edu.uagrm.tienda.entity.Usuario;
 import bo.edu.uagrm.tienda.exception.CamposInvalidosException;
-import bo.edu.uagrm.tienda.exception.CamposInvalidosException.CampoInvalido;
 import bo.edu.uagrm.tienda.exception.CodigoBloqueadoException;
 import bo.edu.uagrm.tienda.exception.CodigoNoCoincideException;
 import bo.edu.uagrm.tienda.exception.DevolucionDesactualizadaException;
@@ -295,8 +294,7 @@ public class DespachoService {
 
 	private static void revisarComprobante(MedioDevolucion medio, String comprobante) {
 		if (medio == MedioDevolucion.TRANSFERENCIA && comprobante == null) {
-			throw new CamposInvalidosException(
-					List.of(new CampoInvalido("comprobante", "es obligatorio en una transferencia")));
+			throw new CamposInvalidosException("comprobante", "es obligatorio en una transferencia");
 		}
 	}
 

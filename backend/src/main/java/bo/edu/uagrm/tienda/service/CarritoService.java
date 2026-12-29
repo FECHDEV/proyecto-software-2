@@ -30,7 +30,6 @@ import bo.edu.uagrm.tienda.entity.Producto;
 import bo.edu.uagrm.tienda.entity.UnidadVenta;
 import bo.edu.uagrm.tienda.entity.Usuario;
 import bo.edu.uagrm.tienda.exception.CamposInvalidosException;
-import bo.edu.uagrm.tienda.exception.CamposInvalidosException.CampoInvalido;
 import bo.edu.uagrm.tienda.exception.CarritoLlenoException;
 import bo.edu.uagrm.tienda.exception.ProductoAgotadoException;
 import bo.edu.uagrm.tienda.exception.ProductoNoEncontradoException;
@@ -181,12 +180,10 @@ public class CarritoService {
 	// que 0 y tenga hasta dos decimales ya lo validó la solicitud
 	private static void exigirCantidad(UnidadVenta unidad, BigDecimal cantidad, String tope) {
 		if (!InventarioService.admiteDecimales(unidad, cantidad)) {
-			throw new CamposInvalidosException(
-					List.of(new CampoInvalido("cantidad", InventarioService.mensajeDecimales(unidad))));
+			throw new CamposInvalidosException("cantidad", InventarioService.mensajeDecimales(unidad));
 		}
 		if (cantidad.compareTo(MAXIMO_CANTIDAD) > 0) {
-			throw new CamposInvalidosException(
-					List.of(new CampoInvalido("cantidad", tope)));
+			throw new CamposInvalidosException("cantidad", tope);
 		}
 	}
 

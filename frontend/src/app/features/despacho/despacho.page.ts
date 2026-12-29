@@ -13,7 +13,7 @@ import {
 	FiltrosDeDespacho,
 } from '../../core/modelos/despacho';
 import { comoErrorApi } from '../../core/modelos/error-api';
-import { nombreDelEstado, NOMBRES_DE_ENVIO, NOMBRES_DE_ESTADO, TONO_DE_ESTADO } from '../../core/modelos/pedido';
+import { nombreDelEstado, NOMBRES_DE_ENVIO, NOMBRES_DE_ESTADO, seRetiro, TONO_DE_ESTADO } from '../../core/modelos/pedido';
 import { NOMBRES_DE_CANAL } from '../../core/modelos/venta';
 import { fechaCorta } from '../../shared/formato/fechas';
 import { precio } from '../../shared/formato/precios';
@@ -62,6 +62,7 @@ export class DespachoPage {
 	protected readonly nombresDeCanal = NOMBRES_DE_CANAL;
 	protected readonly nombreDelPedido = nombreDelEstado;
 	protected readonly nombresDeEnvio = NOMBRES_DE_ENVIO;
+	protected readonly seRetiro = seRetiro;
 	protected readonly tono = TONO_DE_ESTADO;
 	protected readonly fecha = fechaCorta;
 	protected readonly precio = precio;

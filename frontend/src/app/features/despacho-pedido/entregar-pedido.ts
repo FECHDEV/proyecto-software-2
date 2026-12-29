@@ -1,24 +1,13 @@
-import {
-	afterNextRender,
-	ChangeDetectionStrategy,
-	Component,
-	DestroyRef,
-	ElementRef,
-	inject,
-	Injector,
-	input,
-	output,
-	signal,
-	viewChild,
-} from '@angular/core';
-import { form, FormField, hidden, required, schema, submit, validate } from '@angular/forms/signals';
+import { afterNextRender, ChangeDetectionStrategy, Component, inject, Injector, output, signal } from '@angular/core';
+import { form, FormField, hidden, required, schema, validate } from '@angular/forms/signals';
 
 import { DespachoService } from '../../core/api/despacho.service';
 import { mensajeDelCampo } from '../../core/api/mensajes-error';
 import { FichaDePedido } from '../../core/modelos/despacho';
-import { comoError, ErrorApi } from '../../core/modelos/error-api';
-import { enfocarCampo, primerCampoConError, primerCampoRechazado } from '../../shared/formularios/primer-campo-con-error';
+import { ErrorApi } from '../../core/modelos/error-api';
+import { primerCampoRechazado } from '../../shared/formularios/primer-campo-con-error';
 import { hastaCaracteres, sinEspaciosSolos } from '../../shared/formularios/reglas-de-campo';
+import { DialogoDeFicha } from './dialogo-de-ficha';
 
 type Como = 'CODIGO' | 'DOCUMENTO';
 
@@ -56,97 +45,47 @@ const ESQUEMA = schema<DatosDelFormulario>((ruta) => {
 	styleUrl: './entregar-pedido.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class EntregarPedido {
+export class EntregarPedido extends DialogoDeFicha<DatosDelFormulario> {
 	private readonly despacho = inject(DespachoService);
-	private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef);
 	private readonly injector = inject(Injector);
-	private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
 
-	readonly ficha = input.required<FichaDePedido>();
-	readonly entregado = output<FichaDePedido>();
 	// El código no coincidió: los intentos que quedan, para la ficha
 	readonly intentos = output<{ idPedido: number; quedan: number }>();
-	// Lo que no es de un campo: la ficha lo dice y se pone al día
-	readonly rechazado = output<{ idPedido: number; error: ErrorApi }>();
 
-	private readonly datos = signal<DatosDelFormulario>(VACIO);
+	protected readonly prefijo = 'entrega';
+	protected readonly datos = signal<DatosDelFormulario>(VACIO);
 	protected readonly formulario = form(this.datos, ESQUEMA);
-	protected readonly enviando = signal(false);
-	private readonly rechazo = signal<ErrorApi | null>(null);
-	private destruido = false;
 
-	constructor() {
-		inject(DestroyRef).onDestroy(() => (this.destruido = true));
+	protected vaciar(): void {
+		this.formulario().reset({ ...VACIO, como: this.ficha().intentosDeCodigo > 0 ? 'CODIGO' : 'DOCUMENTO' });
 	}
 
-	protected abrir(): void {
-		if (!this.enviando()) {
-			const como: Como = this.ficha().intentosDeCodigo > 0 ? 'CODIGO' : 'DOCUMENTO';
-			this.formulario().reset({ ...VACIO, como });
-			this.rechazo.set(null);
-		}
-		this.dialogo().nativeElement.showModal();
+	protected override abrir(): void {
+		super.abrir();
 		// Directo al dato, no a la primera opción
 		this.enfocar(this.formulario.como().value() === 'CODIGO' ? 'codigo' : 'motivoSinCodigo');
-	}
-
-	// Mientras se registra no se cierra: parecería cancelado, y se registra igual (HU-25, revisión de código)
-	protected cancelar(evento?: Event): void {
-		if (this.enviando()) {
-			evento?.preventDefault();
-		} else if (evento === undefined) {
-			this.dialogo().nativeElement.close();
-		}
 	}
 
 	protected mensajeDe(campo: (typeof CAMPOS)[number]): string {
 		return mensajeDelCampo(this.formulario[campo](), campo, this.rechazo());
 	}
 
-	protected async registrar(evento: Event): Promise<void> {
-		evento.preventDefault();
-		if (this.enviando()) {
-			return;
-		}
-		this.rechazo.set(null);
-		this.enviando.set(true);
-		const { idPedido } = this.ficha();
-		await submit(this.formulario, {
-			action: async (formulario) => {
-				await this.enviar(idPedido, formulario().value());
-				return undefined;
-			},
-		});
-		this.enviando.set(false);
-		if (this.formulario().invalid()) {
-			this.enfocar(
-				primerCampoConError(CAMPOS, {
-					codigo: this.formulario.codigo().invalid(),
-					motivoSinCodigo: this.formulario.motivoSinCodigo().invalid(),
-				}),
-			);
-		}
+	protected pedir(idPedido: number, { como, codigo, motivoSinCodigo }: DatosDelFormulario): Promise<FichaDePedido> {
+		return this.despacho.entregar(
+			idPedido,
+			como === 'CODIGO' ? { codigo: sinEspacios(codigo) } : { motivoSinCodigo: motivoSinCodigo.trim() },
+		);
 	}
 
-	private async enviar(idPedido: number, { como, codigo, motivoSinCodigo }: DatosDelFormulario): Promise<void> {
-		try {
-			const entregada = await this.despacho.entregar(
-				idPedido,
-				como === 'CODIGO' ? { codigo: sinEspacios(codigo) } : { motivoSinCodigo: motivoSinCodigo.trim() },
-			);
-			// Se salió de la pantalla mientras tanto: ya no hay a quién avisar
-			if (!this.destruido) {
-				this.dialogo().nativeElement.close();
-				this.entregado.emit(entregada);
-			}
-		} catch (rechazo: unknown) {
-			if (!this.destruido) {
-				this.alRechazar(idPedido, comoError(rechazo));
-			}
-		}
+	protected primerError(): string | null {
+		return CAMPOS.find((campo) => this.formulario[campo]().invalid()) ?? null;
 	}
 
-	private alRechazar(idPedido: number, error: ErrorApi): void {
+	protected campoRechazado(error: ErrorApi): string | null {
+		return primerCampoRechazado(CAMPOS, error.errores);
+	}
+
+	protected override alRechazar(idPedido: number, error: ErrorApi): void {
 		if (error.codigo === 'CODIGO_NO_COINCIDE' || error.codigo === 'CODIGO_BLOQUEADO') {
 			const quedan = error.intentosDeCodigo ?? 0;
 			this.intentos.emit({ idPedido, quedan });
@@ -162,29 +101,12 @@ export class EntregarPedido {
 			}
 			return;
 		}
-		const campo = primerCampoRechazado(CAMPOS, error.errores);
-		if (campo !== null) {
-			this.mostrar(error, campo);
-			return;
-		}
-		this.dialogo().nativeElement.close();
-		this.rechazado.emit({ idPedido, error });
-	}
-
-	private mostrar(error: ErrorApi | null, campo: (typeof CAMPOS)[number]): void {
-		this.rechazo.set(error);
-		// Un segundo Escape lo cierra aunque se lo impida: el error se tiene que ver
-		if (!this.dialogo().nativeElement.open) {
-			this.dialogo().nativeElement.showModal();
-		}
-		this.enfocar(campo);
+		super.alRechazar(idPedido, error);
 	}
 
 	// Después de dibujar: el campo puede aparecer recién con la opción elegida
-	private enfocar(campo: (typeof CAMPOS)[number] | null): void {
-		afterNextRender(() => enfocarCampo(this.elemento.nativeElement, campo === null ? null : `entrega-${campo}`), {
-			injector: this.injector,
-		});
+	protected override enfocar(campo: string): void {
+		afterNextRender(() => super.enfocar(campo), { injector: this.injector });
 	}
 }
 

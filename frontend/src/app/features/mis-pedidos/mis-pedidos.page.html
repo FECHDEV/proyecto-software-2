@@ -40,7 +40,7 @@
                 · En tienda
               }
               <!-- HU-31 RF-7 -->
-              @if (pedido.envio) {
+              @if (pedido.envio && !seRetiro(pedido.estado, pedido.enviado)) {
                 · {{ nombresDeEnvio[pedido.envio] }}
               }
             </span>

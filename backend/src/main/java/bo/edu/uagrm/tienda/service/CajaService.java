@@ -30,7 +30,6 @@ import bo.edu.uagrm.tienda.exception.CajaSinAbrirException;
 import bo.edu.uagrm.tienda.exception.CajaSinCerrarException;
 import bo.edu.uagrm.tienda.exception.CajaYaAbiertaException;
 import bo.edu.uagrm.tienda.exception.CamposInvalidosException;
-import bo.edu.uagrm.tienda.exception.CamposInvalidosException.CampoInvalido;
 import bo.edu.uagrm.tienda.repository.CajaRepository;
 import bo.edu.uagrm.tienda.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
@@ -100,8 +99,7 @@ public class CajaService {
 	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public CajaResponse anotar(Long idCaja, Long idUsuario, MovimientoCajaRequest datos) {
 		if (!datos.tipo().esManual()) {
-			throw new CamposInvalidosException(
-					List.of(new CampoInvalido("tipo", "tiene que ser un retiro o un ingreso")));
+			throw new CamposInvalidosException("tipo", "tiene que ser un retiro o un ingreso");
 		}
 		Caja caja = cajaRepository.findConBloqueoByIdCaja(idCaja).filter(cada -> esDe(cada, idUsuario))
 				.orElseThrow(CajaNoEncontradaException::new);

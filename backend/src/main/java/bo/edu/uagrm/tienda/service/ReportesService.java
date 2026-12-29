@@ -60,7 +60,6 @@ import bo.edu.uagrm.tienda.entity.Rol;
 import bo.edu.uagrm.tienda.entity.TipoCliente;
 import bo.edu.uagrm.tienda.entity.Usuario;
 import bo.edu.uagrm.tienda.exception.CamposInvalidosException;
-import bo.edu.uagrm.tienda.exception.CamposInvalidosException.CampoInvalido;
 import bo.edu.uagrm.tienda.exception.UsuarioNoEncontradoException;
 import bo.edu.uagrm.tienda.repository.ProductoRepository;
 import bo.edu.uagrm.tienda.repository.ReportesRepository;
@@ -349,8 +348,7 @@ public class ReportesService {
 			return DIAS.getFirst();
 		}
 		return DIAS.stream().filter(valor -> String.valueOf(valor).equals(dias.strip())).findFirst()
-				.orElseThrow(() -> new CamposInvalidosException(
-						List.of(new CampoInvalido("dias", "tiene que ser 30, 60 o 90"))));
+				.orElseThrow(() -> new CamposInvalidosException("dias", "tiene que ser 30, 60 o 90"));
 	}
 
 	// Después de la última página, la última, como en las listas de pedidos (HU-17 RF-12)

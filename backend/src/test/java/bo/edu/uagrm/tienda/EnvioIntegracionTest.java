@@ -51,8 +51,9 @@ import bo.edu.uagrm.tienda.service.NotificadorCorreo;
 import bo.edu.uagrm.tienda.service.pago.EstadoDelCobro;
 import bo.edu.uagrm.tienda.service.pago.SimuladorDePago;
 
+// El mínimo del trufi es justo el total de pagado(): «o más» lo incluye (RF-5).
 // HU-31: el envío con delivery o por trufi, de punta a punta
-@SpringBootTest(properties = { "tienda.envio.ciudad=Montero", "tienda.envio.minimo-trufi=150" })
+@SpringBootTest(properties = { "tienda.envio.ciudad=Montero", "tienda.envio.minimo-trufi=171" })
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class EnvioIntegracionTest {
@@ -262,7 +263,7 @@ class EnvioIntegracionTest {
 	@Test
 	void lasOpcionesTraenElUltimoDestinoDeCadaTipo() throws Exception {
 		assertThat(get(PEDIDOS + "/envio", ana)).hasStatus(HttpStatus.OK).bodyJson().isStrictlyEqualTo(
-				"{\"ciudad\":\"Montero\",\"minimoTrufi\":150,\"ultimaDireccion\":null,\"ultimaLocalidad\":null}");
+				"{\"ciudad\":\"Montero\",\"minimoTrufi\":171,\"ultimaDireccion\":null,\"ultimaLocalidad\":null}");
 		pagado(con("DELIVERY", "Otra calle"));
 		pagado(con("DELIVERY", CALLE));
 		pagado(con("TRUFI", "Yapacaní"));
@@ -317,7 +318,7 @@ class EnvioIntegracionTest {
 		assertThat(confirmar(1, "85.5", con("TRUFI", "Yapacaní"))).hasStatus(HttpStatus.BAD_REQUEST).bodyJson()
 				.satisfies(error -> {
 					assertThat(error).extractingPath("$.errores[0].campo").isEqualTo("envio");
-					assertThat(error).extractingPath("$.errores[0].mensaje").asString().contains("Bs 150,00");
+					assertThat(error).extractingPath("$.errores[0].mensaje").asString().contains("Bs 171,00");
 				});
 		assertThat(pedidoRepository.count()).isZero();
 		// Ya con dos en el carrito

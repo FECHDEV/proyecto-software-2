@@ -20,7 +20,6 @@ import bo.edu.uagrm.tienda.dto.PortadaResponse;
 import bo.edu.uagrm.tienda.dto.ProductoDetalleResponse;
 import bo.edu.uagrm.tienda.dto.ProductoTarjetaResponse;
 import bo.edu.uagrm.tienda.exception.CamposInvalidosException;
-import bo.edu.uagrm.tienda.exception.CamposInvalidosException.CampoInvalido;
 import bo.edu.uagrm.tienda.service.Achicador;
 import bo.edu.uagrm.tienda.service.CatalogoService;
 import bo.edu.uagrm.tienda.service.FormatoModelo;
@@ -75,7 +74,7 @@ public class ProductosController {
 	public ResponseEntity<byte[]> imagen(@PathVariable Long idProducto, @PathVariable String imagen,
 			@RequestParam(required = false) Integer ancho) {
 		if (ancho != null && Arrays.stream(Achicador.ANCHOS).noneMatch(valido -> valido == ancho)) {
-			throw new CamposInvalidosException(List.of(new CampoInvalido("ancho", "admite 400 o 1200")));
+			throw new CamposInvalidosException("ancho", "admite 400 o 1200");
 		}
 		return productoService.imagen(idProducto, imagen, ancho)
 				.map(guardada -> ResponseEntity.ok()

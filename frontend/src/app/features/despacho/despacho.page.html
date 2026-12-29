@@ -67,7 +67,7 @@
                 {{ pedido.nombreRetira }}
               }
             </span>
-            <span class="detalle">{{ fecha(pedido.confirmado) }} · {{ productos(pedido.cantidadProductos) }}{{ pedido.envio ? ' · ' + nombresDeEnvio[pedido.envio] : '' }}</span>
+            <span class="detalle">{{ fecha(pedido.confirmado) }} · {{ productos(pedido.cantidadProductos) }}{{ pedido.envio && !seRetiro(pedido.estado, pedido.enviado) ? ' · ' + nombresDeEnvio[pedido.envio] : '' }}</span>
             <span class="total">{{ precio(pedido.total) }}</span>
           </a>
         </li>

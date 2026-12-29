@@ -5,7 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { mensajeDeError } from '../../core/api/mensajes-error';
 import { PedidosService } from '../../core/api/pedidos.service';
 import { comoErrorApi } from '../../core/modelos/error-api';
-import { MisPedidos, nombreDelEstado, NOMBRES_DE_ENVIO, TONO_DE_ESTADO } from '../../core/modelos/pedido';
+import { MisPedidos, nombreDelEstado, NOMBRES_DE_ENVIO, seRetiro, TONO_DE_ESTADO } from '../../core/modelos/pedido';
 import { fechaCorta } from '../../shared/formato/fechas';
 import { precio } from '../../shared/formato/precios';
 import { comoReloj } from '../../shared/formato/tiempo';
@@ -64,6 +64,7 @@ export class MisPedidosPage {
 
 	protected readonly nombreDelEstado = nombreDelEstado;
 	protected readonly nombresDeEnvio = NOMBRES_DE_ENVIO;
+	protected readonly seRetiro = seRetiro;
 	protected readonly tono = TONO_DE_ESTADO;
 	protected readonly fecha = fechaCorta;
 	protected readonly precio = precio;
