@@ -228,19 +228,40 @@ describe('CatalogoPage', () => {
   });
 
   // HU-09 RF-12
-  it('sin resultados ofrece quitar los filtros', async () => {
+  it('sin resultados ofrece quitar los filtros y conserva la búsqueda', async () => {
     await abrir('/catalogo?q=xyz&marca=Truper', (falso) =>
       falso.recurso.value.set(pagina([], { totalElementos: 0, totalPaginas: 0 })),
     );
 
-    expect(pantalla().textContent).toContain('No hay productos para esta búsqueda');
+    expect(pantalla().textContent).toContain('No encontramos «xyz» con estos filtros.');
     const quitar = Array.from(pantalla().querySelectorAll('button')).find(
       (cada) => cada.textContent?.trim() === 'Quitar filtros',
     );
     quitar?.click();
     await harness.fixture.whenStable();
 
+    expect(url()).toBe('/catalogo?q=xyz');
+    expect(document.activeElement?.tagName).toBe('H1');
+  });
+
+  // HU-09 RF-22
+  it('sin resultados repite lo buscado, ofrece borrarlo y las categorías', async () => {
+    await abrir('/catalogo?q=xyz', (falso) =>
+      falso.recurso.value.set(pagina([], { totalElementos: 0, totalPaginas: 0 })),
+    );
+
+    expect(pantalla().textContent).toContain('No encontramos «xyz».');
+    const botones = Array.from(pantalla().querySelectorAll('button'));
+    expect(botones.some((cada) => cada.textContent?.trim() === 'Quitar filtros')).toBe(false);
+    const categoria = pantalla().querySelector<HTMLAnchorElement>('.vacio nav a');
+    expect(categoria?.textContent?.trim()).toBe('Jardín');
+    expect(categoria?.getAttribute('href')).toBe('/catalogo?categoria=4');
+
+    botones.find((cada) => cada.textContent?.trim() === 'Borrar la búsqueda')?.click();
+    await harness.fixture.whenStable();
+
     expect(url()).toBe('/catalogo');
+    expect(document.activeElement?.tagName).toBe('H1');
   });
 
   // HU-09 RF-11, RF-12

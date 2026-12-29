@@ -83,6 +83,7 @@ public class VentaTiendaService {
 
 	private final PedidoRepository pedidoRepository;
 	private final ProductoRepository productoRepository;
+	private final BuscadorDeProductos buscador;
 	private final UsuarioRepository usuarioRepository;
 	private final MovimientoStockRepository movimientoRepository;
 	private final CobroRepository cobroRepository;
@@ -97,6 +98,7 @@ public class VentaTiendaService {
 	private final TransactionTemplate transaccion;
 
 	public VentaTiendaService(PedidoRepository pedidoRepository, ProductoRepository productoRepository,
+			BuscadorDeProductos buscador,
 			UsuarioRepository usuarioRepository, MovimientoStockRepository movimientoRepository,
 			CobroRepository cobroRepository, PedidoService pedidoService, CajaService cajaService,
 			ConciliacionDePagos conciliacionDePagos,
@@ -105,6 +107,7 @@ public class VentaTiendaService {
 			PlatformTransactionManager transactionManager) {
 		this.pedidoRepository = pedidoRepository;
 		this.productoRepository = productoRepository;
+		this.buscador = buscador;
 		this.usuarioRepository = usuarioRepository;
 		this.movimientoRepository = movimientoRepository;
 		this.cobroRepository = cobroRepository;
@@ -123,11 +126,11 @@ public class VentaTiendaService {
 	// RF-1, RF-3: los que el catálogo vende (activos de categorías visibles), con el disponible. Sin texto, nada
 	@Transactional(readOnly = true)
 	public List<ProductoVentaResponse> buscarProductos(String texto) {
-		String patron = Busquedas.patron(texto, Producto::textoDeBusqueda);
-		if (patron == null) {
+		List<Long> ids = buscador.ids(texto);
+		if (ids == null) {
 			return List.of();
 		}
-		List<Producto> encontrados = productoRepository.catalogo(patron, null, null, null, null, false,
+		List<Producto> encontrados = productoRepository.catalogo(ids, null, null, null, null, false,
 				LocalDate.now(clock), 0, PageRequest.of(0, RESULTADOS, Sort.by("nombre", "idProducto"))).getContent();
 		// HU-24 RF-12: con el precio que se cobra hoy, el mismo con el que se registra la venta
 		Map<Long, PrecioDeVenta> precios = preciosDeVenta.para(encontrados);

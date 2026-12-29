@@ -47,6 +47,7 @@ public class ProductoService {
 	private static final String PREFIJO_SIN_LETRAS = "PRD";
 
 	private final ProductoRepository productoRepository;
+	private final BuscadorDeProductos buscador;
 	private final CategoriaRepository categoriaRepository;
 	private final PedidoRepository pedidoRepository;
 	private final AlmacenImagenes almacen;
@@ -57,7 +58,7 @@ public class ProductoService {
 	public Page<ProductoResumenResponse> listar(Long idCategoria, Boolean activo, String texto, int pagina,
 			int tamano) {
 		PageRequest paginacion = Busquedas.pagina(pagina, tamano, ORDEN);
-		return productoRepository.buscar(idCategoria, activo, Busquedas.patron(texto), paginacion)
+		return productoRepository.buscar(idCategoria, activo, buscador.ids(texto), paginacion)
 				.map(ProductoResumenResponse::from);
 	}
 

@@ -2,6 +2,7 @@ package bo.edu.uagrm.tienda.repository;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -25,34 +26,42 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
 	// HU-24 RF-6: los productos que vende una categoría, para avisar los que un descuento deja bajo su costo
 	List<Producto> findByCategoria_IdCategoriaAndActivoTrue(Long idCategoria);
 
-	// texto llega ya en minúsculas, con los comodines escapados con '!' y entre '%'. La categoría viene en la misma
-	// consulta: la lista muestra su nombre
+	// Lo que mira BuscadorDeProductos. busqueda es null hasta que BusquedaAlArrancar completa los de antes de HU-09
+	record ProductoBuscable(Long idProducto, String texto) {
+	}
+
+	@Query("""
+			select new bo.edu.uagrm.tienda.repository.ProductoRepository$ProductoBuscable(p.idProducto,
+				concat(coalesce(p.busqueda, ''), ' ', p.categoria.nombreClave))
+			from Producto p""")
+	List<ProductoBuscable> buscables();
+
+	// ids son los que encontró BuscadorDeProductos, o null si no se buscó nada. La categoría viene en la misma consulta:
+	// la lista muestra su nombre
 	@EntityGraph(attributePaths = "categoria")
 	@Query("""
 			select p from Producto p
 			where (:idCategoria is null or p.categoria.idCategoria = :idCategoria)
 			  and (:activo is null or p.activo = :activo)
-			  and (:texto is null or lower(p.nombre) like :texto escape '!' or lower(p.codigo) like :texto escape '!'
-			    or lower(p.marca) like :texto escape '!')
+			  and (:#{#ids == null} = true or p.idProducto in :ids)
 			""")
 	Page<Producto> buscar(@Param("idCategoria") Long idCategoria, @Param("activo") Boolean activo,
-			@Param("texto") String texto, Pageable paginacion);
+			@Param("ids") Collection<Long> ids, Pageable paginacion);
 
-	// El inventario (HU-08): activos e inactivos; texto como en buscar, en el nombre o el código
+	// El inventario (HU-08): activos e inactivos; ids como en buscar
 	@EntityGraph(attributePaths = "categoria")
 	@Query("""
 			select p from Producto p
 			where (:idCategoria is null or p.categoria.idCategoria = :idCategoria)
 			  and (:activo is null or p.activo = :activo)
 			  and (:soloBajo = false or (p.stockMinimo is not null and p.stock <= p.stockMinimo))
-			  and (:texto is null or lower(p.nombre) like :texto escape '!' or lower(p.codigo) like :texto escape '!')
+			  and (:#{#ids == null} = true or p.idProducto in :ids)
 			""")
-	Page<Producto> inventario(@Param("texto") String texto, @Param("idCategoria") Long idCategoria,
+	Page<Producto> inventario(@Param("ids") Collection<Long> ids, @Param("idCategoria") Long idCategoria,
 			@Param("activo") Boolean activo, @Param("soloBajo") boolean soloBajo, Pageable paginacion);
 
-	// HU-32: para armar una compra, activos o no. texto llega sin tildes, como en el catálogo
-	@Query("select p from Producto p where p.busqueda like :texto escape '!'")
-	List<Producto> paraComprar(@Param("texto") String texto, Pageable paginacion);
+	// HU-32: para armar una compra, activos o no
+	List<Producto> findByIdProductoIn(Collection<Long> ids, Pageable paginacion);
 
 	// Los productos de antes de HU-09, para BusquedaAlArrancar
 	List<Producto> findByBusquedaIsNull();
@@ -72,20 +81,20 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
 
 	String CATALOGO = " from Producto p"
 			+ " where p.activo = true and p.categoria.visible = true"
-			+ " and (:texto is null or p.busqueda like :texto escape '!')"
+			+ " and (:#{#ids == null} = true or p.idProducto in :ids)"
 			+ " and (:idCategoria is null or p.categoria.idCategoria = :idCategoria)"
 			+ " and (:marca is null or lower(p.marca) = :marca)"
 			+ " and (:precioMin is null or " + PRECIO_DE_VENTA + " >= :precioMin)"
 			+ " and (:precioMax is null or " + PRECIO_DE_VENTA + " <= :precioMax)"
 			+ " and (:soloDisponibles = false or p.stock > 0) ";
 
-	// texto llega como en buscar, pero ya sin tildes (Producto.textoDeBusqueda), y la marca en minúsculas. Los
+	// ids como en buscar, y la marca en minúsculas. Los
 	// agotados van al final; después, por el precio con descuento si porPrecio es 1 (de menor a mayor) o −1 (de mayor
 	// a menor), y al final el orden que pide la página (OrdenCatalogo). hoy decide qué descuentos valen (HU-24 RF-13)
 	@Query(value = "select p " + CATALOGO + " order by case when p.stock > 0 then 0 else 1 end, case when :porPrecio = 1 then "
 			+ PRECIO_DE_VENTA + " end asc, case when :porPrecio = -1 then " + PRECIO_DE_VENTA + " end desc",
 			countQuery = "select count(p) " + CATALOGO)
-	Page<Producto> catalogo(@Param("texto") String texto, @Param("idCategoria") Long idCategoria,
+	Page<Producto> catalogo(@Param("ids") Collection<Long> ids, @Param("idCategoria") Long idCategoria,
 			@Param("marca") String marca, @Param("precioMin") BigDecimal precioMin,
 			@Param("precioMax") BigDecimal precioMax, @Param("soloDisponibles") boolean soloDisponibles,
 			@Param("hoy") LocalDate hoy, @Param("porPrecio") int porPrecio, Pageable paginacion);

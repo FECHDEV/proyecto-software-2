@@ -73,6 +73,7 @@ public class CompraService {
 	private final CompraRepository compraRepository;
 	private final ProveedorRepository proveedorRepository;
 	private final ProductoRepository productoRepository;
+	private final BuscadorDeProductos buscador;
 	private final MovimientoStockRepository movimientoRepository;
 	private final PedidoRepository pedidoRepository;
 	private final CajaRepository cajaRepository;
@@ -103,11 +104,11 @@ public class CompraService {
 	// RF-9: activos o no, porque también se compran
 	@Transactional(readOnly = true)
 	public List<ProductoCompraResponse> buscarProductos(String texto) {
-		String patron = Busquedas.patron(texto, Producto::textoDeBusqueda);
-		if (patron == null) {
+		List<Long> encontrados = buscador.ids(texto);
+		if (encontrados == null) {
 			return List.of();
 		}
-		List<Producto> productos = productoRepository.paraComprar(patron,
+		List<Producto> productos = productoRepository.findByIdProductoIn(encontrados,
 				PageRequest.of(0, RESULTADOS, Sort.by("nombre", "idProducto")));
 		if (productos.isEmpty()) {
 			return List.of();

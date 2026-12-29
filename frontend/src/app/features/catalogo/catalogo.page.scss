@@ -280,6 +280,26 @@ select,
 	font-size: 18px;
 }
 
+.salidas {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--app-espacio-2) var(--app-espacio-4);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.salidas a {
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--app-area-tocable);
+	color: var(--app-acento-texto);
+}
+
+.vacio p {
+	overflow-wrap: anywhere;
+}
+
 .vacio p,
 .cargando {
 	margin: 0;

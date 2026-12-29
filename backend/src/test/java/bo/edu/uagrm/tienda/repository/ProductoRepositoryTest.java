@@ -93,9 +93,9 @@ class ProductoRepositoryTest {
 
 	// HU-07 RF-10
 	@Test
-	void buscarCombinaCategoriaEstadoYTextoEnNombreCodigoYMarca() {
+	void buscarCombinaCategoriaEstadoYLosEncontrados() {
 		producto("Taladro", "Bosch", herramientas, "HER-0001", 0);
-		producto("Bordeadora", "Bosch", jardin, "JAR-0002", 1);
+		Producto bordeadora = producto("Bordeadora", "Bosch", jardin, "JAR-0002", 1);
 		Producto inactivo = producto("Tijera de podar", "Bosch", jardin, "JAR-0003", 2);
 		inactivo.desactivar();
 		producto("Manguera", "Tramontina", jardin, "JAR-0004", 3);
@@ -103,10 +103,10 @@ class ProductoRepositoryTest {
 		em.clear();
 		PageRequest pagina = PageRequest.of(0, 20, Sort.by(Sort.Direction.DESC, "fechaAlta", "idProducto"));
 
-		assertThat(productoRepository.buscar(jardin.getIdCategoria(), true, "%bosch%", pagina))
-				.extracting(Producto::getNombre).containsExactly("Bordeadora");
-		assertThat(productoRepository.buscar(null, null, "%jar-000%", pagina))
-				.extracting(Producto::getNombre).containsExactly("Manguera", "Tijera de podar", "Bordeadora");
+		assertThat(productoRepository.buscar(jardin.getIdCategoria(), true,
+				List.of(bordeadora.getIdProducto(), inactivo.getIdProducto()), pagina)).extracting(Producto::getNombre)
+				.containsExactly("Bordeadora");
+		assertThat(productoRepository.buscar(null, null, List.of(), pagina)).isEmpty();
 		assertThat(productoRepository.buscar(null, null, null, pagina)).hasSize(4);
 	}
 
@@ -152,7 +152,8 @@ class ProductoRepositoryTest {
 		Producto manguera = producto("Manguera", null, jardin, "JAR-0003", 2);
 		manguera.aplicarMovimiento(new BigDecimal("6"));
 		manguera.cambiarMinimo(new BigDecimal("5"));
-		producto("Azada", null, jardin, "JAR-0004", 3).desactivar();
+		Producto azada = producto("Azada", null, jardin, "JAR-0004", 3);
+		azada.desactivar();
 		em.flush();
 		em.clear();
 		PageRequest pagina = PageRequest.of(0, 20, Sort.by("nombre", "idProducto"));
@@ -163,10 +164,9 @@ class ProductoRepositoryTest {
 				.containsExactly("Pala", "Taladro");
 		assertThat(productoRepository.inventario(null, jardin.getIdCategoria(), true, false, pagina))
 				.extracting(Producto::getNombre).containsExactly("Manguera", "Pala");
-		assertThat(productoRepository.inventario("%jar-0004%", null, false, false, pagina))
+		assertThat(productoRepository.inventario(List.of(azada.getIdProducto(), pala.getIdProducto()), null,
+				false, false, pagina))
 				.extracting(Producto::getNombre).containsExactly("Azada");
-		assertThat(productoRepository.inventario("%tala%", null, null, false, pagina))
-				.extracting(Producto::getNombre).containsExactly("Taladro");
 	}
 
 	// HU-07 RF-4: el código se exige único en la base, aunque lo asigne el servicio
@@ -194,10 +194,10 @@ class ProductoRepositoryTest {
 		return producto;
 	}
 
-	private List<String> catalogo(String texto, Long idCategoria, String marca, String precioMin, String precioMax,
+	private List<String> catalogo(List<Long> ids, Long idCategoria, String marca, String precioMin, String precioMax,
 			boolean soloDisponibles, OrdenCatalogo orden) {
 		return productoRepository
-				.catalogo(texto, idCategoria, marca, precioMin == null ? null : new BigDecimal(precioMin),
+				.catalogo(ids, idCategoria, marca, precioMin == null ? null : new BigDecimal(precioMin),
 						precioMax == null ? null : new BigDecimal(precioMax), soloDisponibles, LocalDate.of(2026, 1, 1),
 						orden.porPrecio(), PageRequest.of(0, 24, orden.orden()))
 				.map(Producto::getNombre).getContent();
@@ -235,33 +235,29 @@ class ProductoRepositoryTest {
 		assertThat(todo()).containsExactly("Taladro");
 	}
 
-	// HU-09 RF-8: el patrón llega ya sin tildes, en minúsculas y entre '%'
+	// HU-09 RF-8, RF-18: el texto que se compara trae la marca, el código y la categoría, sin tildes
 	@Test
-	void catalogoBuscaEnNombreMarcaYCodigoSinTildes() {
-		enVenta("Martillo de carpintería", "Truper", herramientas, "85.00", "3", 0);
-		enVenta("Regadera", "Tramontina", jardin, "35.00", "3", 1);
+	void buscablesTraeElTextoYLaCategoriaDeTodos() {
+		Producto martillo = enVenta("Martillo de carpintería", "Truper", herramientas, "85.00", "3", 0);
+		martillo.desactivar();
 		em.flush();
 		em.clear();
 
-		assertThat(catalogo("%carpinteria%", null, null, null, null, false, OrdenCatalogo.RECIENTES))
-				.containsExactly("Martillo de carpintería");
-		assertThat(catalogo("%tramontina%", null, null, null, null, false, OrdenCatalogo.RECIENTES))
-				.containsExactly("Regadera");
-		assertThat(catalogo("%her-1000%", null, null, null, null, false, OrdenCatalogo.RECIENTES))
-				.containsExactly("Martillo de carpintería");
+		assertThat(productoRepository.buscables()).containsExactly(new ProductoRepository.ProductoBuscable(
+				martillo.getIdProducto(), "martillo de carpinteria truper her-1000 herramientas"));
 	}
 
-	// HU-09 RF-8: % y _ son texto
+	// HU-09 RF-8
 	@Test
-	void catalogoTomaPorcentajeYGuionBajoComoTexto() {
-		enVenta("Descuento 50% pintura", null, jardin, "10.00", "3", 0);
-		enVenta("Pintura blanca", null, jardin, "10.00", "3", 1);
+	void catalogoFiltraPorLosEncontrados() {
+		Producto pala = enVenta("Pala", null, jardin, "50.00", "3", 0);
+		enVenta("Regadera", null, jardin, "35.00", "3", 1);
 		em.flush();
 		em.clear();
 
-		assertThat(catalogo("%50!%%", null, null, null, null, false, OrdenCatalogo.RECIENTES))
-				.containsExactly("Descuento 50% pintura");
-		assertThat(catalogo("%!_%", null, null, null, null, false, OrdenCatalogo.RECIENTES)).isEmpty();
+		assertThat(catalogo(List.of(pala.getIdProducto()), null, null, null, null, false, OrdenCatalogo.RECIENTES))
+				.containsExactly("Pala");
+		assertThat(catalogo(List.of(), null, null, null, null, false, OrdenCatalogo.RECIENTES)).isEmpty();
 	}
 
 	// HU-09 RF-8

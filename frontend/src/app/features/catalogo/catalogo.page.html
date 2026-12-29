@@ -180,10 +180,39 @@
           <button type="button" class="secundario" (click)="irAPagina(0)">Volver a la primera página</button>
         </div>
       } @else {
-        <div class="vacio" role="status">
-          <p>No hay productos para esta búsqueda.</p>
-          @if (hayFiltros()) {
-            <button type="button" class="secundario" (click)="quitarFiltros()">Quitar filtros</button>
+        @let buscado = filtros().q.trim();
+        <div class="vacio">
+          <p role="status">
+            @if (buscado) {
+              No encontramos «{{ buscado }}»{{ hayFiltros() ? ' con estos filtros' : '' }}.
+            } @else {
+              No hay productos para mostrar.
+            }
+          </p>
+          <div class="salidas">
+            @if (buscado) {
+              <button type="button" class="secundario" (click)="borrarBusqueda()">Borrar la búsqueda</button>
+            }
+            @if (hayFiltros()) {
+              <button type="button" class="secundario" (click)="quitarFiltros()">Quitar filtros</button>
+            }
+          </div>
+          @if (buscado && categorias().length > 0) {
+            <nav aria-labelledby="ver-categorias">
+              <p id="ver-categorias">O mire por categoría:</p>
+              <ul class="salidas">
+                @for (categoria of categorias(); track categoria.idCategoria) {
+                  <li>
+                    <a
+                      routerLink="/catalogo"
+                      [queryParams]="{ categoria: categoria.idCategoria }"
+                      (click)="alIrACategoria()"
+                      >{{ categoria.nombre }}</a
+                    >
+                  </li>
+                }
+              </ul>
+            </nav>
           }
         </div>
       }
