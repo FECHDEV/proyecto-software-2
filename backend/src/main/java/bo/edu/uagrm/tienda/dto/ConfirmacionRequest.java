@@ -38,6 +38,6 @@ public record ConfirmacionRequest(
 		nombreRetira = nombreRetira == null ? null : nombreRetira.strip();
 		telefonoRetira = telefonoRetira == null ? null : telefonoRetira.strip();
 		nota = nota == null ? null : nota.strip();
-		destino = envio == null || destino == null || destino.isBlank() ? null : destino.strip();
+		destino = envio == null ? null : Textos.limpio(destino);
 	}
 }

@@ -5,17 +5,13 @@ import { CajasService } from '../../core/api/cajas.service';
 import { DespachoService } from '../../core/api/despacho.service';
 import { mensajeDelCampo, primerMensaje } from '../../core/api/mensajes-error';
 import { DialogoDeRegistro } from '../../core/formularios/dialogo-de-registro';
+import { CAMPOS_DEL_PAGO, CamposDePago, comoDatosDePago, DatosDelPago, SIN_PAGO } from '../../core/formularios/campos-de-pago';
 import { comoErrorDeCaja, reglasDelDinero } from '../../core/formularios/reglas-del-dinero';
-import {
-	FichaDePedido,
-	NOMBRES_DE_MEDIO_DE_DEVOLUCION,
-	porDevolver,
-} from '../../core/modelos/despacho';
+import { FichaDePedido, porDevolver } from '../../core/modelos/despacho';
 import { ErrorApi } from '../../core/modelos/error-api';
 import { DECIMALES_DE_UNIDAD } from '../../core/modelos/inventario';
-import { LineaDePedido, MedioDeDevolucion } from '../../core/modelos/pedido';
+import { LineaDePedido } from '../../core/modelos/pedido';
 import { unidadPara } from '../../core/modelos/producto';
-import { CajaDeSalida, idDeCaja } from '../../shared/caja-de-salida/caja-de-salida';
 import { leerCantidad, problemaDeCantidad } from '../../shared/formato/cantidades';
 import { fechaCorta } from '../../shared/formato/fechas';
 import { cantidad, enCentavos, precio } from '../../shared/formato/precios';
@@ -33,16 +29,13 @@ interface LineaDelFormulario {
 	decimales: number;
 }
 
-interface DatosDelFormulario {
+interface DatosDelFormulario extends DatosDelPago {
 	lineas: LineaDelFormulario[];
 	motivo: string;
-	medio: MedioDeDevolucion | '';
-	comprobante: string;
-	caja: string;
 }
 
-const VACIO: DatosDelFormulario = { lineas: [], motivo: '', medio: '', comprobante: '', caja: '' };
-const CAMPOS = ['motivo', 'medio', 'comprobante', 'caja'] as const;
+const VACIO: DatosDelFormulario = { lineas: [], motivo: '', ...SIN_PAGO };
+const CAMPOS = ['motivo', ...CAMPOS_DEL_PAGO] as const;
 const FALTA_EL_MOTIVO = 'Escriba por qué se devuelve.';
 
 // Las mismas reglas que DevolucionProductosRequest y DespachoService (RF-3); el backend sigue decidiendo. Un producto
@@ -80,7 +73,7 @@ const ESQUEMA = schema<DatosDelFormulario>((ruta) => {
 // ficha del pedido, solo para el Administrador y en plazo
 @Component({
 	selector: 'app-devolver-productos',
-	imports: [CajaDeSalida, FormField],
+	imports: [CamposDePago, FormField],
 	templateUrl: './devolver-productos.html',
 	styleUrls: ['./registrar-devolucion.scss', './devolver-productos.scss'],
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -96,8 +89,6 @@ export class DevolverProductos extends DialogoDeRegistro<DatosDelFormulario, Fic
 	// HU-27 RF-6: el diálogo es solo del Administrador
 	protected readonly cajas = inject(CajasService).abiertas(signal(true));
 
-	protected readonly medios = ['EFECTIVO', 'TRANSFERENCIA'] as const;
-	protected readonly nombresDeMedio = NOMBRES_DE_MEDIO_DE_DEVOLUCION;
 	protected readonly destinos: readonly { valor: Destino; nombre: string }[] = [
 		{ valor: 'VENTA', nombre: 'Vuelve a la venta' },
 		{ valor: 'DANADO', nombre: 'Está dañado' },
@@ -187,20 +178,17 @@ export class DevolverProductos extends DialogoDeRegistro<DatosDelFormulario, Fic
 	}
 
 	protected pedir({ idPedido }: FichaDePedido, datos: DatosDelFormulario): Promise<FichaDePedido> {
-		const { lineas, motivo, medio, comprobante, caja } = datos;
 		return this.despacho.devolverProductos(idPedido, {
 			devolucionesVistas: this.vistas,
-			lineas: lineas
+			lineas: datos.lineas
 				.filter((linea) => linea.cantidad.trim() !== '')
 				.map((linea) => ({
 					idProducto: linea.idProducto,
 					cantidad: leerCantidad(linea.cantidad) ?? 0,
 					vuelveALaVenta: linea.destino === 'VENTA',
 				})),
-			motivo: motivo.trim(),
-			medio: medio as MedioDeDevolucion, // obligatorio: sin elegirlo no se llega acá
-			comprobante: medio === 'TRANSFERENCIA' ? comprobante.trim() : null,
-			idCaja: medio === 'EFECTIVO' ? idDeCaja(caja) : null,
+			motivo: datos.motivo.trim(),
+			...comoDatosDePago(datos),
 		});
 	}
 

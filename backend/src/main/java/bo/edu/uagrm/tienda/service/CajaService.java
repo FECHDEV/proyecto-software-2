@@ -7,7 +7,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -79,12 +78,8 @@ public class CajaService {
 		Rol rol = usuario(idUsuario).getRol();
 		Long deQuien = rol == Rol.EMPLEADO ? idUsuario : null;
 		boolean soloCerradas = rol == Rol.CONTADOR;
-		Page<Caja> cajas = cajaRepository.lista(deQuien, soloCerradas,
-				PageRequest.of(Busquedas.paginaValida(pagina, POR_PAGINA), POR_PAGINA));
-		if (cajas.isEmpty() && cajas.getTotalPages() > 0) { // después de la última, la última
-			cajas = cajaRepository.lista(deQuien, soloCerradas,
-					PageRequest.of(cajas.getTotalPages() - 1, POR_PAGINA));
-		}
+		Page<Caja> cajas = Busquedas.hastaLaUltima(pagina, POR_PAGINA,
+				cual -> cajaRepository.lista(deQuien, soloCerradas, cual));
 		LocalDate hoy = LocalDate.now(clock);
 		return PaginaResponse.from(cajas, caja -> CajaResumenResponse.from(caja, hoy));
 	}

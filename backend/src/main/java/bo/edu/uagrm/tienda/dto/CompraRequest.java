@@ -47,9 +47,9 @@ public record CompraRequest(
 		Long idCaja) {
 
 	public CompraRequest {
-		factura = limpio(factura);
-		nota = limpio(nota);
-		comprobante = limpio(comprobante);
+		factura = Textos.limpio(factura);
+		nota = Textos.limpio(nota);
+		comprobante = Textos.limpio(comprobante);
 	}
 
 	// Los decimales según la unidad los revisa CompraService
@@ -69,9 +69,5 @@ public record CompraRequest(
 			@DecimalMax(value = "99999.99", message = "admite hasta 99 999,99")
 			@Digits(integer = 5, fraction = 2, message = "admite hasta dos decimales")
 			BigDecimal costo) {
-	}
-
-	private static String limpio(String texto) {
-		return texto == null || texto.isBlank() ? null : texto.strip();
 	}
 }

@@ -25,6 +25,6 @@ public record CierreCajaRequest(
 		String nota) {
 
 	public CierreCajaRequest {
-		nota = nota == null || nota.isBlank() ? null : nota.strip();
+		nota = Textos.limpio(nota);
 	}
 }

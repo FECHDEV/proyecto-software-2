@@ -184,6 +184,9 @@ describe('ReportesResumen', () => {
       ['Herramientas', expect.stringContaining('15,00')],
       ['Jardín', 'Sin costo'],
     ]);
+    // Con cuatro columnas no entran en un celular: van como tarjetas
+    expect(tabla('Por categoría').querySelector('.con-extra')).not.toBeNull();
+    expect(tabla('Ventas por día').querySelector('.con-extra')).toBeNull();
     expect(tabla('Por categoría').querySelector('td.negativo')?.textContent).toContain('15,00');
     expect(filas('Por tipo de cliente').map((fila) => fila[0])).toEqual([
       'Público general',

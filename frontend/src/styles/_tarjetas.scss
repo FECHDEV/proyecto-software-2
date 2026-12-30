@@ -1,0 +1,82 @@
+// Un formulario y, debajo, la lista de lo ya cargado en tarjetas: «Categorías», «Descuentos» y «Proveedores». Suma los
+// campos y botones de _formulario.scss; cómo se reparte cada tarjeta y sus estados quedan en su pantalla
+@use 'formulario';
+
+:host {
+	display: flex;
+	flex-direction: column;
+	gap: var(--app-espacio-6);
+}
+
+h2 {
+	font-size: 22px;
+	overflow-wrap: anywhere;
+}
+
+// La tarjeta del formulario ocupa todo el ancho de la pantalla
+.tarjeta {
+	max-width: none;
+}
+
+.acciones,
+.botones {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--app-espacio-3);
+}
+
+.boton.secundario {
+	display: inline-flex;
+	align-items: center;
+	background: transparent;
+	border-color: var(--app-borde-control);
+	color: var(--app-texto);
+}
+
+.boton.secundario:hover:not([disabled], [aria-disabled='true']) {
+	background: var(--app-superficie-alta);
+}
+
+.boton.peligro {
+	color: var(--app-error);
+}
+
+.lista {
+	display: flex;
+	flex-direction: column;
+	gap: var(--app-espacio-3);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.lista > li {
+	gap: var(--app-espacio-3) var(--app-espacio-4);
+	padding: var(--app-espacio-4);
+	border: 1px solid var(--app-borde);
+	border-radius: var(--app-radio);
+	background: var(--app-superficie);
+}
+
+.datos {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.nombre {
+	margin: 0;
+	font-family: var(--app-familia-titulos);
+	font-size: 20px;
+	font-weight: 700;
+}
+
+.detalle,
+.cargando,
+.vacio {
+	margin: 0;
+	color: var(--app-texto-suave);
+}
+
+.detalle {
+	font-size: 14px;
+}

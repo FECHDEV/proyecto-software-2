@@ -18,6 +18,6 @@ public record EntregaRequest(
 
 	public EntregaRequest {
 		codigo = codigo == null || codigo.isBlank() ? null : codigo.replaceAll("\\s", "");
-		motivoSinCodigo = motivoSinCodigo == null || motivoSinCodigo.isBlank() ? null : motivoSinCodigo.strip();
+		motivoSinCodigo = Textos.limpio(motivoSinCodigo);
 	}
 }

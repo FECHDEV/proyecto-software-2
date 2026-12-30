@@ -18,7 +18,6 @@ import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -272,12 +271,8 @@ public class PedidoService {
 	public MisPedidosResponse misPedidos(Long idUsuario, int pagina) {
 		vencerSiCorresponde(idUsuario);
 		LocalDateTime ahora = LocalDateTime.now(clock);
-		Page<FilaDePedido> filas = pedidoRepository.misPedidos(idUsuario, VISIBLES_EN_TIENDA,
-				PageRequest.of(Busquedas.paginaValida(pagina, POR_PAGINA), POR_PAGINA));
-		if (filas.isEmpty() && filas.getTotalPages() > 0) {
-			filas = pedidoRepository.misPedidos(idUsuario, VISIBLES_EN_TIENDA,
-					PageRequest.of(filas.getTotalPages() - 1, POR_PAGINA));
-		}
+		Page<FilaDePedido> filas = Busquedas.hastaLaUltima(pagina, POR_PAGINA,
+				cual -> pedidoRepository.misPedidos(idUsuario, VISIBLES_EN_TIENDA, cual));
 		Map<Long, List<LineaPedido>> lineas = pedidoRepository
 				.lineasDe(filas.map(FilaDePedido::idPedido).getContent()).stream()
 				.collect(Collectors.groupingBy(linea -> linea.getPedido().getIdPedido()));

@@ -1,0 +1,60 @@
+// El botón amarillo de la acción principal (DESIGN.md → Buttons). Cada pantalla lo incluye en su clase .principal y le
+// agrega solo lo propio: el lugar, el alto o la letra
+
+@mixin _amarillo {
+	min-height: var(--app-area-tocable);
+	padding: 0 var(--app-espacio-6);
+	border: 0;
+	background: var(--app-ambar);
+	color: var(--app-sobre-ambar);
+	font-family: var(--app-familia-titulos);
+	font-size: 20px;
+	font-weight: 800;
+	text-decoration: none;
+	text-transform: uppercase;
+	cursor: pointer;
+}
+
+@mixin _al-pasar {
+	@media (hover: hover) and (pointer: fine) {
+		&:hover:not([disabled], [aria-disabled='true']) {
+			background: var(--app-ambar-fuerte);
+		}
+	}
+}
+
+// En el panel: recto
+@mixin del-panel {
+	@include _amarillo;
+	@include _al-pasar;
+
+	transition: background-color var(--app-transicion);
+}
+
+// En la tienda: en sesgo, con el texto derecho en un span
+@mixin en-sesgo {
+	@include _amarillo;
+
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	transform: skewX(var(--app-sesgo));
+
+	span {
+		transform: skewX(calc(var(--app-sesgo) * -1));
+	}
+}
+
+// El mismo, que responde al pasar el mouse y se encoge al tocarlo
+@mixin de-la-tienda {
+	@include en-sesgo;
+	@include _al-pasar;
+
+	transition:
+		background-color var(--app-transicion),
+		transform var(--app-duracion-rapida) var(--app-curva-salida);
+
+	&:active:not([disabled], [aria-disabled='true']) {
+		transform: skewX(var(--app-sesgo)) scale(0.97);
+	}
+}

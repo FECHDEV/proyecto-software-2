@@ -34,7 +34,7 @@ import { leerCantidad, problemaDeCantidad } from '../../shared/formato/cantidade
 import { leerPrecio, precio, problemaDelPrecio } from '../../shared/formato/precios';
 import { enfocarCampo } from '../../shared/formularios/primer-campo-con-error';
 import { comoProblema, hastaCaracteres } from '../../shared/formularios/reglas-de-campo';
-import { CAMPOS_DEL_PAGO, CamposDePago, comoDatosDePago, DatosDelPago, reglasDelPago, SIN_PAGO } from './campos-de-pago';
+import { CAMPOS_DEL_PAGO, CamposDePago, comoDatosDePago, DatosDelPago, reglasDelPago, SIN_PAGO } from '../../core/formularios/campos-de-pago';
 import { DatosDeLinea, importeEnCentavos, LineaDeCompraEditable } from './linea-de-compra';
 import { ProductosParaComprar } from './productos-para-comprar';
 

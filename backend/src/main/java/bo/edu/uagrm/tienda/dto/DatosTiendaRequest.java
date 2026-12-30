@@ -19,14 +19,10 @@ public record DatosTiendaRequest(
 		String whatsapp) {
 
 	public DatosTiendaRequest {
-		direccion = limpio(direccion);
-		horario = limpio(horario);
+		direccion = Textos.limpio(direccion);
+		horario = Textos.limpio(horario);
 		// Como se escribe un número: «+591 700-12345», también con el espacio duro que trae una página copiada
 		whatsapp = whatsapp == null ? null
-				: limpio(whatsapp.replaceAll("(?U)[\\s().+-]", "").replaceFirst("^591(?=[0-9]{8}$)", ""));
-	}
-
-	private static String limpio(String texto) {
-		return texto == null || texto.isBlank() ? null : texto.strip();
+				: Textos.limpio(whatsapp.replaceAll("(?U)[\\s().+-]", "").replaceFirst("^591(?=[0-9]{8}$)", ""));
 	}
 }

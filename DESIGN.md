@@ -385,7 +385,8 @@ adentro, siempre derechos.
 - **Shape:** esquina recta (0); en la tienda, cortado en sesgo de 12°.
 - **Principal:** relleno `ambar`, texto `sobre-ambar`, 44 px de alto; en la
   tienda en condensada 800 mayúscula (20 px). Hover `ambar-fuerte`; al pulsar
-  se encoge (`scale(0.95–0.97)`) dentro del sesgo.
+  se encoge (`scale(0.95–0.97)`) dentro del sesgo. Sale de
+  `frontend/src/styles/_principal.scss`.
 - **Secundario:** transparente, borde de 1 px `borde-control` en el panel (2 px
   del color del texto en la tienda); hover con `superficie-alta`.
 - **Desactivado:** borde punteado y opacidad 0.4 en la tienda (0.5–0.6 en el

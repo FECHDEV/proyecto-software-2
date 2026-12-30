@@ -1,6 +1,6 @@
 <section class="bloque" [attr.aria-label]="titulo()">
   <h2>{{ titulo() }}</h2>
-  <div class="contenedor-tabla">
+  <div class="contenedor-tabla" [class.con-extra]="columnaExtra()">
     <table>
       <thead>
         <tr>

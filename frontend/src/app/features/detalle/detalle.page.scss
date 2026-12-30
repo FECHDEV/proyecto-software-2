@@ -2,6 +2,8 @@
 // fotos sobre blanco a un lado, los datos al otro con el nombre en condensada
 // y el precio grande; debajo, la descripción, la ficha y «Más de» su categoría
 // sobre una placa de lona cruda
+@use '../../../styles/principal';
+
 :host {
 	display: flex;
 	flex-direction: column;
@@ -243,35 +245,7 @@ h2 {
 
 // La acción principal de la tienda: amarilla, en sesgo, con el texto derecho
 .principal {
-	display: inline-flex;
-	align-items: center;
-	min-height: var(--app-area-tocable);
-	padding: 0 var(--app-espacio-6);
-	background: var(--app-ambar);
-	color: var(--app-sobre-ambar);
-	font-family: var(--app-familia-titulos);
-	font-size: 20px;
-	font-weight: 800;
-	text-decoration: none;
-	text-transform: uppercase;
-	transform: skewX(var(--app-sesgo));
-	transition:
-		background-color var(--app-transicion),
-		transform var(--app-duracion-rapida) var(--app-curva-salida);
-}
-
-.principal span {
-	transform: skewX(calc(var(--app-sesgo) * -1));
-}
-
-@media (hover: hover) and (pointer: fine) {
-	.principal:hover {
-		background: var(--app-ambar-fuerte);
-	}
-}
-
-.principal:active {
-	transform: skewX(var(--app-sesgo)) scale(0.96);
+	@include principal.de-la-tienda;
 }
 
 .cargando {

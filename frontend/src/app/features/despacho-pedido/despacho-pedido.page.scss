@@ -2,6 +2,7 @@
 // del Cliente (DESIGN.md): lo pedido en la placa de lona y, al lado, quién lo
 // retira, la cuenta y «Registrar entrega», la acción principal en amarillo
 @use '../../../styles/devoluciones';
+@use '../../../styles/principal';
 
 :host {
 	display: flex;
@@ -210,24 +211,12 @@ dd {
 }
 
 .principal {
+	@include principal.del-panel;
+
 	align-self: flex-start;
 	min-height: 52px;
 	padding: 0 var(--app-espacio-8);
-	border: 0;
-	background: var(--app-ambar);
-	color: var(--app-sobre-ambar);
-	font-family: var(--app-familia-titulos);
 	font-size: 22px;
-	font-weight: 800;
-	text-transform: uppercase;
-	cursor: pointer;
-	transition: background-color var(--app-transicion);
-}
-
-@media (hover: hover) and (pointer: fine) {
-	.principal:hover:not([aria-disabled='true']) {
-		background: var(--app-ambar-fuerte);
-	}
 }
 
 .principal[aria-disabled='true'] {

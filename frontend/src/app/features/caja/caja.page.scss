@@ -1,5 +1,6 @@
 @use '../../../styles/lista';
 @use '../../../styles/tonos';
+@use '../../../styles/principal';
 
 :host {
 	display: flex;
@@ -49,27 +50,11 @@ h2 {
 }
 
 .principal {
-	min-height: var(--app-area-tocable);
-	padding: 0 var(--app-espacio-6);
-	border: 0;
-	background: var(--app-ambar);
-	color: var(--app-sobre-ambar);
-	font-family: var(--app-familia-titulos);
-	font-size: 20px;
-	font-weight: 800;
-	text-transform: uppercase;
-	cursor: pointer;
-	transition: background-color var(--app-transicion);
+	@include principal.del-panel;
 
 	&[aria-disabled='true'] {
 		opacity: 0.6;
 		cursor: progress;
-	}
-}
-
-@media (hover: hover) and (pointer: fine) {
-	.principal:hover:not([aria-disabled='true']) {
-		background: var(--app-ambar-fuerte);
 	}
 }
 

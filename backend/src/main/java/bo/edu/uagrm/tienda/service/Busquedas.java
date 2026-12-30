@@ -1,8 +1,10 @@
 package bo.edu.uagrm.tienda.service;
 
 import java.util.Locale;
+import java.util.function.Function;
 import java.util.function.UnaryOperator;
 
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 
@@ -37,6 +39,14 @@ final class Busquedas {
 	static PageRequest pagina(int pagina, int tamano, Sort orden) {
 		int tamanoValido = tamano < 1 ? TAMANO_POR_DEFECTO : Math.min(tamano, TAMANO_MAXIMO);
 		return PageRequest.of(paginaValida(pagina, tamanoValido), tamanoValido, orden);
+	}
+
+	// Los listados de tamaño fijo: negativa, la primera; después de la última, la última
+	static <T> Page<T> hastaLaUltima(int pagina, int tamano, Function<PageRequest, Page<T>> consulta) {
+		Page<T> pedida = consulta.apply(PageRequest.of(paginaValida(pagina, tamano), tamano));
+		return pedida.isEmpty() && pedida.getTotalPages() > 0
+				? consulta.apply(PageRequest.of(pedida.getTotalPages() - 1, tamano))
+				: pedida;
 	}
 
 	// Entre la primera y la última cuyo desplazamiento entra en un int; también para los listados de tamaño fijo

@@ -21,12 +21,8 @@ public record SalidaRequest(
 		String lugar) {
 
 	public SalidaRequest {
-		transporte = textoONulo(transporte);
-		telefono = textoONulo(telefono);
-		lugar = textoONulo(lugar);
-	}
-
-	private static String textoONulo(String texto) {
-		return texto == null || texto.isBlank() ? null : texto.strip();
+		transporte = Textos.limpio(transporte);
+		telefono = Textos.limpio(telefono);
+		lugar = Textos.limpio(lugar);
 	}
 }

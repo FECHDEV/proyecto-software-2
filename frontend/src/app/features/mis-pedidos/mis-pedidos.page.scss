@@ -1,6 +1,8 @@
 // «Mis pedidos» en el mundo «Letrero de ruta» (DESIGN.md), como la página del
 // pedido: el que espera el pago en la ventana del letrero, con el tiempo en
 // amarillo grande; abajo, la lista en la placa de lona, cada fila un enlace
+@use '../../../styles/principal';
+
 :host {
 	display: flex;
 	flex-direction: column;
@@ -61,33 +63,17 @@ h2 {
 }
 
 .principal {
+	@include principal.de-la-tienda;
+
 	grid-column: 1 / -1;
 	justify-self: start;
-	display: inline-flex;
-	align-items: center;
 	min-height: 52px;
 	margin-inline: var(--app-espacio-2);
 	padding: 0 var(--app-espacio-8);
-	background: var(--app-ambar);
-	color: var(--app-sobre-ambar);
-	font-family: var(--app-familia-titulos);
 	font-size: 22px;
-	font-weight: 800;
-	text-decoration: none;
-	text-transform: uppercase;
-	transform: skewX(var(--app-sesgo));
-	transition: background-color var(--app-transicion);
-}
-
-.principal span {
-	transform: skewX(calc(var(--app-sesgo) * -1));
 }
 
 @media (hover: hover) and (pointer: fine) {
-	.principal:hover {
-		background: var(--app-ambar-fuerte);
-	}
-
 	.fila:hover .numero {
 		text-decoration: underline;
 	}

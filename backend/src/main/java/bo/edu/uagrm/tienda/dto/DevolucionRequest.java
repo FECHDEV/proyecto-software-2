@@ -24,11 +24,7 @@ public record DevolucionRequest(
 		Long idCaja) {
 
 	public DevolucionRequest {
-		comprobante = limpio(comprobante);
-		nota = limpio(nota);
-	}
-
-	private static String limpio(String texto) {
-		return texto == null || texto.isBlank() ? null : texto.strip();
+		comprobante = Textos.limpio(comprobante);
+		nota = Textos.limpio(nota);
 	}
 }

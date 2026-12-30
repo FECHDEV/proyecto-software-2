@@ -187,7 +187,7 @@
       @for (descuento of pagina.contenido; track descuento.idDescuento) {
         <li class="descuento" [class.vencido]="descuento.estado === 'VENCIDO'">
           <div class="datos">
-            <p class="objetivo">{{ objetivoDe(descuento) }}</p>
+            <p class="nombre">{{ objetivoDe(descuento) }}</p>
             <p class="detalle">
               <span class="porcentaje">−{{ descuento.porcentaje }} %</span>
               · del {{ fechaCorta(descuento.inicio) }} al {{ fechaCorta(descuento.fin) }}

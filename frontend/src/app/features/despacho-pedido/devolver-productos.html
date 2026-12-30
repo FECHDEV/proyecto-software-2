@@ -83,53 +83,14 @@
       }
     </div>
 
-    <fieldset [attr.aria-describedby]="mensajeDe('medio') ? 'error-medio-productos' : null">
-      <legend>Cómo se devolvió el dinero</legend>
-      @for (medio of medios; track medio) {
-        <label class="opcion">
-          <input
-            type="radio"
-            [id]="$first ? 'productos-medio' : 'productos-medio-' + medio"
-            [value]="medio"
-            [formField]="formulario.medio"
-          />
-          {{ nombresDeMedio[medio] }}
-        </label>
-      }
-      @if (mensajeDe('medio'); as mensaje) {
-        <p class="error" id="error-medio-productos" role="alert">{{ mensaje }}</p>
-      }
-    </fieldset>
-
-    @if (!formulario.comprobante().hidden()) {
-      <div class="campo">
-        <label for="productos-comprobante">Número de comprobante</label>
-        <input
-          id="productos-comprobante"
-          type="text"
-          autocomplete="off"
-          spellcheck="false"
-          [formField]="formulario.comprobante"
-          [attr.aria-invalid]="mensajeDe('comprobante') ? 'true' : null"
-          [attr.aria-describedby]="
-            mensajeDe('comprobante') ? 'error-comprobante-productos' : 'ayuda-comprobante-productos'
-          "
-        />
-        <p class="ayuda" id="ayuda-comprobante-productos">El cliente lo ve en su pedido.</p>
-        @if (mensajeDe('comprobante'); as mensaje) {
-          <p class="error" id="error-comprobante-productos" role="alert">{{ mensaje }}</p>
-        }
-      </div>
-    }
-
-    @if (!formulario.caja().hidden()) {
-      <app-caja-de-salida
-        campo="productos-caja"
-        [cajas]="cajas"
-        [error]="mensajeDe('caja')"
-        [formField]="formulario.caja"
-      />
-    }
+    <app-campos-de-pago
+      [campos]="formulario"
+      [cajas]="cajas"
+      [rechazo]="rechazo()"
+      [prefijo]="prefijo"
+      leyenda="Cómo se devolvió el dinero"
+      ayuda="El cliente lo ve en su pedido."
+    />
 
     <p class="importe" aria-live="polite">A devolver <strong>{{ precio(importe()) }}</strong></p>
 
