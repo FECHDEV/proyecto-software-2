@@ -174,6 +174,10 @@
         >
           Cobrar con QR
         </button>
+        <!-- RF-40: debajo de los botones, para que no se muevan al irse con el cambio de una cantidad -->
+        @if (falta()) {
+          <p class="aviso" role="alert">{{ falta() }}</p>
+        }
         <p class="solo-lectores" role="status">@if (registrando()) {Registrando la venta…}</p>
       }
     </section>

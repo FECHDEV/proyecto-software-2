@@ -210,6 +210,13 @@ dd {
 	overflow-wrap: anywhere;
 }
 
+.telefono {
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--app-area-tocable);
+	color: var(--app-acento-texto);
+}
+
 .principal {
 	@include principal.del-panel;
 

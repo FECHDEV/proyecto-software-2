@@ -8,6 +8,7 @@ import { Caja } from '../../core/modelos/caja';
 import { comoError, comoErrorApi } from '../../core/modelos/error-api';
 import { puedeEntrar } from '../../core/sesion/modulos';
 import { SesionService } from '../../core/sesion/sesion.service';
+import { FilaTocable } from '../../shared/fila-tocable/fila-tocable';
 import { fechaCorta, horaCorta } from '../../shared/formato/fechas';
 import { leerMonto, precio, problemaDelMonto } from '../../shared/formato/precios';
 import { paginaDeLaUrl } from '../../shared/navegacion/pagina-de-la-url';
@@ -19,7 +20,7 @@ import { FichaDeCaja } from './ficha-de-caja';
 // puede ver (RF-14). El Contador solo tiene la lista
 @Component({
 	selector: 'app-caja',
-	imports: [FichaDeCaja, RouterLink],
+	imports: [FichaDeCaja, FilaTocable, RouterLink],
 	templateUrl: './caja.page.html',
 	styleUrl: './caja.page.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,

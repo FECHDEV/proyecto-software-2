@@ -127,7 +127,7 @@
           </div>
           <div>
             <dt>Teléfono</dt>
-            <dd>{{ ficha.telefonoRetira }}</dd>
+            <dd><a class="telefono" [href]="'tel:' + ficha.telefonoRetira">{{ ficha.telefonoRetira }}</a></dd>
           </div>
           @if (ficha.nota) {
             <div>

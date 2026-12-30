@@ -130,6 +130,17 @@ export class VentaPage implements ConCambiosSinGuardar {
 	protected readonly registrando = signal(false);
 	protected readonly error = signal('');
 	protected readonly errorDeRecibido = signal('');
+	// RF-40: qué falta para cobrar, desde que se intenta hasta que cambia la venta
+	private readonly intento = signal(false);
+	protected readonly falta = computed(() => {
+		if (!this.intento()) {
+			return '';
+		}
+		if (this.lineas().length === 0) {
+			return 'Agregue al menos un producto.';
+		}
+		return this.hayProblemas() ? 'Corrija las cantidades marcadas.' : '';
+	});
 	// La venta con QR que espera el pago; null mientras se arma
 	protected readonly conQr = signal<Venta | null>(null);
 	protected readonly segundos = signal(0);
@@ -167,6 +178,7 @@ export class VentaPage implements ConCambiosSinGuardar {
 			return;
 		}
 		this.avisoDeLineas.set('');
+		this.intento.set(false);
 		const lineas = this.lineas();
 		const indice = lineas.findIndex((linea) => linea.producto.idProducto === producto.idProducto);
 		if (indice >= 0) {
@@ -261,6 +273,7 @@ export class VentaPage implements ConCambiosSinGuardar {
 	private olvidarAvisos(): void {
 		this.agregado.set('');
 		this.errorDeRecibido.set('');
+		this.intento.set(false);
 	}
 
 	// RF-39: el error era de lo que se escribió antes
@@ -269,9 +282,23 @@ export class VentaPage implements ConCambiosSinGuardar {
 		this.errorDeRecibido.set('');
 	}
 
+	// RF-40: en el celular la línea marcada queda lejos de los botones, así que el foco va a ella
+	private faltaAlgo(): boolean {
+		this.error.set('');
+		this.intento.set(true);
+		const marcada = this.lineas().find((linea) => this.problema(linea) !== null);
+		if (marcada !== undefined) {
+			this.enfocar(`cantidad-${marcada.producto.idProducto}`);
+		}
+		return this.falta() !== '';
+	}
+
 	// RF-5, RF-6: lo recibido no puede ser menor que el total
 	protected async cobrarEnEfectivo(): Promise<void> {
 		this.errorDeRecibido.set('');
+		if (this.faltaAlgo()) {
+			return;
+		}
 		const recibido = this.recibidoLeido();
 		if (recibido === null) {
 			this.errorDeRecibido.set('Escriba lo recibido con números, por ejemplo 100 o 100,50.');
@@ -294,6 +321,9 @@ export class VentaPage implements ConCambiosSinGuardar {
 
 	// RF-7: reserva el stock y muestra el QR; si el sistema de pago no lo generó, la venta ya se canceló
 	protected async cobrarConQr(): Promise<void> {
+		if (this.faltaAlgo()) {
+			return;
+		}
 		const venta = await this.registrar('QR', null);
 		if (venta !== null) {
 			this.avisoDelPago.set('');

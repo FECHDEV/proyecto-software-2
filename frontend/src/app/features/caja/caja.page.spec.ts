@@ -142,6 +142,17 @@ describe('Caja', () => {
     await esperar();
   }
 
+  it('RF-18: el cierre va después del movimiento, y destacado solo si no hay otra cosa que hacer', async () => {
+    await abrir('/caja', 'EMPLEADO', conCaja());
+    const titulos = Array.from(pantalla().querySelectorAll('.columnas h2')).map((cada) => cada.textContent?.trim());
+    expect(titulos).toEqual(['La cuenta', 'Retiro o ingreso', 'Cerrar la caja']);
+    const cerrar = () => campo('caja-contado').closest('form')!.querySelector('button')!;
+    expect(cerrar().className).toBe('secundario');
+
+    await abrir('/caja', 'EMPLEADO', conCaja({ sirveHoy: false }));
+    expect(cerrar().className).toBe('principal');
+  });
+
   it('RF-1: abre con el monto contado, y 0 vale', async () => {
     await abrir();
     await enviar('monto-inicial');

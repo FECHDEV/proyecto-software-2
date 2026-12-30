@@ -263,6 +263,8 @@ describe('DespachoPedidoPage', () => {
     expect(pantalla().querySelector('.estado')?.textContent?.trim()).toBe('Pagado');
     expect(texto()).toContain('José Pérez');
     expect(texto()).toContain('71234567');
+    // HU-17 RF-13
+    expect(pantalla().querySelector('a[href="tel:71234567"]')).not.toBeNull();
     expect(texto()).toContain('Paso a la tarde');
     expect(texto()).toContain('Ana Paz');
     expect(texto()).toContain('ana@mail.com');
