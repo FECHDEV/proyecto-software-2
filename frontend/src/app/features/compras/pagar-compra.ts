@@ -9,7 +9,7 @@ import { Compra } from '../../core/modelos/compra';
 import { ErrorApi } from '../../core/modelos/error-api';
 import { precio } from '../../shared/formato/precios';
 import { primerCampoRechazado } from '../../shared/formularios/primer-campo-con-error';
-import { CAMPOS_DEL_PAGO, CamposDePago, comoDatosDePago, DatosDelPago, reglasDelPago, SIN_PAGO } from './campos-de-pago';
+import { CAMPOS_DEL_PAGO, CamposDePago, comoDatosDePago, DatosDelPago, reglasDelPago, SIN_PAGO } from '../../core/formularios/campos-de-pago';
 
 // Registrar el pago entero de una compra «Por pagar» (HU-32 RF-13 a RF-16). Lo abre la ficha, solo para el Administrador
 @Component({

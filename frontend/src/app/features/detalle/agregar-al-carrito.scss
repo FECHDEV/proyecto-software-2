@@ -1,5 +1,7 @@
 // La cantidad y el botón principal de la tienda en una fila, bajo la
 // disponibilidad (DESIGN.md → Buttons, Inputs)
+@use '../../../styles/principal';
+
 :host {
 	// Mide su columna: con container-type y sin estirarse, en la columna del detalle (flex-start) quedaba en 0 px
 	align-self: stretch;
@@ -84,21 +86,7 @@ input[aria-invalid='true'] {
 
 // La acción principal de la tienda: amarilla, en sesgo, con el texto derecho
 .principal {
-	min-height: var(--app-area-tocable);
-	padding: 0 var(--app-espacio-6);
-	border: 0;
-	border-radius: var(--app-radio-control);
-	background: var(--app-ambar);
-	color: var(--app-sobre-ambar);
-	font-family: var(--app-familia-titulos);
-	font-size: 20px;
-	font-weight: 800;
-	text-transform: uppercase;
-	cursor: pointer;
-	transform: skewX(var(--app-sesgo));
-	transition:
-		background-color var(--app-transicion),
-		transform var(--app-duracion-rapida) var(--app-curva-salida);
+	@include principal.de-la-tienda;
 }
 
 .principal span {
@@ -106,22 +94,11 @@ input[aria-invalid='true'] {
 	white-space: nowrap;
 	align-items: center;
 	gap: var(--app-espacio-2);
-	transform: skewX(calc(var(--app-sesgo) * -1));
 }
 
 .principal svg {
 	width: var(--app-icono);
 	height: var(--app-icono);
-}
-
-@media (hover: hover) and (pointer: fine) {
-	.principal:hover:not([disabled]) {
-		background: var(--app-ambar-fuerte);
-	}
-}
-
-.principal:active:not([disabled]) {
-	transform: skewX(var(--app-sesgo)) scale(0.96);
 }
 
 // Desactivado (agotado o agregando): costura punteada y opacidad, sin cambiar de color

@@ -4,6 +4,7 @@
 // el carrito y la lista de pedidos, y «Cobrar en efectivo» es la acción
 // principal en amarillo
 @use '../../../styles/controles';
+@use '../../../styles/principal';
 
 :host {
 	display: flex;
@@ -223,25 +224,11 @@ input[aria-invalid='true'] {
 }
 
 .principal {
+	@include principal.del-panel;
+
 	min-height: 52px;
 	padding: 0 var(--app-espacio-8);
-	border: 0;
-	background: var(--app-ambar);
-	color: var(--app-sobre-ambar);
-	font-family: var(--app-familia-titulos);
 	font-size: 22px;
-	font-weight: 800;
-	text-transform: uppercase;
-	cursor: pointer;
-	transition:
-		background-color var(--app-transicion),
-		transform var(--app-duracion-rapida) var(--app-curva-salida);
-}
-
-@media (hover: hover) and (pointer: fine) {
-	.principal:hover:not([aria-disabled='true']) {
-		background: var(--app-ambar-fuerte);
-	}
 }
 
 .principal:active:not([aria-disabled='true']) {

@@ -20,6 +20,6 @@ public record PagoCompraRequest(
 		Long idCaja) {
 
 	public PagoCompraRequest {
-		comprobante = comprobante == null || comprobante.isBlank() ? null : comprobante.strip();
+		comprobante = Textos.limpio(comprobante);
 	}
 }

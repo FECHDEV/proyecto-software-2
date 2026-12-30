@@ -1,69 +1,15 @@
-// Formulario y botones de _formulario.scss; acá la lista de categorías
+// El formulario, los botones y la lista, de _tarjetas.scss; acá lo propio de cada categoría
 @use '../../../styles/archivo';
-@use '../../../styles/formulario';
 @use '../../../styles/pagina';
+@use '../../../styles/tarjetas';
 
 :host {
 	@include pagina.pagina-angosta(720px);
-	display: flex;
-	flex-direction: column;
-	gap: var(--app-espacio-6);
-}
-
-h1 {
-	font-size: 34px;
-}
-
-h2 {
-	font-size: 22px;
-}
-
-// La tarjeta del formulario ocupa todo el ancho de la pantalla
-.tarjeta {
-	max-width: none;
-	margin: 0;
-}
-
-.acciones {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--app-espacio-3);
-}
-
-.boton.secundario {
-	display: inline-flex;
-	align-items: center;
-	background: transparent;
-	border-color: var(--app-borde-control);
-	color: var(--app-texto);
-	cursor: pointer;
-}
-
-.boton.secundario:hover:not([disabled]) {
-	background: var(--app-superficie-alta);
-}
-
-.boton.peligro {
-	color: var(--app-error);
-}
-
-.lista {
-	display: flex;
-	flex-direction: column;
-	gap: var(--app-espacio-3);
-	margin: 0;
-	padding: 0;
-	list-style: none;
 }
 
 .categoria {
 	display: grid;
 	grid-template-columns: 64px minmax(0, 1fr);
-	gap: var(--app-espacio-3) var(--app-espacio-4);
-	padding: var(--app-espacio-4);
-	border: 1px solid var(--app-borde);
-	border-radius: var(--app-radio);
-	background: var(--app-superficie);
 }
 
 // Oculta: el estado se lee también en el texto, no solo en el color
@@ -94,26 +40,15 @@ h2 {
 }
 
 .datos {
-	min-width: 0;
 	display: flex;
 	flex-direction: column;
 	gap: var(--app-espacio-1);
 }
 
-.nombre {
-	margin: 0;
-	font-family: var(--app-familia-titulos);
-	font-size: 20px;
-	font-weight: 700;
-	overflow-wrap: anywhere;
-}
-
-.descripcion,
-.detalle {
+.descripcion {
 	margin: 0;
 	color: var(--app-texto-suave);
 	font-size: 14px;
-	overflow-wrap: anywhere;
 }
 
 .detalle {
@@ -130,13 +65,5 @@ h2 {
 
 .botones {
 	grid-column: 1 / -1;
-	display: flex;
-	flex-wrap: wrap;
 	gap: var(--app-espacio-2);
-}
-
-.cargando,
-.vacio {
-	margin: 0;
-	color: var(--app-texto-suave);
 }

@@ -9,51 +9,15 @@
       Anote la devolución cuando el dinero ya esté devuelto: el sistema no hace la transferencia. No se puede deshacer.
     </p>
 
-    <fieldset [attr.aria-describedby]="mensajeDe('medio') ? 'error-medio' : null">
-      <legend>Cómo se devolvió</legend>
-      @for (medio of medios; track medio) {
-        <label class="opcion">
-          <input
-            type="radio"
-            [id]="$first ? 'devolucion-medio' : 'devolucion-medio-' + medio"
-            [value]="medio"
-            [formField]="formulario.medio"
-          />
-          {{ nombresDeMedio[medio] }}
-        </label>
-      }
-      @if (mensajeDe('medio'); as mensaje) {
-        <p class="error" id="error-medio" role="alert">{{ mensaje }}</p>
-      }
-    </fieldset>
-
-    @if (!formulario.comprobante().hidden()) {
-      <div class="campo">
-        <label for="devolucion-comprobante">Número de comprobante</label>
-        <input
-          id="devolucion-comprobante"
-          type="text"
-          autocomplete="off"
-          spellcheck="false"
-          [formField]="formulario.comprobante"
-          [attr.aria-invalid]="mensajeDe('comprobante') ? 'true' : null"
-          [attr.aria-describedby]="mensajeDe('comprobante') ? 'error-comprobante' : 'ayuda-comprobante'"
-        />
-        <p class="ayuda" id="ayuda-comprobante">El cliente lo ve en su pedido.</p>
-        @if (mensajeDe('comprobante'); as mensaje) {
-          <p class="error" id="error-comprobante" role="alert">{{ mensaje }}</p>
-        }
-      </div>
-    }
-
-    @if (!formulario.caja().hidden()) {
-      <app-caja-de-salida
-        campo="devolucion-caja"
-        [cajas]="cajas"
-        [error]="mensajeDe('caja')"
-        [formField]="formulario.caja"
-      />
-    }
+    <app-campos-de-pago
+      [campos]="formulario"
+      [cajas]="cajas"
+      [rechazo]="rechazo()"
+      [prefijo]="prefijo"
+      leyenda="Cómo se devolvió"
+      [medios]="['TRANSFERENCIA', 'EFECTIVO']"
+      ayuda="El cliente lo ve en su pedido."
+    />
 
     <div class="campo">
       <label for="devolucion-nota">Nota (opcional)</label>

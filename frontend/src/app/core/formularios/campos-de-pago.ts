@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, input, Resource } from '@angular/core';
 import { FieldTree, FormField, SchemaPathTree } from '@angular/forms/signals';
 
-import { mensajeDelCampo } from '../../core/api/mensajes-error';
-import { reglasDelDinero } from '../../core/formularios/reglas-del-dinero';
-import { DatosDePago } from '../../core/modelos/compra';
-import { NOMBRES_DE_MEDIO_DE_DEVOLUCION } from '../../core/modelos/despacho';
-import { ErrorApi } from '../../core/modelos/error-api';
-import { MedioDeDevolucion } from '../../core/modelos/pedido';
+import { mensajeDelCampo } from '../api/mensajes-error';
+import { reglasDelDinero } from './reglas-del-dinero';
+import { DatosDePago } from '../modelos/compra';
+import { NOMBRES_DE_MEDIO_DE_DEVOLUCION } from '../modelos/despacho';
+import { ErrorApi } from '../modelos/error-api';
+import { MedioDeDevolucion } from '../modelos/pedido';
 import { CajaDeSalida, idDeCaja, OpcionDeCaja } from '../../shared/caja-de-salida/caja-de-salida';
 
 export interface DatosDelPago {
@@ -30,14 +30,15 @@ export function comoDatosDePago({ medio, comprobante, caja }: DatosDelPago): Dat
 	};
 }
 
-// Cómo se pagó una compra (HU-32 RF-11, RF-14, RF-15), igual al registrarla al contado y al pagar una a crédito
+// Cómo salió el dinero, igual al registrar una compra y al pagarla (HU-32 RF-11, RF-14, RF-15) y en las devoluciones
+// (HU-25 RF-3, HU-26 RF-3)
 @Component({
 	selector: 'app-campos-de-pago',
 	imports: [CajaDeSalida, FormField],
 	template: `
 		<fieldset [attr.aria-describedby]="mensajeDe('medio') ? id('error-medio') : null">
-			<legend>Cómo se pagó</legend>
-			@for (medio of medios; track medio) {
+			<legend>{{ leyenda() }}</legend>
+			@for (medio of medios(); track medio) {
 				<label class="opcion">
 					<input
 						type="radio"
@@ -62,8 +63,13 @@ export function comoDatosDePago({ medio, comprobante, caja }: DatosDelPago): Dat
 					spellcheck="false"
 					[formField]="campos().comprobante"
 					[attr.aria-invalid]="mensajeDe('comprobante') ? 'true' : null"
-					[attr.aria-describedby]="mensajeDe('comprobante') ? id('error-comprobante') : null"
+					[attr.aria-describedby]="
+						mensajeDe('comprobante') ? id('error-comprobante') : ayuda() ? id('ayuda-comprobante') : null
+					"
 				/>
+				@if (ayuda()) {
+					<p class="ayuda" [id]="id('ayuda-comprobante')">{{ ayuda() }}</p>
+				}
 				@if (mensajeDe('comprobante'); as mensaje) {
 					<p class="error" [id]="id('error-comprobante')" role="alert">{{ mensaje }}</p>
 				}
@@ -82,12 +88,16 @@ export function comoDatosDePago({ medio, comprobante, caja }: DatosDelPago): Dat
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CamposDePago {
-	readonly campos = input.required<FieldTree<DatosDelPago>>();
+	// Los tres del formulario de la pantalla, que puede tener más
+	readonly campos = input.required<{ readonly [C in keyof DatosDelPago]: FieldTree<DatosDelPago[C], string> }>();
 	readonly cajas = input.required<Resource<readonly OpcionDeCaja[] | undefined>>();
 	readonly rechazo = input.required<ErrorApi | null>();
 	readonly prefijo = input.required<string>();
+	readonly leyenda = input('Cómo se pagó');
+	readonly medios = input<readonly MedioDeDevolucion[]>(['EFECTIVO', 'TRANSFERENCIA']);
+	// Debajo del comprobante
+	readonly ayuda = input('');
 
-	protected readonly medios = ['EFECTIVO', 'TRANSFERENCIA'] as const;
 	protected readonly nombresDeMedio = NOMBRES_DE_MEDIO_DE_DEVOLUCION;
 
 	protected id(nombre: string): string {

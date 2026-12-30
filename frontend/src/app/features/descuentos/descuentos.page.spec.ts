@@ -136,7 +136,7 @@ describe('DescuentosPage', () => {
 
   function fila(nombre: string): HTMLElement {
     const encontrada = Array.from(pantalla().querySelectorAll<HTMLElement>('.descuento')).find((cada) =>
-      cada.querySelector('.objetivo')?.textContent?.includes(nombre),
+      cada.querySelector('.nombre')?.textContent?.includes(nombre),
     );
     if (encontrada === undefined) {
       throw new Error(`No hay fila de ${nombre}`);

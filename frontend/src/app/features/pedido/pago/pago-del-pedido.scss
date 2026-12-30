@@ -1,6 +1,8 @@
 // El pago en la placa de lona (DESIGN.md): el QR oscuro sobre claro en
 // cualquier tema, «Pagar con QR» amarillo y en sesgo como toda acción
 // principal; la herramienta de pruebas, aparte y cosida con línea punteada
+@use '../../../../styles/principal';
+
 :host {
 	display: block;
 }
@@ -85,35 +87,12 @@ app-codigo-qr {
 
 // La acción principal de la tienda: amarilla, en sesgo, con el texto derecho
 .principal {
+	@include principal.de-la-tienda;
+
 	align-self: flex-start;
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
 	min-height: 52px;
 	margin-inline: var(--app-espacio-2);
-	padding: 0 var(--app-espacio-6);
-	border: 0;
-	border-radius: var(--app-radio-control);
-	background: var(--app-ambar);
-	color: var(--app-sobre-ambar);
-	font-family: var(--app-familia-titulos);
 	font-size: 22px;
-	font-weight: 800;
-	text-transform: uppercase;
-	cursor: pointer;
-	transform: skewX(var(--app-sesgo));
-	transition:
-		background-color var(--app-transicion),
-		transform var(--app-duracion-rapida) var(--app-curva-salida);
-}
-
-.principal span {
-	display: inline-flex;
-	transform: skewX(calc(var(--app-sesgo) * -1));
-}
-
-.principal:active {
-	transform: skewX(var(--app-sesgo)) scale(0.97);
 }
 
 .secundario {
@@ -128,10 +107,6 @@ app-codigo-qr {
 }
 
 @media (hover: hover) and (pointer: fine) {
-	.principal:hover {
-		background: var(--app-ambar-fuerte);
-	}
-
 	.secundario:hover {
 		box-shadow: inset 0 0 0 2px currentColor;
 	}

@@ -84,16 +84,10 @@ public class CompraService {
 	@Transactional(readOnly = true)
 	public PaginaResponse<CompraResumenResponse> lista(Long idProveedor, FiltroDeCompras filtro, int pagina) {
 		LocalDate hoy = LocalDate.now(clock);
-		Page<Compra> compras = pagina(idProveedor, filtro, hoy, Busquedas.paginaValida(pagina, POR_PAGINA));
-		if (compras.isEmpty() && compras.getTotalPages() > 0) { // después de la última, la última
-			compras = pagina(idProveedor, filtro, hoy, compras.getTotalPages() - 1);
-		}
+		Page<Compra> compras = Busquedas.hastaLaUltima(pagina, POR_PAGINA,
+				cual -> compraRepository.lista(idProveedor, filtro == null ? null : filtro.estado(),
+						filtro == FiltroDeCompras.VENCIDAS, hoy, cual));
 		return PaginaResponse.from(compras, compra -> CompraResumenResponse.from(compra, hoy));
-	}
-
-	private Page<Compra> pagina(Long idProveedor, FiltroDeCompras filtro, LocalDate hoy, int pagina) {
-		return compraRepository.lista(idProveedor, filtro == null ? null : filtro.estado(),
-				filtro == FiltroDeCompras.VENCIDAS, hoy, PageRequest.of(pagina, POR_PAGINA));
 	}
 
 	@Transactional(readOnly = true)

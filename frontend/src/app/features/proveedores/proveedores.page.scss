@@ -1,12 +1,9 @@
-// Formulario y botones de _formulario.scss, como «Categorías»; acá la lista de proveedores
-@use '../../../styles/formulario';
+// El formulario, los botones y la lista, de _tarjetas.scss; acá lo propio de cada proveedor
 @use '../../../styles/pagina';
+@use '../../../styles/tarjetas';
 
 :host {
 	@include pagina.pagina-angosta(860px);
-	display: flex;
-	flex-direction: column;
-	gap: var(--app-espacio-6);
 }
 
 .cabecera {
@@ -21,11 +18,6 @@ h1 {
 	margin: 0;
 }
 
-h2 {
-	font-size: 22px;
-	overflow-wrap: anywhere;
-}
-
 p {
 	margin: 0;
 }
@@ -38,66 +30,14 @@ p {
 	font-weight: 600;
 }
 
-// La tarjeta del formulario ocupa todo el ancho de la pantalla
-.tarjeta {
-	max-width: none;
-	margin: 0;
-}
-
-.acciones,
-.botones {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--app-espacio-3);
-}
-
-.boton.secundario {
-	display: inline-flex;
-	align-items: center;
-	background: transparent;
-	border-color: var(--app-borde-control);
-	color: var(--app-texto);
-	text-decoration: none;
-	cursor: pointer;
-
-	&:hover {
-		background: var(--app-superficie-alta);
-	}
-}
-
-.lista {
-	display: flex;
-	flex-direction: column;
-	gap: var(--app-espacio-3);
-	margin: 0;
-	padding: 0;
-	list-style: none;
-}
-
 .proveedor {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) auto;
-	gap: var(--app-espacio-3) var(--app-espacio-4);
-	padding: var(--app-espacio-4);
-	border: 1px solid var(--app-borde);
-	border-radius: var(--app-radio);
-	background: var(--app-superficie);
 }
 
 // El estado se lee también en el rótulo, no solo en el borde
-.inactivo {
+.proveedor.inactivo {
 	border-style: dashed;
-}
-
-.datos {
-	min-width: 0;
-	overflow-wrap: anywhere;
-}
-
-.nombre {
-	font-family: var(--app-familia-titulos);
-	font-size: 20px;
-	font-weight: 700;
 }
 
 .rotulo {
@@ -107,18 +47,17 @@ p {
 	text-transform: uppercase;
 }
 
-.detalle,
 .vacio,
 .cargando {
-	color: var(--app-texto-suave);
 	font-size: 14px;
+}
 
-	a {
-		display: inline-flex;
-		align-items: center;
-		min-height: var(--app-area-tocable);
-		color: var(--app-acento-texto);
-	}
+.detalle a,
+.vacio a {
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--app-area-tocable);
+	color: var(--app-acento-texto);
 }
 
 .deuda {
@@ -143,6 +82,10 @@ p {
 // Vacía no suma un hueco, y sigue anunciando
 .avisos:not(:has(.hecho)) {
 	position: absolute;
+}
+
+.boton {
+	text-decoration: none;
 }
 
 .botones {

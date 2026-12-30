@@ -15,7 +15,6 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -96,12 +95,8 @@ public class DespachoService {
 		Long numero = patron != null && recortado.strip().matches("\\d{1,18}") ? Long.valueOf(recortado.strip()) : null;
 		Sort orden = POR_ENTREGAR.containsAll(filtro) ? Sort.by("pagado", "idPedido")
 				: Sort.by(Sort.Direction.DESC, "confirmado", "idPedido");
-		Page<FilaDeDespacho> filas = pedidoRepository.despacho(filtro, deCanal, patron, numero,
-				PageRequest.of(Busquedas.paginaValida(pagina, POR_PAGINA), POR_PAGINA, orden));
-		if (filas.isEmpty() && filas.getTotalPages() > 0) { // después de la última, la última
-			filas = pedidoRepository.despacho(filtro, deCanal, patron, numero,
-					PageRequest.of(filas.getTotalPages() - 1, POR_PAGINA, orden));
-		}
+		Page<FilaDeDespacho> filas = Busquedas.hastaLaUltima(pagina, POR_PAGINA,
+				cual -> pedidoRepository.despacho(filtro, deCanal, patron, numero, cual.withSort(orden)));
 		return PaginaResponse.from(filas, fila -> new PedidoDespachoResumenResponse(fila.idPedido(), fila.estado(),
 				fila.confirmado(), fila.pagado(), fila.nombreRetira(), fila.cantidadProductos(), fila.total(),
 				fila.canal(), fila.envio(), fila.transporte() != null));

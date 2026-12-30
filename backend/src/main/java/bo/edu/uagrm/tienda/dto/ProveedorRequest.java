@@ -27,14 +27,10 @@ public record ProveedorRequest(
 		String nota) {
 
 	public ProveedorRequest {
-		nombre = limpio(nombre);
-		contacto = limpio(contacto);
-		telefono = limpio(telefono);
-		nit = limpio(nit);
-		nota = limpio(nota);
-	}
-
-	private static String limpio(String texto) {
-		return texto == null || texto.isBlank() ? null : texto.strip();
+		nombre = Textos.limpio(nombre);
+		contacto = Textos.limpio(contacto);
+		telefono = Textos.limpio(telefono);
+		nit = Textos.limpio(nit);
+		nota = Textos.limpio(nota);
 	}
 }

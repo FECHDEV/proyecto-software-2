@@ -720,7 +720,7 @@ describe('DespachoPedidoPage', () => {
     await registrar();
 
     expect(formulario().open).toBe(true);
-    expect(formulario().querySelector('#error-comprobante')?.textContent).toContain('60 caracteres');
+    expect(formulario().querySelector('#devolucion-error-comprobante')?.textContent).toContain('60 caracteres');
   });
 
   // HU-25 RF-3 (revisión de código): un comprobante cortado sin aviso no se podría corregir. El tope no va en el

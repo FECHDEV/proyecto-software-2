@@ -1,6 +1,8 @@
 // El carrito en el mundo «Letrero de ruta» (DESIGN.md): una lista de placas,
 // una por producto, con la foto sobre blanco, el precio en condensada y la
 // cantidad a mano; abajo, el total grande
+@use '../../../styles/principal';
+
 :host {
 	display: flex;
 	flex-direction: column;
@@ -304,7 +306,6 @@ input[aria-invalid='true'] {
 	.siguiente .principal {
 		flex: 1;
 		margin-inline: var(--app-espacio-2);
-		justify-content: center;
 	}
 
 	.nota {
@@ -357,22 +358,7 @@ input[aria-invalid='true'] {
 
 // La acción principal de la tienda: amarilla, en sesgo, con el texto derecho
 .principal {
-	display: inline-flex;
-	align-items: center;
-	min-height: var(--app-area-tocable);
-	padding: 0 var(--app-espacio-6);
-	background: var(--app-ambar);
-	color: var(--app-sobre-ambar);
-	font-family: var(--app-familia-titulos);
-	font-size: 20px;
-	font-weight: 800;
-	text-decoration: none;
-	text-transform: uppercase;
-	transform: skewX(var(--app-sesgo));
-}
-
-.principal span {
-	transform: skewX(calc(var(--app-sesgo) * -1));
+	@include principal.en-sesgo;
 }
 
 .secundario {

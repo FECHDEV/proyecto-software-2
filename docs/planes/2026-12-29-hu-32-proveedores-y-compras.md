@@ -92,7 +92,7 @@ Las de `docs/flujo-sdd.md`, con `/security-review` (dinero y costos) y la
   Diez corregidos acá: un DTO repetido, un método de más, los estilos de las fichas,
   la capa `DialogoDeFicha` y ayudas repetidas. Quedan cinco para otro PR, porque
   tocan pantallas de otras historias: la paginación «después de la última», `limpio`
-  en los DTO, los campos del dinero de las devoluciones y dos grupos de estilos.
+  en los DTO, los campos del dinero de las devoluciones y dos grupos de estilos. *30/12/2026:* hechos.
 - **`/security-review`** (dedicada, un subagente): sin hallazgos altos ni medios.
 - **Auditoría de `impeccable`,** a mano con su guía, sin su programa: axe en los dos
   temas, teclado, títulos y blancos táctiles. Corregido: el teléfono del proveedor

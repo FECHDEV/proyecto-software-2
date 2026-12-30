@@ -1,6 +1,7 @@
 // El comprobante del Cliente (HU-14 RF-10): el ticket (shared/ticket) al centro,
 // con los botones encima, que no salen al imprimir. Como el del mostrador
 @use '../../../styles/controles';
+@use '../../../styles/principal';
 
 :host {
 	display: flex;
@@ -27,23 +28,7 @@ a.secundario {
 }
 
 .principal {
-	min-height: var(--app-area-tocable);
-	padding: 0 var(--app-espacio-6);
-	border: 0;
-	background: var(--app-ambar);
-	color: var(--app-sobre-ambar);
-	font-family: var(--app-familia-titulos);
-	font-size: 20px;
-	font-weight: 800;
-	text-transform: uppercase;
-	cursor: pointer;
-	transition: background-color var(--app-transicion);
-}
-
-@media (hover: hover) and (pointer: fine) {
-	.principal:hover {
-		background: var(--app-ambar-fuerte);
-	}
+	@include principal.del-panel;
 }
 
 .sin-comprobante {

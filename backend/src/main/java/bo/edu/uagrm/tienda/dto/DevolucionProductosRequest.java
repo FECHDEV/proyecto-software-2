@@ -41,7 +41,7 @@ public record DevolucionProductosRequest(
 
 	public DevolucionProductosRequest {
 		motivo = motivo == null ? null : motivo.strip();
-		comprobante = comprobante == null || comprobante.isBlank() ? null : comprobante.strip();
+		comprobante = Textos.limpio(comprobante);
 	}
 
 	// vuelveALaVenta: falso si está dañado; sin decirlo no se registra

@@ -2,6 +2,8 @@
 // placa de lona con lo que se compra y el total grande; a la derecha dónde se
 // retira y quién, con la acción principal amarilla al final. En el celular,
 // una columna en el mismo orden
+@use '../../../styles/principal';
+
 :host {
 	display: flex;
 	flex-direction: column;
@@ -239,25 +241,7 @@ textarea {
 
 // La acción principal de la tienda: amarilla, en sesgo, con el texto derecho
 .principal {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	min-height: var(--app-area-tocable);
-	padding: 0 var(--app-espacio-6);
-	border: 0;
-	border-radius: var(--app-radio-control);
-	background: var(--app-ambar);
-	color: var(--app-sobre-ambar);
-	font-family: var(--app-familia-titulos);
-	font-size: 20px;
-	font-weight: 800;
-	text-decoration: none;
-	text-transform: uppercase;
-	cursor: pointer;
-	transform: skewX(var(--app-sesgo));
-	transition:
-		background-color var(--app-transicion),
-		transform var(--app-duracion-rapida) var(--app-curva-salida);
+	@include principal.de-la-tienda;
 }
 
 // Las puntas del sesgo no se salen del formulario
@@ -268,21 +252,6 @@ form .principal {
 	// «Confirmar e ir a pagar» entra en un renglón a 320 px
 	padding-inline: var(--app-espacio-2);
 	font-size: 22px;
-}
-
-.principal span {
-	display: inline-flex;
-	transform: skewX(calc(var(--app-sesgo) * -1));
-}
-
-@media (hover: hover) and (pointer: fine) {
-	.principal:hover {
-		background: var(--app-ambar-fuerte);
-	}
-}
-
-.principal:active {
-	transform: skewX(var(--app-sesgo)) scale(0.97);
 }
 
 // Confirmando: no se deshabilita (no pierde el foco), solo se apaga
