@@ -1,0 +1,10 @@
+// La fila entera lleva a su ficha (shared/fila-tocable): la mano y el fondo lo dicen. Después de _lista.scss
+tr[appFilaTocable] {
+	cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	tr[appFilaTocable]:hover {
+		background: var(--app-superficie);
+	}
+}

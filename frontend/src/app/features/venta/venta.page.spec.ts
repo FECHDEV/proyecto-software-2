@@ -331,6 +331,26 @@ describe('VentaPage', () => {
     expect(ventas.registrar).not.toHaveBeenCalled();
   });
 
+  // HU-23 RF-40
+  it('cobrar sin poder dice qué falta, y se va al corregirlo', async () => {
+    await abrir();
+    const aviso = (): string => pantalla().querySelector('.cobro [role=alert]')?.textContent?.trim() ?? '';
+    for (const boton of ['Cobrar con QR', 'Cobrar en efectivo']) {
+      await tocar(boton);
+      expect(aviso()).toBe('Agregue al menos un producto.');
+    }
+    await tocarProducto('Martillo');
+    expect(aviso()).toBe('');
+
+    await escribirCantidad(0, '0');
+    await tocar('Cobrar con QR');
+    expect(aviso()).toBe('Corrija las cantidades marcadas.');
+    expect(document.activeElement).toBe(lineas()[0].querySelector('input'));
+    await escribirCantidad(0, '1');
+    expect(aviso()).toBe('');
+    expect(ventas.registrar).not.toHaveBeenCalled();
+  });
+
   // HU-23 RF-39
   it('dice cuánto falta antes de cobrar, y el error se va al corregir', async () => {
     await abrir();

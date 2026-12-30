@@ -1,0 +1,33 @@
+:host {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--app-espacio-4);
+	padding: var(--app-espacio-1) var(--app-espacio-4);
+	border: 1px solid var(--app-borde);
+	background: var(--app-superficie);
+}
+
+span {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+button {
+	flex-shrink: 0;
+	min-height: var(--app-area-tocable);
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--app-acento-texto);
+	font: inherit;
+	font-weight: 700;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+	cursor: pointer;
+}
+
+button[aria-disabled='true'] {
+	opacity: 0.6;
+	cursor: progress;
+}

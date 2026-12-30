@@ -7,6 +7,7 @@ import { errorDeLectura } from '../../core/api/error-de-lectura';
 import { ProveedoresService } from '../../core/api/proveedores.service';
 import { FILTROS_DE_COMPRAS, FiltrosDeCompras, NOMBRES_DE_FILTRO_DE_COMPRAS } from '../../core/modelos/compra';
 import { SesionService } from '../../core/sesion/sesion.service';
+import { FilaTocable } from '../../shared/fila-tocable/fila-tocable';
 import { fechaCorta } from '../../shared/formato/fechas';
 import { precio } from '../../shared/formato/precios';
 import { idDeLaUrl } from '../../shared/navegacion/id-de-la-url';
@@ -17,7 +18,7 @@ import { estadoDeCompra } from './estado-de-compra';
 // Las compras, la más reciente primero (HU-32 RF-23). Los filtros y la página viven en la dirección, como en los pedidos
 @Component({
 	selector: 'app-compras',
-	imports: [RouterLink],
+	imports: [FilaTocable, RouterLink],
 	templateUrl: './compras.page.html',
 	styleUrl: './compras.page.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,

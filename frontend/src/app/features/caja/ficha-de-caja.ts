@@ -106,6 +106,11 @@ export class FichaDeCaja {
 	protected readonly noCoincide = linkedSignal({ source: this.idCaja, computation: () => false });
 
 	protected readonly estado = computed(() => estadoDeCaja(this.caja()));
+	// RF-5: solo su dueño, en la de hoy. Con eso para hacer, el cierre va sin destacar (RF-18)
+	protected readonly anota = computed(() => {
+		const { cerrada, propia, sirveHoy } = this.caja();
+		return cerrada === null && propia && sirveHoy;
+	});
 	protected readonly conceptos = computed(() => {
 		const totales = this.caja().totales;
 		return totales === null ? [] : conceptosDe(totales);

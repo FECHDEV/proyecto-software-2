@@ -64,6 +64,7 @@ class CarritoFalso {
     this.responder({ ...CON_DOS, lineas: CON_DOS.lineas.filter((cada) => cada.idProducto !== idProducto) }),
   );
   readonly vaciar = vi.fn(() => this.responder(VACIO));
+  readonly agregar = vi.fn((_idProducto: number, _cantidad: number) => this.responder(CON_DOS));
 
   private responder(carrito: Carrito): Promise<Carrito> {
     this.carrito.value.set(carrito);
@@ -355,6 +356,81 @@ describe('CarritoPage', () => {
 
     expect(carrito.quitar).toHaveBeenCalledWith(7);
     expect(textoDe(pantalla().querySelector('.lineas'))).not.toContain('Martillo');
+  });
+
+  // HU-11 RF-17
+  it('deshacer devuelve lo quitado con su cantidad', async () => {
+    await abrir();
+    boton('Quitar', fila('Cable')).click();
+    await harness.fixture.whenStable();
+    expect(textoDe(pantalla().querySelector('app-producto-quitado'))).toContain('Se quitó Cable');
+
+    // Dos toques seguidos no lo suman dos veces
+    const deshacer = boton('Deshacer');
+    deshacer.click();
+    deshacer.click();
+    await harness.fixture.whenStable();
+
+    expect(carrito.agregar).toHaveBeenCalledExactlyOnceWith(9, 2.5);
+    expect(fila('Cable')).toBeDefined();
+    expect(pantalla().querySelector('app-producto-quitado')).toBeNull();
+    expect(textoDe(pantalla().querySelector('[role=status]'))).toContain('Cable volvió al carrito.');
+    expect(document.activeElement).toBe(pantalla().querySelector('h1'));
+  });
+
+  it('el aviso de deshacer se va al cambiar otra cosa del carrito', async () => {
+    await abrir();
+    boton('Quitar', fila('Cable')).click();
+    await harness.fixture.whenStable();
+    boton('Sumar', fila('Martillo')).click();
+    await harness.fixture.whenStable();
+    expect(pantalla().querySelector('app-producto-quitado')).toBeNull();
+  });
+
+  it('si cambia otra cosa mientras se quita, el aviso no aparece', async () => {
+    await abrir();
+    let responder = (_: Carrito): void => {};
+    carrito.quitar.mockReturnValueOnce(new Promise((listo) => (responder = listo)));
+    boton('Quitar', fila('Cable')).click();
+    boton('Sumar', fila('Martillo')).click();
+    await harness.fixture.whenStable();
+    responder({ ...CON_DOS, lineas: [CON_DOS.lineas[0]] });
+    carrito.carrito.value.set({ ...CON_DOS, lineas: [CON_DOS.lineas[0]] });
+    await harness.fixture.whenStable();
+    expect(pantalla().querySelector('app-producto-quitado')).toBeNull();
+  });
+
+  it('mientras vuelve a pedir el carrito no deshace', async () => {
+    await abrir();
+    boton('Quitar', fila('Cable')).click();
+    await harness.fixture.whenStable();
+    carrito.carrito.isLoading.set(true);
+    await harness.fixture.whenStable();
+    boton('Deshacer').click();
+    expect(carrito.agregar).not.toHaveBeenCalled();
+  });
+
+  it('lo que ya no se puede comprar se quita sin ofrecer deshacer', async () => {
+    await abrir({ ...CON_DOS, lineas: [linea({ estado: 'AGOTADO', subtotal: null }), CON_DOS.lineas[1]] });
+    boton('Quitar', fila('Martillo')).click();
+    await harness.fixture.whenStable();
+    expect(pantalla().querySelector('app-producto-quitado')).toBeNull();
+  });
+
+  it('si no se puede deshacer dice por qué y vuelve a pedir el carrito', async () => {
+    await abrir();
+    boton('Quitar', fila('Martillo')).click();
+    await harness.fixture.whenStable();
+    carrito.carrito.reload.mockClear();
+    carrito.agregar.mockReturnValueOnce(Promise.reject({ status: 0, detail: '', codigo: 'SIN_CONEXION' }));
+    boton('Deshacer').click();
+    await harness.fixture.whenStable();
+    expect(pantalla().querySelector('.aviso')).not.toBeNull();
+    expect(carrito.carrito.reload).toHaveBeenCalled();
+    // Si el servidor sí lo había agregado, no se ofrece otra vez: sumaría la cantidad de nuevo
+    carrito.carrito.value.set(CON_DOS);
+    await harness.fixture.whenStable();
+    expect(pantalla().querySelector('app-producto-quitado')).toBeNull();
   });
 
   // HU-11 RF-11

@@ -13,6 +13,10 @@
     }
   </div>
 
+  @if (paraDeshacer(); as quitada) {
+    <app-producto-quitado [nombre]="quitada.nombre" [ocupado]="deshaciendo()" (deshacer)="deshacer()" />
+  }
+
   @if (carrito.lineas.length === 0) {
     <section class="vacio">
       <svg appIcono="shopping-cart" aria-hidden="true"></svg>

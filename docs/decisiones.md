@@ -1263,6 +1263,13 @@ agrega solo al volver. **Motivo:** había que abrir cada pedido o cada lista par
 tenía, y el inicio de sesión aparecía sin explicación. El stock bajo cuenta solo productos
 activos: uno inactivo no hay que reponerlo.
 
+*30/12/2026 (HU-11 RF-17, HU-17 RF-13, HU-23 RF-40, HU-27 RF-18 y RF-19, HU-32 RF-28,
+decisión de Fabio).* Quitar un producto del carrito sigue siendo inmediato, sin preguntar,
+pero se puede deshacer. **Motivo:** un toque de más en la papelera perdía el producto, y
+preguntar cada vez suma un paso siempre. En Compras y Caja la fila entera lleva a su ficha
+con `shared/fila-tocable`, que sigue el enlace de la fila. No se estira el enlace por CSS:
+WebKit no ubicaba nada respecto de un `<tr>` y no consta desde qué versión de Safari se arregló.
+
 ### Detalle del producto
 
 *16/10/2026 (HU-10).* Cada producto que se puede listar tiene su página

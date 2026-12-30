@@ -71,7 +71,7 @@
           <tbody>
             @for (caja of pagina.contenido; track caja.idCaja) {
               @let estado = estadoDe(caja);
-              <tr>
+              <tr appFilaTocable>
                 <th scope="row" data-etiqueta="Caja">
                   <a [routerLink]="['/caja', caja.idCaja]">N.º&nbsp;{{ caja.idCaja }}</a>
                 </th>
