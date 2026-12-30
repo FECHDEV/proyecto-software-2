@@ -17,6 +17,20 @@
 		<java.version>21</java.version>
 		<jjwt.version>0.13.0</jjwt.version>
 	</properties>
+	<dependencyManagement>
+		<dependencies>
+			<!-- La trae openpdf: hasta la 1.23.0, su descompresor tiene una falla crítica (GHSA-x524-jrqf-vwq6). Quitar
+				cuando openpdf traiga la 1.24.0 o una posterior -->
+			<dependency>
+				<groupId>com.aayushatharva.brotli4j</groupId>
+				<artifactId>brotli4j-bom</artifactId>
+				<version>1.24.0</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
+
 	<dependencies>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
