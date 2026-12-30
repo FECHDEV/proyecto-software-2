@@ -107,9 +107,10 @@ public class CategoriaService {
 			throw new ImagenDemasiadoGrandeException();
 		}
 		FormatoImagen formato = FormatoImagen.detectar(contenido).orElseThrow(ImagenInvalidaException::new);
+		byte[] limpia = DatosOcultos.quitar(contenido, formato); // HU-22 RF-13
 		Categoria categoria = bloquear(idCategoria);
 		String anterior = categoria.getImagen();
-		String nueva = almacen.guardar(contenido, formato);
+		String nueva = almacen.guardar(limpia, formato);
 		ArchivosAlTerminar.borrar(almacen, anterior, nueva);
 		categoria.cambiarImagen(nueva);
 		return categoria;

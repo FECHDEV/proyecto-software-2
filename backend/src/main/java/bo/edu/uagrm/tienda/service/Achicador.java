@@ -5,9 +5,11 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.ByteBuffer;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
@@ -99,20 +101,19 @@ public class Achicador {
 		return rgb;
 	}
 
-	// El valor 1 a 8 de la orientación EXIF de un JPEG; sin EXIF, o si no se entiende, 1 (como está)
-	private static int orientacion(byte[] contenido) {
-		if (FormatoImagen.detectar(contenido).orElse(null) != FormatoImagen.JPEG) {
-			return 1;
-		}
-		try (ImageInputStream entrada = new ByteArrayImageInputStream(contenido)) {
-			List<JPEGSegment> exif = JPEGSegmentUtil.readSegments(entrada, JPEG.APP1, "Exif");
-			if (exif.isEmpty()) {
+	// El valor 1 a 8 de la orientación EXIF; sin EXIF, o si no se entiende, 1 (como está). En una WebP el navegador no la
+	// usa
+	static int orientacion(byte[] contenido) {
+		try {
+			InputStream exif = switch (FormatoImagen.detectar(contenido).orElse(FormatoImagen.WEBP)) {
+				case JPEG -> exifDeJpeg(contenido);
+				case PNG -> exifDePng(contenido);
+				case WEBP -> null;
+			};
+			if (exif == null) {
 				return 1;
 			}
-			InputStream datos = exif.getFirst().data();
-			// El identificador «Exif» va seguido de dos ceros; data() ya saltó el primero
-			datos.read();
-			try (ImageInputStream tiff = new MemoryCacheImageInputStream(datos)) {
+			try (ImageInputStream tiff = new MemoryCacheImageInputStream(exif)) {
 				Directory directorio = new TIFFReader().read(tiff);
 				Entry entrada0 = directorio.getEntryById(TIFF.TAG_ORIENTATION);
 				return Optional.ofNullable(entrada0).map(Entry::getValue).filter(Number.class::isInstance)
@@ -121,6 +122,35 @@ public class Achicador {
 		} catch (IOException | RuntimeException sinOrientacion) {
 			return 1;
 		}
+	}
+
+	private static InputStream exifDeJpeg(byte[] contenido) throws IOException {
+		try (ImageInputStream entrada = new ByteArrayImageInputStream(contenido)) {
+			List<JPEGSegment> exif = JPEGSegmentUtil.readSegments(entrada, JPEG.APP1, "Exif");
+			if (exif.isEmpty()) {
+				return null;
+			}
+			InputStream datos = exif.getFirst().data();
+			// El identificador «Exif» va seguido de dos ceros; data() ya saltó el primero
+			datos.read();
+			return datos;
+		}
+	}
+
+	private static InputStream exifDePng(byte[] contenido) {
+		ByteBuffer bloques = ByteBuffer.wrap(contenido);
+		int i = 8;
+		while (i + 12 <= contenido.length) {
+			int largo = bloques.getInt(i);
+			if (bloques.getInt(i + 4) == 0x65584966) { // «eXIf»
+				return new ByteArrayInputStream(contenido, i + 8, largo);
+			}
+			if (largo < 0) {
+				return null;
+			}
+			i = Math.addExact(i, Math.addExact(12, largo));
+		}
+		return null;
 	}
 
 	// Como la muestra el navegador (RF-3): 2 a 4 espejan o giran 180°, 5 a 8 además cambian ancho por alto

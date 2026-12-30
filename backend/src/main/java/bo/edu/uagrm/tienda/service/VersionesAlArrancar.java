@@ -16,9 +16,17 @@ import lombok.RequiredArgsConstructor;
 public class VersionesAlArrancar {
 
 	private final VersionesFaltantes versionesFaltantes;
+	private final FotosPorLimpiar fotosPorLimpiar;
 
 	@EventListener(ApplicationReadyEvent.class)
 	public void alArrancar() {
-		Thread.ofPlatform().name("versiones-faltantes").daemon().start(versionesFaltantes::completar);
+		// RF-14: primero, y una falla no deja a las demás sin versiones
+		Thread.ofPlatform().name("fotos-al-arrancar").daemon().start(() -> {
+			try {
+				fotosPorLimpiar.limpiar();
+			} finally {
+				versionesFaltantes.completar();
+			}
+		});
 	}
 }

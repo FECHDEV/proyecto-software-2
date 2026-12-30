@@ -379,7 +379,9 @@ public class CatalogoDemo implements ApplicationRunner {
 
 	private String problemaAlAchicar(byte[] contenido) {
 		try {
-			achicador.achicar(contenido);
+			// Como al subirla (HU-22 RF-13): lo que acá pasa, después se carga
+			achicador.achicar(DatosOcultos.quitar(contenido,
+					FormatoImagen.detectar(contenido).orElseThrow(ImagenInvalidaException::new)));
 			return null;
 		} catch (ImagenConDemasiadosPixelesException enorme) {
 			return "pasa de " + Achicador.MAXIMO_LADO + " px de lado o "

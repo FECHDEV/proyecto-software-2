@@ -17,6 +17,7 @@ public final class FotoDePrueba {
 
 	// Un PNG de verdad de 4 × 4: lo mínimo que se puede abrir
 	public static final byte[] PNG = png(4, 4);
+	public static final byte[] JPG = foto(4, 4, "jpg");
 
 	// Solo la firma de un PNG: empieza como imagen pero no se puede abrir
 	public static final byte[] PNG_DANADO = { (byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n', 0, 0, 0, 0 };
@@ -25,6 +26,10 @@ public final class FotoDePrueba {
 	}
 
 	public static byte[] png(int ancho, int alto) {
+		return foto(ancho, alto, "png");
+	}
+
+	private static byte[] foto(int ancho, int alto, String formato) {
 		BufferedImage imagen = new BufferedImage(ancho, alto, BufferedImage.TYPE_INT_RGB);
 		Graphics2D lapiz = imagen.createGraphics();
 		lapiz.setColor(Color.ORANGE);
@@ -32,7 +37,7 @@ public final class FotoDePrueba {
 		lapiz.dispose();
 		ByteArrayOutputStream salida = new ByteArrayOutputStream();
 		try {
-			ImageIO.write(imagen, "png", salida);
+			ImageIO.write(imagen, formato, salida);
 		} catch (IOException e) {
 			throw new UncheckedIOException(e);
 		}

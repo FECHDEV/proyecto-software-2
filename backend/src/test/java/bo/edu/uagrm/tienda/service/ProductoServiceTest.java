@@ -26,6 +26,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import bo.edu.uagrm.tienda.FotoDePrueba;
 import bo.edu.uagrm.tienda.dto.CaracteristicaRequest;
 import bo.edu.uagrm.tienda.dto.CaracteristicaResponse;
 import bo.edu.uagrm.tienda.dto.ProductoRequest;
@@ -54,8 +55,7 @@ class ProductoServiceTest {
 
 	private static final ZoneId ZONA = ZoneId.of("America/La_Paz");
 	private static final Instant AHORA = Instant.parse("2026-10-10T13:00:00Z");
-	// Los primeros bytes de un PNG: alcanzan para que FormatoImagen lo reconozca
-	private static final byte[] PNG = { (byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n', 0, 0, 0, 0 };
+	private static final byte[] PNG = FotoDePrueba.PNG;
 	private static final Achicador.Versiones VERSIONES = new Achicador.Versiones(new byte[] { 4 }, new byte[] { 12 });
 
 	@Mock
