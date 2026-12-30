@@ -65,22 +65,34 @@ public class AlmacenImagenes {
 		return List.of(nombreDeVersion(original, Achicador.ANCHOS[0]), nombreDeVersion(original, Achicador.ANCHOS[1]));
 	}
 
-	// A un temporal de la misma carpeta y después a su nombre, de una vez: nunca se sirve una versión a medias
 	public String guardarVersion(String original, int ancho, byte[] jpeg) {
 		String nombre = nombreDeVersion(original, ancho);
+		escribirDeUnaVez(nombre, jpeg);
+		return nombre;
+	}
+
+	// Una foto ya guardada, con el mismo nombre y sin sus datos ocultos (HU-22 RF-14)
+	public void reemplazar(String nombre, byte[] contenido) {
+		if (!esNombreGenerado(nombre)) {
+			throw new IllegalArgumentException("Nombre de imagen inválido: " + nombre);
+		}
+		escribirDeUnaVez(nombre, contenido);
+	}
+
+	// A un temporal de la misma carpeta y después a su nombre, de una vez: nunca se sirve un archivo a medias
+	private void escribirDeUnaVez(String nombre, byte[] contenido) {
 		try {
 			Path temporal = Files.createTempFile(directorio, "version-", ".tmp");
 			try {
-				Files.write(temporal, jpeg);
+				Files.write(temporal, contenido);
 				Files.move(temporal, directorio.resolve(nombre), StandardCopyOption.ATOMIC_MOVE,
 						StandardCopyOption.REPLACE_EXISTING);
 			} finally {
 				Files.deleteIfExists(temporal);
 			}
 		} catch (IOException e) {
-			throw new UncheckedIOException("No se pudo guardar la versión " + nombre, e);
+			throw new UncheckedIOException("No se pudo guardar la imagen " + nombre, e);
 		}
-		return nombre;
 	}
 
 	public boolean tieneVersiones(String original) {

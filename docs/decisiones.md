@@ -1665,6 +1665,11 @@ el detalle elige con `srcset`; la galería a pantalla completa, el original.
   detalle, así que abrirla no gasta datos. El original queda para pantallas
   anchas. Con zoom de los dedos se ve menos detalle; Fabio lo prefirió al
   costo de hasta 2 MB por foto.
+- *29/12/2026 (issue #189).* **El original se guarda sin sus datos ocultos,** y también la
+  imagen de una categoría: se podía descargar sin sesión con la ubicación, la fecha y el
+  celular. Se quitan bloque por bloque (`DatosOcultos`), sin volver a comprimir ni sumar
+  librerías; quedan los píxeles, el perfil de color y la orientación. Las ya guardadas se
+  limpian al arrancar, antes de achicar las que falten.
 
 **Motivo:** la tarjeta mostraba a 300 px fotos de hasta 2 MB; con la versión
 de 400 baja unos 30 kB. Guardar el original cuesta disco, pero no pierde

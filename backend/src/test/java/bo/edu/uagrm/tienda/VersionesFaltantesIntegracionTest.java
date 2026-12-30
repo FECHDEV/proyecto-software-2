@@ -35,6 +35,7 @@ import bo.edu.uagrm.tienda.repository.ProductoRepository;
 import bo.edu.uagrm.tienda.service.Achicador;
 import bo.edu.uagrm.tienda.service.AlmacenImagenes;
 import bo.edu.uagrm.tienda.service.FormatoImagen;
+import bo.edu.uagrm.tienda.service.FotosPorLimpiar;
 import bo.edu.uagrm.tienda.service.ProductoService;
 import bo.edu.uagrm.tienda.service.VersionesAlArrancar;
 import bo.edu.uagrm.tienda.service.VersionesFaltantes;
@@ -47,6 +48,9 @@ class VersionesFaltantesIntegracionTest {
 
 	@Autowired
 	private VersionesFaltantes versionesFaltantes;
+
+	@Autowired
+	private FotosPorLimpiar fotosPorLimpiar;
 
 	@Autowired
 	private ProductoService productoService;
@@ -227,7 +231,7 @@ class VersionesFaltantesIntegracionTest {
 			return null;
 		}).given(lenta).completar();
 
-		new VersionesAlArrancar(lenta).alArrancar();
+		new VersionesAlArrancar(lenta, fotosPorLimpiar).alArrancar();
 
 		assertThat(termino.getCount()).isEqualTo(1);
 		liberar.countDown();

@@ -123,7 +123,9 @@ public class ProductoService {
 		}
 		FormatoImagen formato = FormatoImagen.detectar(contenido).orElseThrow(ImagenInvalidaException::new);
 		// Antes de bloquear: el trabajo de CPU no frena a nadie, y una foto rechazada no bloquea nada (HU-22)
-		Achicador.Versiones versiones = achicador.achicar(contenido);
+		// Limpia antes de achicar: así se comprueba que se abre lo mismo que se guarda (RF-13)
+		byte[] limpia = DatosOcultos.quitar(contenido, formato);
+		Achicador.Versiones versiones = achicador.achicar(limpia);
 		Producto producto = bloquear(idProducto);
 		if (producto.getImagenes().size() >= MAXIMO_IMAGENES) {
 			throw new ProductoLlenoDeImagenesException();
@@ -132,7 +134,7 @@ public class ProductoService {
 		// borran el original y la primera
 		List<String> guardados = new ArrayList<>();
 		ArchivosAlTerminar.borrar(almacen, List.of(), guardados);
-		String nueva = almacen.guardar(contenido, formato);
+		String nueva = almacen.guardar(limpia, formato);
 		guardados.add(nueva);
 		guardados.add(almacen.guardarVersion(nueva, Achicador.ANCHOS[0], versiones.de400()));
 		guardados.add(almacen.guardarVersion(nueva, Achicador.ANCHOS[1], versiones.de1200()));

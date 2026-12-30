@@ -38,8 +38,8 @@ class CategoriasIntegracionTest {
 	private static final String ADMIN = "admin@tienda.test";
 	private static final String CLAVE_ADMIN = "clave-admin-pruebas";
 	private static final String GESTION = "/api/gestion/categorias";
-	// La firma de un PNG: el formato se reconoce por el contenido
-	private static final byte[] PNG = { (byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n', 0, 0, 0, 0 };
+	// Desde HU-22 RF-13 hace falta una imagen de verdad: se le quitan los datos ocultos bloque por bloque
+	private static final byte[] PNG = FotoDePrueba.PNG;
 
 	@Autowired
 	private MockMvcTester mvc;
@@ -238,7 +238,7 @@ class CategoriasIntegracionTest {
 		assertThat(igual).hasStatus(HttpStatus.NOT_MODIFIED);
 		assertThat(igual.getResponse().getContentAsByteArray()).isEmpty();
 
-		byte[] jpeg = { (byte) 0xff, (byte) 0xd8, (byte) 0xff, (byte) 0xe0, 0, 0 };
+		byte[] jpeg = FotoDePrueba.JPG;
 		subirImagen(id, jpeg, "dos.jpg");
 		MvcTestResult otra = mvc.get().uri("/api/categorias/{id}/imagen", id).header(HttpHeaders.IF_NONE_MATCH, etag)
 				.exchange();
@@ -252,7 +252,7 @@ class CategoriasIntegracionTest {
 		Integer id = idDe(crear(tokenAdmin, "Pintura", null));
 		subirImagen(id, PNG, "uno.png");
 		String anterior = categoriaRepository.findById(id.longValue()).orElseThrow().getImagen();
-		byte[] jpeg = { (byte) 0xff, (byte) 0xd8, (byte) 0xff, (byte) 0xe0, 0, 0 };
+		byte[] jpeg = FotoDePrueba.JPG;
 
 		assertThat(subirImagen(id, jpeg, "dos.jpg")).hasStatus(HttpStatus.OK);
 
