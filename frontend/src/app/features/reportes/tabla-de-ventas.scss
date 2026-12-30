@@ -6,6 +6,10 @@
 	display: block;
 }
 
+button {
+	align-self: flex-start;
+}
+
 // Las ventas por día, por día de la semana o por hora son filas cortas: en el celular siguen siendo una tabla, que se
 // lee de un vistazo. Como tarjetas, una por día y por hora, la página medía unos 10 800 px (revisión total).
 // Con la cuarta columna no entran a 320 px, y son pocas filas: esas sí van como tarjetas (limpieza, 30/12/2026)

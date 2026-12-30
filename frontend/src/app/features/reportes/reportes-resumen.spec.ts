@@ -45,6 +45,11 @@ describe('ReportesResumen', () => {
       Array.from(fila.children).map((celda) => (celda.textContent ?? '').replace(/\s+/g, ' ').trim()),
     );
 
+  async function desplegar(titulo: string): Promise<void> {
+    tabla(titulo).querySelector('button')!.click();
+    await fixture.whenStable();
+  }
+
   // HU-18 RF-6, RF-7: cada cifra con la del período anterior, en palabras
   it('cifras con la comparación', async () => {
     await abrir((falso) => falso.ventasRecurso.value.set(ventas()));
@@ -122,9 +127,41 @@ describe('ReportesResumen', () => {
     expect(cifra('Margen').textContent).not.toContain('sin margen antes');
   });
 
+  // HU-18 RF-28
+  it('lo principal va en tarjetas, y las devoluciones y los descuentos, juntos', async () => {
+    await abrir((falso) => falso.ventasRecurso.value.set(ventas()));
+    const nombres = (selector: string) =>
+      Array.from(pantalla().querySelectorAll(`${selector} dt`)).map((cada) => cada.textContent);
+    expect(nombres('.cifras')).toEqual(['Ingresos', 'Margen', 'Pedidos vendidos', 'Promedio por pedido']);
+    expect(nombres('[aria-label=Devoluciones]')).toEqual([
+      'Devoluciones de productos',
+      'Pagos a devolver',
+      'Pagos devueltos',
+    ]);
+    expect(nombres('[aria-label=Descuentos]')).toEqual([
+      'Descontado',
+      'Vendido con descuento',
+      'Pedidos con descuento',
+    ]);
+  });
+
+  it('los días y las horas sin ventas se despliegan con un botón', async () => {
+    await abrir((falso) => falso.ventasRecurso.value.set(ventas()));
+    const boton = () => tabla('Ventas por día').querySelector('button')!;
+    expect(filas('Ventas por día').map((fila) => fila[0])).toEqual(['02/10/2026']);
+    expect(boton().textContent?.trim()).toBe('Ver también 1 día sin ventas');
+    expect(tabla('Por hora del pago').querySelector('button')?.textContent).toMatch(/\d+ horas sin ventas/);
+    expect(tabla('Por día de la semana').querySelector('button')).toBeNull();
+
+    await desplegar('Ventas por día');
+    expect(filas('Ventas por día')).toHaveLength(2);
+    expect(boton().textContent?.trim()).toBe('Ocultar 1 día sin ventas');
+  });
+
   // HU-18 RF-9: por día con todos los días; por mes con el nombre del mes
   it('por día y por mes', async () => {
     await abrir((falso) => falso.ventasRecurso.value.set(ventas()));
+    await desplegar('Ventas por día');
     expect(filas('Ventas por día').map((fila) => [fila[0], fila[1]])).toEqual([
       ['01/10/2026', '0'],
       ['02/10/2026', '3'],
@@ -157,6 +194,7 @@ describe('ReportesResumen', () => {
       'Domingo',
     ]);
     expect(filas('Por día de la semana')[4][1]).toBe('3');
+    await desplegar('Por hora del pago');
     expect(filas('Por hora del pago')).toHaveLength(24);
     expect(filas('Por hora del pago')[8][0]).toBe('08:00');
   });

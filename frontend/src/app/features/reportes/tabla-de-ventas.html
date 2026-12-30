@@ -13,7 +13,7 @@
         </tr>
       </thead>
       <tbody>
-        @for (fila of filas(); track fila.etiqueta) {
+        @for (fila of visibles(); track fila.etiqueta) {
           <tr>
             <th scope="row" [attr.data-etiqueta]="columna()">{{ fila.etiqueta }}</th>
             <td class="numero" data-etiqueta="Pedidos">{{ cantidad(fila.pedidos) }}</td>
@@ -31,4 +31,9 @@
       </tbody>
     </table>
   </div>
+  @if (plegadas()) {
+    <button type="button" class="secundario" (click)="abierta.set(!abierta())">
+      {{ abierta() ? 'Ocultar' : 'Ver también' }} {{ plegadas() }}
+    </button>
+  }
 </section>

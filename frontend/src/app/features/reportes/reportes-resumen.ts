@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, input, Signal } from '@angular/core';
 
 import { errorDeLectura } from '../../core/api/error-de-lectura';
 import { ReportesService } from '../../core/api/reportes.service';
@@ -23,7 +24,7 @@ interface Cifra {
 // comparadas con el período anterior y las ventas agrupadas
 @Component({
 	selector: 'app-reportes-resumen',
-	imports: [TablaDeVentas],
+	imports: [NgTemplateOutlet, TablaDeVentas],
 	templateUrl: './reportes-resumen.html',
 	styleUrl: './reportes-resumen.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,10 +36,12 @@ export class ReportesResumen {
 	protected readonly ventas = ultimoValor(this.recurso);
 	protected readonly errorDeCarga = errorDeLectura(this.recurso);
 
-	protected readonly cifras = computed(() => {
-		const ventas = this.ventas();
-		return ventas === undefined ? [] : cifras(ventas.actual, ventas.anterior);
-	});
+	// RF-28: lo principal, en tarjetas; las devoluciones y los descuentos, cada uno en su lista
+	protected readonly principales = this.cifras(principales);
+	protected readonly grupos = [
+		{ titulo: 'Devoluciones', cifras: this.cifras(devoluciones) },
+		{ titulo: 'Descuentos', cifras: this.cifras(descuentos) },
+	];
 	protected readonly anterior = computed(() => {
 		const periodo = this.ventas()?.periodo;
 		return periodo === undefined ? '' : `${fechaCorta(periodo.anteriorDesde)} al ${fechaCorta(periodo.anteriorHasta)}`;
@@ -113,13 +116,24 @@ export class ReportesResumen {
 	// RF-15: no depende del filtro por tipo
 	protected readonly hayVentasDeAlgunTipo = computed(() => (this.ventas()?.porTipo ?? []).some((fila) => fila.pedidos > 0));
 
+	protected plegar(ventas: VentasDelPeriodo): readonly [string, string] {
+		return ventas.periodo.agrupado === 'MES' ? ['mes', 'meses'] : ['día', 'días'];
+	}
+
+	private cifras(de: (actual: Totales, anterior: Totales) => Cifra[]): Signal<Cifra[]> {
+		return computed(() => {
+			const ventas = this.ventas();
+			return ventas === undefined ? [] : de(ventas.actual, ventas.anterior);
+		});
+	}
+
 	protected titulo(ventas: VentasDelPeriodo): string {
 		return ventas.periodo.agrupado === 'MES' ? 'Ventas por mes' : 'Ventas por día';
 	}
 }
 
 // RF-6 a RF-8: cada cifra con la del período anterior
-function cifras(actual: Totales, anterior: Totales): Cifra[] {
+function principales(actual: Totales, anterior: Totales): Cifra[] {
 	const margen =
 		actual.margen === null
 			? { valor: 'Sin costo cargado', detalle: '', negativo: false }
@@ -145,18 +159,14 @@ function cifras(actual: Totales, anterior: Totales): Cifra[] {
 			),
 			negativo: actual.ingresos < 0,
 		},
-		// HU-26 RF-14
 		{
-			nombre: 'Devoluciones de productos',
-			valor: precio(actual.devolucionesImporte),
-			detalle: actual.devolucionesCantidad === 1 ? '1 devolución' : `${actual.devolucionesCantidad} devoluciones`,
-			comparacion: comparacion(
-				actual.devolucionesImporte,
-				anterior.devolucionesImporte,
-				precio,
-				'sin devoluciones antes',
-			),
-			negativo: false,
+			nombre: 'Margen',
+			...margen,
+			detalle:
+				actual.vendidoSinCosto > 0
+					? [margen.detalle, `${precio(actual.vendidoSinCosto)} vendidos sin costo cargado`].filter(Boolean).join(' · ')
+					: margen.detalle,
+			comparacion: comparacion(actual.margen, anterior.margen, precio, 'sin margen antes', false),
 		},
 		{
 			nombre: 'Pedidos vendidos',
@@ -172,14 +182,23 @@ function cifras(actual: Totales, anterior: Totales): Cifra[] {
 			comparacion: comparacion(actual.promedio, anterior.promedio, precio),
 			negativo: false,
 		},
+	];
+}
+
+// HU-18 RF-6, HU-25 RF-10 y HU-26 RF-14
+function devoluciones(actual: Totales, anterior: Totales): Cifra[] {
+	return [
 		{
-			nombre: 'Margen',
-			...margen,
-			detalle:
-				actual.vendidoSinCosto > 0
-					? [margen.detalle, `${precio(actual.vendidoSinCosto)} vendidos sin costo cargado`].filter(Boolean).join(' · ')
-					: margen.detalle,
-			comparacion: comparacion(actual.margen, anterior.margen, precio, 'sin margen antes', false),
+			nombre: 'Devoluciones de productos',
+			valor: precio(actual.devolucionesImporte),
+			detalle: actual.devolucionesCantidad === 1 ? '1 devolución' : `${actual.devolucionesCantidad} devoluciones`,
+			comparacion: comparacion(
+				actual.devolucionesImporte,
+				anterior.devolucionesImporte,
+				precio,
+				'sin devoluciones antes',
+			),
+			negativo: false,
 		},
 		{
 			nombre: 'Pagos a devolver',
@@ -188,7 +207,6 @@ function cifras(actual: Totales, anterior: Totales): Cifra[] {
 			comparacion: comparacion(actual.devolverImporte, anterior.devolverImporte, precio, 'sin pagos a devolver antes'),
 			negativo: false,
 		},
-		// HU-25 RF-10
 		{
 			nombre: 'Pagos devueltos',
 			valor: precio(actual.devueltosImporte),
@@ -196,7 +214,12 @@ function cifras(actual: Totales, anterior: Totales): Cifra[] {
 			comparacion: comparacion(actual.devueltosImporte, anterior.devueltosImporte, precio, 'sin pagos devueltos antes'),
 			negativo: false,
 		},
-		// HU-24 RF-19
+	];
+}
+
+// HU-24 RF-19
+function descuentos(actual: Totales, anterior: Totales): Cifra[] {
+	return [
 		{
 			nombre: 'Descontado',
 			valor: precio(actual.descontado),

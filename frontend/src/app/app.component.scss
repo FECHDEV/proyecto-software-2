@@ -55,7 +55,7 @@ main:focus {
 }
 
 // Arriba la marca, la búsqueda ancha y la sesión; abajo, a todo el ancho, la
-// navegación (HU-09: la búsqueda en todas las pantallas)
+// navegación
 .principal {
 	display: contents;
 }
@@ -193,7 +193,6 @@ nav ul {
 
 // El módulo actual se distingue por la raya de abajo, no solo por el color
 nav a,
-.pedidos,
 .carrito,
 .perfil {
 	display: inline-flex;
@@ -213,14 +212,12 @@ nav a,
 }
 
 nav a:hover,
-.pedidos:hover,
 .carrito:hover,
 .perfil:hover {
 	color: var(--app-texto);
 }
 
 nav a.actual,
-.pedidos.actual,
 .carrito.actual,
 .perfil.actual {
 	border-bottom-color: var(--app-acento-texto);
@@ -241,7 +238,6 @@ nav a.actual,
 
 // Con solo el ícono, el área tocable completa (44 px); el nombre de «Mis datos» se achica hasta ahí (revisión
 // total: el carrito sin productos y Mis datos medían 34 px de ancho en el celular)
-.pedidos,
 .carrito,
 .perfil {
 	min-width: var(--app-area-tocable);
@@ -415,13 +411,7 @@ nav a.actual,
 	}
 }
 
-// El logotipo repite la inicial del nombre: es lo que sobra cuando la fila no entra, antes con los íconos del Cliente
-@media (max-width: 430px) {
-	.barra:has(.carrito) .logotipo {
-		display: none;
-	}
-}
-
+// El logotipo repite la inicial del nombre: es lo que sobra cuando la fila no entra
 @media (max-width: 380px) {
 	.logotipo {
 		display: none;
@@ -429,24 +419,5 @@ nav a.actual,
 
 	.marca {
 		font-size: 19px;
-	}
-}
-
-// A 320 px, con los cuatro íconos del Cliente no entra el nombre: queda el logotipo, y el nombre para los lectores
-@media (max-width: 350px) {
-	.barra:has(.carrito) .marca {
-		min-width: var(--app-area-tocable);
-	}
-
-	.barra:has(.carrito) .logotipo {
-		display: grid;
-	}
-
-	.barra:has(.carrito) .nombre {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
 	}
 }

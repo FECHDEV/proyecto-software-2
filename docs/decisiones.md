@@ -1270,6 +1270,12 @@ preguntar cada vez suma un paso siempre. En Compras y Caja la fila entera lleva 
 con `shared/fila-tocable`, que sigue el enlace de la fila. No se estira el enlace por CSS:
 WebKit no ubicaba nada respecto de un `<tr>` y no consta desde qué versión de Safari se arregló.
 
+*30/12/2026 (HU-09 RF-27, HU-14 RF-15, HU-18 RF-28, decisiones de Fabio).* **Cambia «la
+búsqueda en todas las pantallas»**: el personal la ve solo en la tienda. «Mis pedidos» pasa
+del ícono al menú, con texto. En el resumen de Reportes se pliegan los días y las horas sin
+ventas. **Motivo:** en «Nueva venta» había dos búsquedas y la de arriba sacaba de la venta;
+el ícono solo no decía que ahí está el código de retiro; y casi todo el resumen eran ceros.
+
 ### Detalle del producto
 
 *16/10/2026 (HU-10).* Cada producto que se puede listar tiene su página
