@@ -6,19 +6,18 @@
 } @else if (ventas(); as ventas) {
   <section class="bloque" aria-label="Cifras del período">
     <dl class="cifras">
-      @for (cifra of cifras(); track cifra.nombre) {
-        <div class="cifra">
-          <dt>{{ cifra.nombre }}</dt>
-          <dd class="valor" [class.negativo]="cifra.negativo">{{ cifra.valor }}</dd>
-          @if (cifra.detalle) {
-            <dd class="suave">{{ cifra.detalle }}</dd>
-          }
-          @if (cifra.comparacion) {
-            <dd class="suave">{{ cifra.comparacion }}</dd>
-          }
-        </div>
-      }
+      <ng-container *ngTemplateOutlet="lista; context: { $implicit: principales() }" />
     </dl>
+    <div class="grupos">
+      @for (grupo of grupos; track grupo.titulo) {
+        <section class="grupo" [attr.aria-label]="grupo.titulo">
+          <h2>{{ grupo.titulo }}</h2>
+          <dl>
+            <ng-container *ngTemplateOutlet="lista; context: { $implicit: grupo.cifras() }" />
+          </dl>
+        </section>
+      }
+    </div>
     <p class="suave">Comparado con el {{ anterior() }}, los mismos días justo antes.</p>
   </section>
 
@@ -38,9 +37,9 @@
       />
     }
   } @else {
-    <app-tabla-de-ventas [titulo]="titulo(ventas)" columna="Fecha" [filas]="porFecha()" />
+    <app-tabla-de-ventas [titulo]="titulo(ventas)" columna="Fecha" [filas]="porFecha()" [plegar]="plegar(ventas)" />
     <app-tabla-de-ventas titulo="Por día de la semana" columna="Día" [filas]="porDiaSemana()" />
-    <app-tabla-de-ventas titulo="Por hora del pago" columna="Hora" [filas]="porHora()" />
+    <app-tabla-de-ventas titulo="Por hora del pago" columna="Hora" [filas]="porHora()" [plegar]="['hora', 'horas']" />
     <app-tabla-de-ventas titulo="Por categoría" columna="Categoría" [filas]="porCategoria()" columnaExtra="Margen" />
     <app-tabla-de-ventas
       titulo="Por tipo de cliente"
@@ -55,3 +54,18 @@
 } @else {
   <p class="cargando" role="status">Cargando el resumen…</p>
 }
+
+<ng-template #lista let-cifras>
+  @for (cifra of cifras; track cifra.nombre) {
+    <div class="cifra">
+      <dt>{{ cifra.nombre }}</dt>
+      <dd class="valor" [class.negativo]="cifra.negativo">{{ cifra.valor }}</dd>
+      @if (cifra.detalle) {
+        <dd class="suave">{{ cifra.detalle }}</dd>
+      }
+      @if (cifra.comparacion) {
+        <dd class="suave">{{ cifra.comparacion }}</dd>
+      }
+    </div>
+  }
+</ng-template>

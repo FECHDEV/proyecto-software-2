@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -51,6 +52,8 @@ describe('AppComponent', () => {
           { path: 'usuarios', component: PantallaVacia },
           { path: 'catalogo', component: PantallaVacia },
           { path: 'panel', component: PantallaVacia },
+          { path: 'ventas/nueva', component: PantallaVacia },
+          { path: 'producto/:id', component: PantallaVacia },
           { path: 'carrito', component: PantallaVacia },
           { path: 'mis-pedidos', component: PantallaVacia },
         ]),
@@ -228,11 +231,11 @@ describe('AppComponent', () => {
 
     // Pedido en la prueba manual: una casa explícita para volver al inicio. HU-09
     // RF-16, RF-17: el cliente no tiene panel
-    it('un cliente ve «Inicio» y «Catálogo», con el ícono de la casa', async () => {
+    it('un cliente ve «Inicio», «Catálogo» y «Mis pedidos», con el ícono de la casa', async () => {
       const fijo = await en('/', 'CLIENTE');
 
       const enlaces = enlacesDelMenu(fijo);
-      expect(nombres(enlaces)).toEqual(['Inicio', 'Catálogo']);
+      expect(nombres(enlaces)).toEqual(['Inicio', 'Catálogo', 'Mis pedidos']);
       expect(enlaces[0].getAttribute('href')).toBe('/');
       expect(enlaces[0].querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
     });
@@ -321,6 +324,24 @@ describe('AppComponent', () => {
       expect(router.url).toBe('/catalogo?q=martillo');
     });
 
+    // HU-09 RF-27
+    it('el personal ve la búsqueda en la tienda y no en sus pantallas', async () => {
+      const hayBusqueda = async (url: string, rol: Rol) =>
+        (await en(url, rol)).nativeElement.querySelector('form.buscar') !== null;
+
+      expect(await hayBusqueda('/ventas/nueva', 'EMPLEADO')).toBe(false);
+      expect(await hayBusqueda('/panel', 'CONTADOR')).toBe(false);
+      expect(await hayBusqueda('/', 'EMPLEADO')).toBe(true);
+      expect(await hayBusqueda('/producto/5', 'ADMINISTRADOR')).toBe(true);
+      expect(await hayBusqueda('/mis-datos', 'CLIENTE')).toBe(true);
+    });
+
+    it('al recargar una pantalla del personal la búsqueda no aparece ni un instante', () => {
+      TestBed.inject(SesionService).iniciar(sesionVigente('EMPLEADO'));
+      TestBed.inject(Location).go('/ventas/nueva');
+      expect(crear().nativeElement.querySelector('form.buscar')).toBeNull();
+    });
+
     it('marca el módulo actual', async () => {
       const fijo = await en('/');
 
@@ -357,8 +378,8 @@ describe('AppComponent', () => {
   // HU-14 RF-6: «Mis pedidos» en el encabezado, solo para el Cliente
   it('Mis pedidos solo para el Cliente', () => {
     TestBed.inject(SesionService).iniciar(sesionVigente('CLIENTE'));
-    const enlace = crear().nativeElement.querySelector('header a[href="/mis-pedidos"]');
-    expect(enlace?.getAttribute('aria-label')).toBe('Mis pedidos');
+    const enlace = crear().nativeElement.querySelector('nav a[href="/mis-pedidos"]');
+    expect(enlace?.textContent?.trim()).toBe('Mis pedidos');
 
     TestBed.inject(SesionService).iniciar(sesionVigente('EMPLEADO'));
     expect(crear().nativeElement.querySelector('header a[href="/mis-pedidos"]')).toBeNull();

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 
 import { cantidad, precio } from '../../shared/formato/precios';
 import { anchoDeBarra } from './formato';
@@ -26,6 +26,20 @@ export class TablaDeVentas {
 	readonly columna = input.required<string>();
 	readonly filas = input.required<readonly FilaDeVentas[]>();
 	readonly columnaExtra = input<string | null>(null);
+	// Con «día» y «días», las filas sin ventas quedan plegadas detrás de un botón (HU-18 RF-28)
+	readonly plegar = input<readonly [string, string] | null>(null);
+
+	protected readonly abierta = signal(false);
+	private readonly conVentas = computed(() => this.filas().filter((fila) => fila.pedidos !== 0 || fila.ingresos !== 0));
+	protected readonly visibles = computed(() =>
+		this.plegar() === null || this.abierta() ? this.filas() : this.conVentas(),
+	);
+	// «28 días sin ventas»; vacío si no hay ninguno o la tabla no se pliega
+	protected readonly plegadas = computed(() => {
+		const nombres = this.plegar();
+		const cuantas = this.filas().length - this.conVentas().length;
+		return nombres === null || cuantas === 0 ? '' : `${cuantas} ${nombres[cuantas === 1 ? 0 : 1]} sin ventas`;
+	});
 
 	private readonly maximo = computed(() => Math.max(0, ...this.filas().map((fila) => fila.ingresos)));
 	protected readonly precio = precio;

@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import {
   afterNextRender,
   afterRenderEffect,
@@ -38,6 +39,9 @@ const MODULOS: readonly { ruta: string; nombre: string; modulo: Modulo }[] = [
   { ruta: '/compras', nombre: 'Compras', modulo: 'compras' }, // HU-32
   { ruta: '/reportes', nombre: 'Reportes', modulo: 'reportes' },
 ];
+
+// Lo que el personal comparte con quien compra: el inicio, los productos y la ayuda
+const SECCIONES_DE_LA_TIENDA: readonly string[] = ['', 'producto', 'ayuda'];
 
 @Component({
   selector: 'app-root',
@@ -80,25 +84,29 @@ export class AppComponent {
     return lineas === 0 ? 'Carrito, sin productos' : `Carrito, ${lineas} ${lineas === 1 ? 'producto' : 'productos'}`;
   });
 
-  // El pie es para quien compra: el personal no lo ve (HU-33 RF-6)
-  protected readonly conPie = computed(() => this.sesion.rol() === null || this.esCliente());
+  // Un visitante o un Cliente; el personal, no. El pie es solo para ellos (HU-33 RF-6)
+  protected readonly compra = computed(() => this.sesion.rol() === null || this.esCliente());
 
   // El botón ofrece el otro modo: con el oscuro activo, el sol lleva al claro
   protected readonly enClaro = computed(() => this.temas.tema() === 'claro');
 
-  // La búsqueda del encabezado, en todas las pantallas (HU-09 RF-17): lleva al
-  // catálogo con lo escrito
+  // La búsqueda del encabezado (HU-09 RF-17): lleva al catálogo con lo escrito
   protected readonly busqueda = signal('');
-  // El catálogo tiene su propia búsqueda, que sigue a la dirección: dos a la vez confunden
   private readonly url = toSignal(
     this.router.events.pipe(
       filter((evento) => evento instanceof NavigationEnd),
       map(() => this.router.url),
     ),
-    { initialValue: this.router.url },
+    // Al recargar, router.url dice «/» hasta que termina de abrir la pantalla: la búsqueda aparecía un instante
+    { initialValue: inject(Location).path() || '/' },
   );
   private readonly seccion = computed(() => this.url().split(/[?#]/)[0]);
-  protected readonly enCatalogo = computed(() => this.seccion() === '/catalogo');
+  // El catálogo tiene la suya, que sigue a la dirección: dos a la vez confunden. El personal la ve solo en la tienda:
+  // en sus pantallas también hay otra, y esta lo sacaba de lo que estaba haciendo (RF-27)
+  protected readonly conBusqueda = computed(() => {
+    const seccion = this.seccion();
+    return seccion !== '/catalogo' && (this.compra() || SECCIONES_DE_LA_TIENDA.includes(seccion.split('/')[1]));
+  });
 
   protected buscar(): void {
     const q = this.busqueda().trim();

@@ -26,6 +26,11 @@
           <li>
             <a routerLink="/catalogo" routerLinkActive="actual" ariaCurrentWhenActive="page">Catálogo</a>
           </li>
+          @if (esCliente()) {
+            <li>
+              <a routerLink="/mis-pedidos" routerLinkActive="actual" ariaCurrentWhenActive="page">Mis pedidos</a>
+            </li>
+          }
           @for (modulo of modulos(); track modulo.ruta) {
             <li>
               <a [routerLink]="modulo.ruta" routerLinkActive="actual" ariaCurrentWhenActive="page">
@@ -37,7 +42,7 @@
       </nav>
     </div>
 
-    @if (!enCatalogo()) {
+    @if (conBusqueda()) {
     <form class="buscar" role="search" aria-label="Tienda" (submit)="$event.preventDefault(); buscar()">
       <label for="buscar-en-la-tienda" class="solo-lectores">Buscar en la tienda</label>
       <input
@@ -70,16 +75,6 @@
       </button>
 
       @if (esCliente()) {
-        <a
-          class="pedidos"
-          routerLink="/mis-pedidos"
-          routerLinkActive="actual"
-          ariaCurrentWhenActive="page"
-          aria-label="Mis pedidos"
-          title="Mis pedidos"
-        >
-          <svg appIcono="package" class="icono" aria-hidden="true"></svg>
-        </a>
         <a
           class="carrito"
           routerLink="/carrito"
@@ -119,6 +114,6 @@
 </main>
 
 <!-- HU-33 RF-6 -->
-@if (conPie()) {
+@if (compra()) {
   <app-pie-de-pagina />
 }

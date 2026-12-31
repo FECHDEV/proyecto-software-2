@@ -1,3 +1,58 @@
 // Las cifras y los estados de _reporte.scss y _lista.scss
 @use '../../../styles/lista';
 @use 'reporte';
+
+// Lo principal se lee primero: el número grande, y las devoluciones y los descuentos abajo, en filas (RF-28)
+.cifras .valor {
+	font-size: clamp(24px, 2.6vw, 32px);
+}
+
+.grupos {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+	gap: var(--app-espacio-3);
+}
+
+.grupo {
+	padding: var(--app-espacio-4);
+	border: 1px solid var(--app-borde);
+	border-radius: var(--app-radio);
+	background: var(--app-superficie);
+
+	h2 {
+		font-size: 18px;
+	}
+
+	dl {
+		margin: 0;
+	}
+
+	// El nombre y el valor en una línea; el detalle y la comparación, debajo
+	.cifra {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) max-content;
+		align-items: baseline;
+		gap: 0 var(--app-espacio-3);
+		padding: var(--app-espacio-2) 0;
+		border: 0;
+		border-radius: 0;
+	}
+
+	.cifra + .cifra {
+		border-top: 1px solid var(--app-borde);
+	}
+
+	dt {
+		font-size: 14px;
+		letter-spacing: 0;
+		text-transform: none;
+	}
+
+	.valor {
+		font-size: 20px;
+	}
+
+	.suave {
+		grid-column: 1 / -1;
+	}
+}
