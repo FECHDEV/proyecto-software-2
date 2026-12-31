@@ -43,10 +43,10 @@ export class ProductosService {
 
 	// Los activos que coinciden con el texto, para elegir uno (el producto de un descuento, HU-24 RF-1). Sin texto no
 	// pide nada
-	buscarActivos(texto: Signal<string>): HttpResourceRef<Pagina<ProductoResumen> | undefined> {
+	buscarActivos(texto: Signal<string>, tamano = 20): HttpResourceRef<Pagina<ProductoResumen> | undefined> {
 		return httpResource<Pagina<ProductoResumen>>(() => {
 			const buscado = texto().trim();
-			return buscado === '' ? undefined : { url: GESTION, params: { texto: buscado, activo: 'true' } };
+			return buscado === '' ? undefined : { url: GESTION, params: { texto: buscado, activo: 'true', tamano } };
 		});
 	}
 
@@ -58,8 +58,10 @@ export class ProductosService {
 		});
 	}
 
-	crear(datos: DatosDeProducto): Promise<Producto> {
-		return escribir(this.http.post<Producto>(GESTION, solicitud(datos)));
+	// Con un grupo, nace como una de sus variantes (HU-34 RF-5)
+	crear(datos: DatosDeProducto, idGrupo: number | null): Promise<Producto> {
+		const variante = idGrupo === null ? {} : { idGrupo, valor: datos.valor.trim() };
+		return escribir(this.http.post<Producto>(GESTION, { ...solicitud(datos), ...variante }));
 	}
 
 	// Sin tocar el costo queda el guardado, que una compra pudo cambiar mientras tanto (HU-32 RF-6)

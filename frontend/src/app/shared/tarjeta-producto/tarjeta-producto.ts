@@ -21,6 +21,10 @@ export interface DatosDeTarjeta {
 	enlace: string;
 	// Tiene modelo 3D: la marca «3D» sobre la foto (HU-16)
 	conModelo: boolean;
+	// «3 medidas», si la tarjeta es de varias; null si es de una sola (HU-34)
+	variantes: string | null;
+	// No todas cuestan lo mismo: «Desde Bs 22,00»
+	desde: boolean;
 }
 
 // La tarjeta de un producto en la tienda (HU-09 RF-6, RF-7): una placa de lona

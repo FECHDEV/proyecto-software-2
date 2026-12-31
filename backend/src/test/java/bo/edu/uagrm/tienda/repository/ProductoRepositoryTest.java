@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import org.assertj.core.api.recursive.comparison.RecursiveComparisonConfiguration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,6 +25,7 @@ import org.springframework.test.context.ActiveProfiles;
 import bo.edu.uagrm.tienda.dto.OrdenCatalogo;
 import bo.edu.uagrm.tienda.entity.Caracteristica;
 import bo.edu.uagrm.tienda.entity.Categoria;
+import bo.edu.uagrm.tienda.entity.GrupoVariantes;
 import bo.edu.uagrm.tienda.entity.Producto;
 import bo.edu.uagrm.tienda.entity.UnidadVenta;
 
@@ -244,7 +246,7 @@ class ProductoRepositoryTest {
 		em.clear();
 
 		assertThat(productoRepository.buscables()).containsExactly(new ProductoRepository.ProductoBuscable(
-				martillo.getIdProducto(), "martillo de carpinteria truper her-1000 herramientas"));
+				martillo.getIdProducto(), "martillo de carpinteria truper her-1000 herramientas "));
 	}
 
 	// HU-09 RF-8
@@ -326,24 +328,44 @@ class ProductoRepositoryTest {
 				.containsExactly("Manguera", "Pala");
 	}
 
-	// HU-09 RF-3, RF-7
+	// HU-34 RF-8: la fila liviana de cada producto, en el orden del catálogo
 	@Test
-	void vitrinaDejaAfueraAgotadosEInactivos() {
-		enVenta("Pala", null, jardin, "50.00", "3", 0).marcarDestacado(true);
-		enVenta("Azada", null, jardin, "40.00", "0", 1).marcarDestacado(true);
-		enVenta("Rastrillo", null, jardin, "40.00", "3", 2).desactivar();
-		enVenta("Manguera", null, jardin, "60.00", "3", 3);
-		enVenta("Taladro", null, herramientas, "420.00", "3", 4);
+	void candidatosTraeElGrupoYLosAgotadosAlFinal() {
+		GrupoVariantes grupo = em.persist(GrupoVariantes.crear("Llave combinada", "Medida"));
+		Producto llave = enVenta("Llave 10 mm", null, herramientas, "22.00", "3", 0);
+		llave.ponerEnGrupo(grupo, "10 mm", 0);
+		Producto pala = enVenta("Pala", null, jardin, "50.00", "3", 1);
+		pala.marcarDestacado(true);
+		Producto azada = enVenta("Azada", null, jardin, "40.00", "0", 2);
+		enVenta("Rastrillo", null, jardin, "40.00", "3", 3).desactivar();
 		em.flush();
 		em.clear();
-		PageRequest doce = PageRequest.of(0, 12, OrdenCatalogo.RECIENTES.orden());
 
-		assertThat(productoRepository.vitrina(null, false, doce)).extracting(Producto::getNombre)
-				.containsExactly("Taladro", "Manguera", "Pala");
-		assertThat(productoRepository.vitrina(null, true, doce)).extracting(Producto::getNombre)
-				.containsExactly("Pala");
-		assertThat(productoRepository.vitrina(jardin.getIdCategoria(), false, doce)).extracting(Producto::getNombre)
-				.containsExactly("Manguera", "Pala");
+		List<ProductoRepository.Candidato> filas = productoRepository.candidatos(null, null, null, null, null, false,
+				LocalDate.of(2026, 1, 1), 0, OrdenCatalogo.RECIENTES.orden());
+
+		assertThat(filas).usingRecursiveFieldByFieldElementComparator(
+				RecursiveComparisonConfiguration.builder().withComparatorForType(BigDecimal::compareTo, BigDecimal.class)
+						.build())
+				.containsExactly(
+						new ProductoRepository.Candidato(pala.getIdProducto(), null, jardin.getIdCategoria(), true, true,
+								new BigDecimal("50")),
+						new ProductoRepository.Candidato(llave.getIdProducto(), grupo.getIdGrupo(),
+								herramientas.getIdCategoria(), false, true, new BigDecimal("22")),
+						new ProductoRepository.Candidato(azada.getIdProducto(), null, jardin.getIdCategoria(), false,
+								false, new BigDecimal("40")));
+	}
+
+	// HU-34 RF-11
+	@Test
+	void buscablesTraeElValorYElNombreDelGrupo() {
+		GrupoVariantes grupo = em.persist(GrupoVariantes.crear("Llave Combinada", "Medida"));
+		enVenta("Llave", null, herramientas, "22.00", "3", 0).ponerEnGrupo(grupo, "13 mm", 0);
+		em.flush();
+		em.clear();
+
+		assertThat(productoRepository.buscables()).singleElement().extracting(ProductoRepository.ProductoBuscable::texto)
+				.isEqualTo("llave her-1000 13 mm herramientas llave combinada");
 	}
 
 	// HU-10 RF-8: inactivo, de categoría oculta o inexistente, lo mismo; agotado sí

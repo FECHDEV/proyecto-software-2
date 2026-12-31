@@ -68,6 +68,9 @@ class ProductoServiceTest {
 	private PedidoRepository pedidoRepository;
 
 	@Mock
+	private VariantesService variantes;
+
+	@Mock
 	private AlmacenImagenes almacen;
 
 	@Mock
@@ -78,7 +81,7 @@ class ProductoServiceTest {
 	@BeforeEach
 	void crearServicio() {
 		servicio = new ProductoService(productoRepository, new BuscadorDeProductos(productoRepository),
-				categoriaRepository, pedidoRepository, almacen, achicador,
+				categoriaRepository, pedidoRepository, variantes, almacen, achicador,
 				Clock.fixed(AHORA, ZONA));
 	}
 
@@ -118,7 +121,7 @@ class ProductoServiceTest {
 
 	private static ProductoRequest solicitud(long idCategoria, List<CaracteristicaRequest> ficha, Boolean destacado) {
 		return new ProductoRequest("  Taladro percutor 750 W ", " Bosch ", "  ", idCategoria, UnidadVenta.UNIDAD,
-				new BigDecimal("420.00"), null, ficha, destacado, null);
+				new BigDecimal("420.00"), null, ficha, destacado, null, null, null);
 	}
 
 	// HU-07 RF-2, RF-3, RF-4

@@ -9,7 +9,7 @@
     <p class="aviso" role="alert">{{ errorDeCarga() }}</p>
     <button type="button" class="secundario" (click)="recurso.reload()">Reintentar</button>
   </div>
-} @else if (producto(); as producto) {
+} @else if (visible(); as producto) {
   <article class="ficha-producto">
     <app-galeria class="fotos" [fotos]="fotos()" [nombre]="producto.nombre" [modelo]="modelo()" />
 
@@ -25,6 +25,32 @@
         producto.categoria
       }}</a>
 
+      @if (producto.variantes; as variantes) {
+        <div class="variantes" #variantes>
+          <p id="dato-variantes">{{ variantes.dato }}</p>
+          <ul aria-labelledby="dato-variantes">
+            @for (opcion of variantes.opciones; track opcion.idProducto) {
+              <li>
+                <a
+                  [routerLink]="['/producto', opcion.idProducto]"
+                  replaceUrl
+                  [info]="sinSubir"
+                  (click)="alElegir()"
+                  [attr.aria-current]="opcion.idProducto === id() ? 'true' : null"
+                  [class.sin-stock]="!opcion.disponible"
+                >
+                  {{ opcion.valor }}
+                  @if (!opcion.disponible) {
+                    <span class="nota">Agotado</span>
+                  }
+                </a>
+              </li>
+            }
+          </ul>
+          <p class="solo-lectores" role="status">{{ anuncio() }}</p>
+        </div>
+      }
+
       <p class="precio">
         <app-precio [precio]="producto.precio" [precioNormal]="producto.precioNormal" [descuento]="producto.descuento" />
         @if (unidad(); as unidad) {
@@ -38,7 +64,10 @@
         <p class="disponibilidad agotado"><svg appIcono="circle-slash" aria-hidden="true"></svg>Agotado</p>
       }
 
-      <app-agregar-al-carrito [producto]="producto" />
+      <!-- Uno por producto: con otra variante empieza de cero. Mientras llega la elegida no se puede agregar la anterior -->
+      @for (cada of [producto]; track cada.idProducto) {
+        <app-agregar-al-carrito [producto]="cada" [inert]="cambiando()" />
+      }
 
       @if (esAdministrador()) {
         <a class="editar" [routerLink]="['/productos', producto.idProducto]">
@@ -74,15 +103,18 @@
 
   @if (relacionados().length > 0) {
     <div class="placa">
-      <app-carrusel
-        [titulo]="'Más de ' + producto.categoria"
-        enlace="/catalogo"
-        [parametros]="{ categoria: producto.idCategoria }"
-      >
-        @for (tarjeta of relacionados(); track tarjeta.enlace) {
-          <app-tarjeta-producto [datos]="tarjeta" />
-        }
-      </app-carrusel>
+      <!-- Con otra categoría es otro carrusel: vuelve a medir y empieza desde la primera -->
+      @for (categoria of [producto.idCategoria]; track categoria) {
+        <app-carrusel
+          [titulo]="'Más de ' + producto.categoria"
+          enlace="/catalogo"
+          [parametros]="{ categoria: producto.idCategoria }"
+        >
+          @for (tarjeta of relacionados(); track tarjeta.enlace) {
+            <app-tarjeta-producto [datos]="tarjeta" />
+          }
+        </app-carrusel>
+      }
     </div>
   }
 } @else {

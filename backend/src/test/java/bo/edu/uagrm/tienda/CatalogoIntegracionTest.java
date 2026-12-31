@@ -378,7 +378,8 @@ class CatalogoIntegracionTest {
 
 		Map<String, Object> tarjeta = JsonPath.read(resultado.getResponse().getContentAsString(), "$.contenido[0]");
 		assertThat(tarjeta).containsOnlyKeys("idProducto", "nombre", "marca", "precio", "precioNormal", "descuento",
-				"unidad", "imagenPrincipal", "disponible", "conModelo");
+				"unidad", "imagenPrincipal", "disponible", "conModelo",
+				"variantes", "dato", "desde");
 		assertThat(tarjeta).containsEntry("nombre", "Pala").containsEntry("disponible", true);
 		assertThat(nombres(resultado, "$.contenido[*].disponible")).isEqualTo(List.of(true, false));
 		assertThat(resultado.getResponse().getContentAsString()).doesNotContain("stock", "activo", "destacado",
@@ -523,7 +524,8 @@ class CatalogoIntegracionTest {
 		Map<String, Object> detalle = JsonPath.read(json, "$");
 		assertThat(detalle).containsOnlyKeys("idProducto", "codigo", "nombre", "marca", "idCategoria", "categoria",
 				"precio", "precioNormal", "descuento", "finDescuento", "unidad", "descripcion", "ficha", "imagenes",
-				"disponible", "modelo", "relacionados");
+				"disponible", "modelo", "variantes",
+				"relacionados");
 		// Del modelo, solo el archivo: su peso es de la gestión (HU-16 RF-1)
 		assertThat(json).doesNotContain("stock", "activo", "destacado", "fechaAlta", "peso");
 	}

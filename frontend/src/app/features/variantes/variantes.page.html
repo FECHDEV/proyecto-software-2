@@ -1,0 +1,159 @@
+<a class="volver" routerLink="/productos">
+  <svg appIcono="arrow-left" class="icono" aria-hidden="true"></svg>
+  Productos
+</a>
+
+<h1>{{ esNuevo() ? 'Agrupar variantes' : (grupo()?.nombre ?? 'Variantes') }}</h1>
+
+@if (direccionInvalida()) {
+  <p class="aviso" role="alert">Esa dirección no es la de un grupo.</p>
+} @else if (errorDeCarga()) {
+  <p class="aviso" role="alert">{{ errorDeCarga() }}</p>
+  @if (!noExiste()) {
+    <button type="button" class="boton secundario" (click)="reintentar()">Reintentar</button>
+  }
+} @else if (cargando()) {
+  <p class="ayuda" role="status">Cargando…</p>
+} @else {
+  <p class="ayuda">
+    El cliente ve una sola tarjeta en el catálogo y elige adentro. Cada producto conserva su código, su precio, su stock
+    y sus fotos.
+  </p>
+
+  <div role="alert">
+    @if (avisoDeError()) {
+      <p class="aviso">{{ avisoDeError() }}</p>
+    }
+  </div>
+
+  <form class="tarjeta" (submit)="guardar($event)" novalidate aria-label="Grupo de variantes">
+    <div class="fila">
+      <div class="campo">
+        @let errorNombre = mensaje(formulario.nombre(), 'nombre');
+        <label for="nombre">Nombre del grupo</label>
+        <input
+          id="nombre"
+          type="text"
+          autocomplete="off"
+          placeholder="Llave combinada"
+          [formField]="formulario.nombre"
+          [attr.aria-invalid]="errorNombre ? 'true' : null"
+          [attr.aria-describedby]="errorNombre ? 'error-nombre' : 'ayuda-nombre'"
+        />
+        @if (errorNombre) {
+          <p class="error" id="error-nombre">{{ errorNombre }}</p>
+        } @else {
+          <p class="ayuda" id="ayuda-nombre">Sin la medida ni el color.</p>
+        }
+      </div>
+      <div class="campo">
+        @let errorDato = mensaje(formulario.dato(), 'dato');
+        <label for="dato">Qué las diferencia</label>
+        <input
+          id="dato"
+          type="text"
+          autocomplete="off"
+          placeholder="Medida"
+          [formField]="formulario.dato"
+          [attr.aria-invalid]="errorDato ? 'true' : null"
+          [attr.aria-describedby]="errorDato ? 'error-dato' : 'ayuda-dato'"
+        />
+        @if (errorDato) {
+          <p class="error" id="error-dato">{{ errorDato }}</p>
+        } @else {
+          <p class="ayuda" id="ayuda-dato">Un solo dato: medida, color, potencia…</p>
+        }
+      </div>
+    </div>
+
+    <h2>Variantes <span class="contador">{{ datos().variantes.length }} de {{ maximo }}</span></h2>
+    <ol class="variantes">
+      @for (fila of datos().variantes; track fila.idProducto; let i = $index) {
+        @let campoValor = formulario.variantes[i].valor;
+        @let errorValor = mensaje(campoValor(), 'variantes[' + i + '].valor') || errorDelProducto(i);
+        <li>
+          <div class="producto">
+            <span class="nombre">{{ fila.nombre }}</span>
+            <span class="codigo">{{ fila.codigo }}{{ fila.activo ? '' : ' · Inactivo: el cliente no lo ve' }}</span>
+          </div>
+          <div class="campo">
+            <label [for]="'valor-' + i">
+              {{ datos().dato.trim() || 'Valor' }}<span class="solo-lectores"> de {{ fila.nombre }}</span>
+            </label>
+            <input
+              [id]="'valor-' + i"
+              type="text"
+              autocomplete="off"
+              placeholder="13 mm"
+              [formField]="campoValor"
+              [attr.aria-invalid]="errorValor ? 'true' : null"
+              [attr.aria-describedby]="errorValor ? 'error-valor-' + i : null"
+            />
+            @if (errorValor) {
+              <p class="error" [id]="'error-valor-' + i">{{ errorValor }}</p>
+            }
+          </div>
+          <div class="botones">
+            @if (i > 0) {
+              <button
+                type="button"
+                class="boton secundario"
+                [id]="'subir-' + i"
+                [attr.aria-label]="'Subir ' + fila.nombre"
+                (click)="subir(i)"
+              >
+                <svg appIcono="arrow-up" class="icono" aria-hidden="true"></svg>
+              </button>
+            }
+            <button
+              type="button"
+              class="boton secundario"
+              [id]="'quitar-' + i"
+              [attr.aria-label]="'Sacar del grupo ' + fila.nombre"
+              (click)="quitar(i)"
+            >
+              <svg appIcono="trash" class="icono" aria-hidden="true"></svg>
+            </button>
+          </div>
+        </li>
+      }
+    </ol>
+    <p class="solo-lectores" role="status">{{ anuncio() }}</p>
+
+    @if (completo()) {
+      <p class="ayuda">Ya tiene {{ maximo }} variantes: saque una para sumar otra.</p>
+    } @else {
+      <app-sumar-producto [puestos]="puestos()" (elegir)="agregar($event)" />
+    }
+
+    <div class="acciones">
+      <button
+        type="submit"
+        class="boton"
+        [disabled]="datos().variantes.length === 0"
+        [attr.aria-disabled]="guardando() ? 'true' : null"
+      >
+        {{ guardando() ? 'Guardando…' : esNuevo() ? 'Crear grupo' : 'Guardar cambios' }}
+      </button>
+      @if (grupo(); as grupo) {
+        <a
+          class="boton secundario"
+          routerLink="/productos/nuevo"
+          [queryParams]="{ como: grupo.variantes[grupo.variantes.length - 1].idProducto }"
+        >
+          <svg appIcono="plus" class="icono" aria-hidden="true"></svg>
+          Agregar variante nueva
+        </a>
+        <button type="button" class="boton secundario peligro" (click)="separar()">Separar</button>
+      }
+    </div>
+    <div role="status">
+      @if (alDia()) {
+        <p class="aviso exito">Grupo guardado.</p>
+      }
+    </div>
+  </form>
+}
+
+<app-dialogo-confirmacion />
+<app-dialogo-confirmacion #salida />

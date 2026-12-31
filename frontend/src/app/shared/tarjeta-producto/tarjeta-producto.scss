@@ -156,9 +156,23 @@
 	line-height: 1;
 }
 
+.variantes {
+	font-size: 14px;
+	color: var(--app-sobre-lona-suave);
+}
+
+.desde {
+	display: block;
+	margin-bottom: 2px;
+}
+
 .unidad {
 	display: block;
 	margin-top: 2px;
+}
+
+.desde,
+.unidad {
 	font-family: var(--app-familia-texto);
 	font-size: 14px;
 	font-weight: 600;

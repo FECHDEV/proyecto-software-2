@@ -83,7 +83,7 @@ class VersionesFaltantesIntegracionTest {
 		limpiar();
 		Categoria categoria = categoriaRepository.save(Categoria.crear("Herramientas", null));
 		idProducto = productoService.crear(new ProductoRequest("Martillo", null, null, categoria.getIdCategoria(),
-				UnidadVenta.UNIDAD, new BigDecimal("50"), null, null, false, null)).idProducto();
+				UnidadVenta.UNIDAD, new BigDecimal("50"), null, null, false, null, null, null)).idProducto();
 	}
 
 	@AfterEach

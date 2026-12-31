@@ -65,6 +65,8 @@ export interface Producto {
 	destacado: boolean;
 	// El modelo 3D, o null (HU-15)
 	modelo: ModeloDeProducto | null;
+	// Su grupo de variantes y su valor, o null (HU-34 RF-6)
+	grupo: { idGrupo: number; nombre: string; dato: string; valor: string } | null;
 }
 
 // El archivo .glb que guardó el backend y su peso en bytes
@@ -114,4 +116,6 @@ export interface DatosDeProducto {
 	costo: string;
 	ficha: Caracteristica[];
 	destacado: boolean;
+	// Solo al crear una variante: «13 mm» (HU-34 RF-5)
+	valor: string;
 }

@@ -23,6 +23,9 @@ const PALA: ProductoEnTienda = {
   imagenPrincipal: null,
   disponible: true,
   conModelo: false,
+  variantes: null,
+  dato: null,
+  desde: false,
 };
 const AZADA: ProductoEnTienda = { ...PALA, idProducto: 3, nombre: 'Azada', marca: null, disponible: false };
 

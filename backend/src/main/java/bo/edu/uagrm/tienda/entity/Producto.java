@@ -93,7 +93,7 @@ public class Producto {
 	@Column(nullable = false)
 	private boolean destacado;
 
-	// Nombre, marca y código sin tildes ni mayúsculas, para que la búsqueda del catálogo los ignore igual en H2 y en
+	// Nombre, marca, código y variante sin tildes ni mayúsculas, para que la búsqueda del catálogo los ignore igual en H2 y en
 	// MySQL (HU-09 RF-8). Los productos que ya existían la reciben al arrancar (BusquedaAlArrancar)
 	@Column(length = 250)
 	private String busqueda;
@@ -118,6 +118,17 @@ public class Producto {
 
 	@Column(name = "peso_modelo")
 	private Long pesoModelo;
+
+	// Las variantes de un mismo producto (HU-34): el grupo, su valor («13 mm») y su lugar, los tres o ninguno
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "id_grupo")
+	private GrupoVariantes grupo;
+
+	@Column(length = 40)
+	private String variante;
+
+	@Column(name = "orden_variante")
+	private Integer ordenVariante;
 
 	public static Producto crear(String nombre, String marca, String descripcion, BigDecimal precio,
 			UnidadVenta unidad, Categoria categoria, List<Caracteristica> ficha, LocalDateTime fechaAlta) {
@@ -158,7 +169,7 @@ public class Producto {
 	}
 
 	public void actualizarBusqueda() {
-		this.busqueda = textoDeBusqueda(Stream.of(nombre, marca, codigo).filter(Objects::nonNull)
+		this.busqueda = textoDeBusqueda(Stream.of(nombre, marca, codigo, variante).filter(Objects::nonNull)
 				.collect(Collectors.joining(" ")));
 	}
 
@@ -196,6 +207,20 @@ public class Producto {
 	public void quitarModelo() {
 		modelo = null;
 		pesoModelo = null;
+	}
+
+	public void ponerEnGrupo(GrupoVariantes grupo, String valor, int orden) {
+		this.grupo = Objects.requireNonNull(grupo);
+		this.variante = Objects.requireNonNull(valor).strip();
+		this.ordenVariante = orden;
+		actualizarBusqueda();
+	}
+
+	public void sacarDelGrupo() {
+		grupo = null;
+		variante = null;
+		ordenVariante = null;
+		actualizarBusqueda();
 	}
 
 	// Lo llama InventarioService con la fila bloqueada, junto con el movimiento que lo explica

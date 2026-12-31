@@ -6,13 +6,13 @@
 @if (direccionInvalida()) {
   <h1>Producto</h1>
   <p class="aviso" role="alert">Esa dirección no es la de un producto.</p>
-} @else if (!esNuevo() && producto() === undefined) {
+} @else if (falta()) {
   <h1>Producto</h1>
   @if (errorDeCarga()) {
     <div class="tarjeta-error">
       <p class="aviso" role="alert">{{ errorDeCarga() }}</p>
       @if (!noExiste()) {
-        <button type="button" class="boton secundario" (click)="recurso.reload()">Reintentar</button>
+        <button type="button" class="boton secundario" (click)="recurso().reload()">Reintentar</button>
       }
     </div>
   } @else {
@@ -21,7 +21,13 @@
 } @else {
   @let actual = producto();
   <div class="titulo">
-    <h1>{{ esNuevo() ? 'Nuevo producto' : actual?.nombre }}</h1>
+    <h1>{{ !esNuevo() ? actual?.nombre : copiado()?.grupo ? 'Nueva variante' : 'Nuevo producto' }}</h1>
+    @if (copiado()?.grupo; as grupo) {
+      <p class="ayuda">
+        Otra opción de «{{ grupo.nombre }}», con los datos copiados de {{ copiado()?.nombre }}. Revise el precio y el
+        costo.
+      </p>
+    }
     @if (actual && !esNuevo()) {
       <p class="codigo">
         {{ actual.codigo }}
@@ -47,6 +53,25 @@
 
   <form class="tarjeta" (submit)="guardar($event)" novalidate aria-labelledby="titulo-datos">
     <h2 id="titulo-datos">Datos</h2>
+
+    @if (copiado()?.grupo; as grupo) {
+      <div class="campo">
+        @let errorValor = mensaje(formulario.valor(), 'valor') || mensaje(formulario.valor(), 'idGrupo');
+        <label for="valor">{{ grupo.dato }}</label>
+        <input
+          id="valor"
+          type="text"
+          autocomplete="off"
+          [placeholder]="grupo.valor"
+          [formField]="formulario.valor"
+          [attr.aria-invalid]="errorValor ? 'true' : null"
+          [attr.aria-describedby]="errorValor ? 'error-valor' : null"
+        />
+        @if (errorValor) {
+          <p class="error" id="error-valor">{{ errorValor }}</p>
+        }
+      </div>
+    }
 
     <div class="campo">
       @let errorNombre = mensaje(formulario.nombre(), 'nombre');
@@ -318,6 +343,29 @@
       }
     }
   </section>
+
+  @if (actual && !esNuevo()) {
+    <section class="tarjeta" aria-labelledby="titulo-variantes">
+      <h2 id="titulo-variantes">Variantes</h2>
+      @if (actual.grupo; as grupo) {
+        <p class="ayuda">Es la opción «{{ grupo.valor }}» de {{ grupo.nombre }} ({{ grupo.dato }}).</p>
+        <div class="acciones">
+          <a class="boton secundario" [routerLink]="['/variantes', grupo.idGrupo]">Ver el grupo</a>
+          <a class="boton secundario" routerLink="/productos/nuevo" [queryParams]="{ como: actual.idProducto }">
+            <svg appIcono="plus" class="icono" aria-hidden="true"></svg>
+            Agregar variante
+          </a>
+        </div>
+      } @else {
+        <p class="ayuda">¿Se vende en varias medidas, colores o potencias? El cliente las elige en una sola página.</p>
+        <div class="acciones">
+          <a class="boton secundario" routerLink="/variantes/nuevo" [queryParams]="{ producto: actual.idProducto }">
+            Agrupar variantes
+          </a>
+        </div>
+      }
+    </section>
+  }
 
   <app-modelo-de-producto
     [producto]="esNuevo() ? undefined : actual"

@@ -73,7 +73,7 @@ class FotosPorLimpiarIntegracionTest {
 		limpiar();
 		idCategoria = categoriaRepository.save(Categoria.crear("Herramientas", null)).getIdCategoria();
 		idProducto = productoService.crear(new ProductoRequest("Martillo", null, null, idCategoria,
-				UnidadVenta.UNIDAD, new BigDecimal("50"), null, null, false, null)).idProducto();
+				UnidadVenta.UNIDAD, new BigDecimal("50"), null, null, false, null, null, null)).idProducto();
 	}
 
 	@AfterEach

@@ -16,7 +16,7 @@ import { CARGAR_VISOR_3D } from '../../shared/visor-3d/visor-3d';
 import { DetallePage } from './detalle.page';
 
 function tarjeta(idProducto: number, nombre: string): ProductoEnTienda {
-  return { idProducto, nombre, marca: null, precio: 85, precioNormal: null, descuento: null, unidad: 'UNIDAD', imagenPrincipal: null, disponible: true, conModelo: false };
+  return { idProducto, nombre, marca: null, precio: 85, precioNormal: null, descuento: null, unidad: 'UNIDAD', imagenPrincipal: null, disponible: true, conModelo: false, variantes: null, dato: null, desde: false };
 }
 
 // Como responde GET /api/productos/7 (CatalogoIntegracionTest)
@@ -40,6 +40,7 @@ const TALADRO: ProductoEnDetalle = {
   imagenes: ['a.webp', 'b.webp'],
   disponible: true,
   modelo: null,
+  variantes: null,
   relacionados: [tarjeta(8, 'Martillo')],
 };
 
@@ -709,5 +710,108 @@ describe('DetallePage', () => {
     await tocar('Sumar uno');
 
     expect(pantalla().querySelector('app-agregar-al-carrito [role="status"]')?.textContent).toContain('Cantidad: 2');
+  });
+
+  // --- HU-34: las variantes ---
+
+  const OPCIONES = {
+    dato: 'Medida',
+    opciones: [
+      { idProducto: 21, valor: '10 mm', disponible: true },
+      { idProducto: 22, valor: '13 mm', disponible: true },
+      { idProducto: 23, valor: '17 mm', disponible: false },
+    ],
+  };
+  const DIEZ: ProductoEnDetalle = { ...TALADRO, idProducto: 21, nombre: 'Llave 10 mm', precio: 22, variantes: OPCIONES };
+  const TRECE: ProductoEnDetalle = { ...DIEZ, idProducto: 22, nombre: 'Llave 13 mm', precio: 25 };
+
+  async function abrirDiez(rol: Rol | null = null): Promise<void> {
+    await abrir('/producto/21', rol, false);
+    catalogo.respuestas.set(21, DIEZ).set(22, TRECE);
+    catalogo.responder();
+    await harness.fixture.whenStable();
+  }
+
+  function opciones(): HTMLAnchorElement[] {
+    return Array.from(pantalla().querySelectorAll<HTMLAnchorElement>('.variantes a'));
+  }
+
+  // RF-13
+  it('HU-34 RF-13: muestra los valores, marca el elegido y dice cuál está agotado', async () => {
+    await abrirDiez();
+
+    expect(pantalla().querySelector('#dato-variantes')?.textContent).toBe('Medida');
+    expect(opciones().map((cada) => cada.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
+      '10 mm',
+      '13 mm',
+      '17 mm Agotado',
+    ]);
+    expect(opciones().map((cada) => cada.getAttribute('aria-current'))).toEqual(['true', null, null]);
+  });
+
+  it('HU-34 RF-13: sin otras variantes no hay selector', async () => {
+    await abrir();
+
+    expect(pantalla().querySelector('.variantes')).toBeNull();
+  });
+
+  // RF-14
+  it('HU-34 RF-14: al elegir otra, la anterior sigue a la vista y no se puede agregar hasta que llega', async () => {
+    await abrirDiez('CLIENTE');
+    const trece = opciones()[1];
+    trece.focus();
+    trece.click();
+    await harness.fixture.whenStable();
+
+    expect(TestBed.inject(Router).url).toBe('/producto/22');
+    expect(pantalla().querySelector('h1')?.textContent?.trim()).toBe('Llave 10 mm');
+    expect(pantalla().querySelector<HTMLElement>('app-agregar-al-carrito')?.inert).toBe(true);
+
+    catalogo.responder();
+    await harness.fixture.whenStable();
+
+    expect(pantalla().querySelector('h1')?.textContent?.trim()).toBe('Llave 13 mm');
+    expect(pantalla().querySelector<HTMLElement>('app-agregar-al-carrito')?.inert).toBe(false);
+    expect(document.activeElement).toBe(opciones()[1]);
+    expect(pantalla().querySelector('.variantes [role=status]')?.textContent).toContain('Llave 13 mm');
+  });
+
+  it('HU-34 RF-14: si cambia el alto de las fotos, la página acompaña a los valores', async () => {
+    await abrirDiez();
+    const desplazar = vi.spyOn(window, 'scrollBy').mockImplementation(() => undefined);
+    const alto = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect');
+    alto.mockReturnValue(new DOMRect(0, 400));
+    opciones()[1].click();
+    await harness.fixture.whenStable();
+    alto.mockReturnValue(new DOMRect(0, 272));
+    catalogo.responder();
+    await harness.fixture.whenStable();
+
+    expect(desplazar).toHaveBeenCalledWith({ top: -128, behavior: 'instant' });
+    alto.mockRestore();
+    desplazar.mockRestore();
+  });
+
+  it('HU-34 RF-14: la cantidad escrita no pasa a la otra variante', async () => {
+    await abrirDiez('CLIENTE');
+    const cantidad = () => pantalla().querySelector<HTMLInputElement>('app-agregar-al-carrito input')!;
+    cantidad().value = '5';
+    cantidad().dispatchEvent(new Event('input'));
+    opciones()[1].click();
+    await harness.fixture.whenStable();
+    catalogo.responder();
+    await harness.fixture.whenStable();
+
+    expect(cantidad().value).toBe('1');
+  });
+
+  it('HU-34 RF-14: si la otra ya no está, se dice', async () => {
+    await abrirDiez();
+    opciones()[1].click();
+    await harness.fixture.whenStable();
+    catalogo.recurso.error.set(new HttpErrorResponse({ status: 404 }));
+    await harness.fixture.whenStable();
+
+    expect(texto()).toContain('Este producto no está disponible');
   });
 });

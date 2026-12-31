@@ -25,6 +25,7 @@ const TALADRO: Producto = {
   imagenes: ['a.png', 'b.png'],
   destacado: false,
   modelo: null,
+  grupo: null,
 };
 
 const PAGINA: Pagina<ProductoResumen> = {
@@ -50,6 +51,7 @@ const DATOS: DatosDeProducto = {
     { nombre: ' ', valor: '' },
   ],
   destacado: true,
+  valor: '',
 };
 
 // HU-07: llamadas a /api/gestion/productos
@@ -119,7 +121,7 @@ describe('ProductosService', () => {
 
   // HU-07 RF-2, RF-3, RF-6: textos recortados, opcionales vacíos como null, precio con coma como número y sin pares vacíos
   it('crea con los datos limpios', async () => {
-    const promesa = servicio.crear(DATOS);
+    const promesa = servicio.crear(DATOS, null);
 
     const peticion = http.expectOne('/api/gestion/productos');
     expect(peticion.request.method).toBe('POST');
@@ -143,12 +145,21 @@ describe('ProductosService', () => {
 
   // HU-18 RF-19: el costo es opcional
   it('sin costo lo manda nulo', async () => {
-    const promesa = servicio.crear({ ...DATOS, costo: '  ' });
+    const promesa = servicio.crear({ ...DATOS, costo: '  ' }, null);
 
     const peticion = http.expectOne('/api/gestion/productos');
     expect(peticion.request.body.costo).toBeNull();
     peticion.flush(TALADRO, { status: 201, statusText: 'Created' });
     await promesa;
+  });
+
+  // HU-34 RF-5
+  it('una variante nueva viaja con su grupo y su valor', () => {
+    void servicio.crear({ ...DATOS, valor: ' 17 mm ' }, 9);
+
+    const peticion = http.expectOne('/api/gestion/productos');
+    expect(peticion.request.body).toMatchObject({ idGrupo: 9, valor: '17 mm' });
+    peticion.flush(null);
   });
 
   // HU-07 RF-5
