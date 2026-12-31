@@ -413,6 +413,9 @@ adentro, siempre derechos.
   enlace por valor, de 44 px de alto y borde de 2 px. El elegido va relleno en lona; el
   agotado, con la costura punteada y «Agotado» debajo, y se puede abrir igual. Al elegir
   otro, la página no sube y los valores quedan bajo el dedo.
+- **Estrellas** (*31/12/2026*, HU-35; `shared/estrellas`): cinco estrellas de Lucide en
+  `acento-texto`, con el contorno siempre y llenas hasta el valor, con decimales. Para
+  elegir, cada una es un botón de opción de 48 px, con su nombre al lado («Bueno»).
 - **Precio con descuento** (*18/11/2026*, HU-24; `shared/precio`): el normal
   tachado, a 0.75 del tamaño (nunca menos de 12 px) y del mismo color, antes
   del que se cobra, y la marca «−15 %» a 0.55 del tamaño (nunca menos de

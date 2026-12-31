@@ -32,6 +32,9 @@ const MENSAJES: Record<string, string> = {
 	CUENTA_PROPIA_NO_DESACTIVABLE: 'No puede desactivar su propia cuenta.',
 	ULTIMO_ADMINISTRADOR_ACTIVO: 'Debe quedar al menos un administrador activo. Nombre a otro antes de hacer este cambio.',
 	OPERACION_SIMULTANEA: 'Otra persona está modificando estos datos. Vuelva a intentar.',
+	OPINION_NO_ENCONTRADA: 'Esa opinión ya no existe: su autor la borró.',
+	OPINION_NO_PERMITIDA: 'Solo opina quien ya recibió el producto.',
+	OPINION_OCULTA: 'La tienda ocultó su opinión: no se puede cambiar.',
 	CATEGORIA_EXISTENTE: 'Ya existe una categoría con ese nombre.',
 	CATEGORIA_NO_ENCONTRADA: 'Esa categoría ya no existe. Recargue la página.',
 	CATEGORIA_CON_PRODUCTOS: 'La categoría tiene productos y no se puede borrar. Puede ocultarla.',
@@ -184,6 +187,9 @@ const NOMBRES_DE_CAMPO: Record<string, string> = {
 	valor: 'El valor',
 	variantes: 'Las variantes',
 	idGrupo: 'El grupo',
+	estrellas: 'Las estrellas',
+	comentario: 'El comentario',
+	respuesta: 'La respuesta',
 };
 
 export function mensajeDeCampo(campo: string, mensaje: string): string {

@@ -45,6 +45,7 @@ import { FotoDeGaleria, Galeria } from '../../shared/galeria/galeria';
 import { idDeLaUrl } from '../../shared/navegacion/id-de-la-url';
 import { TarjetaProducto } from '../../shared/tarjeta-producto/tarjeta-producto';
 import { AgregarAlCarrito } from './agregar-al-carrito';
+import { OpinionesDelProducto } from './opiniones-del-producto';
 import { Icono } from '../../shared/icono/icono';
 
 // El detalle de un producto en la tienda (HU-10), con o sin sesión: fotos,
@@ -58,6 +59,7 @@ import { Icono } from '../../shared/icono/icono';
 		RouterLink,
 		Carrusel,
 		Galeria,
+		OpinionesDelProducto,
 		TarjetaProducto,
 		Icono,
 		Precio,
@@ -223,6 +225,16 @@ export function datosDelProducto(producto: ProductoEnDetalle, origen: string): o
 		...(producto.imagenes.length === 0
 			? {}
 			: { image: producto.imagenes.map((imagen) => origen + urlDeImagen(producto.idProducto, imagen, 1200)) }),
+		// HU-35 RF-11
+		...(producto.opiniones === null
+			? {}
+			: {
+					aggregateRating: {
+						'@type': 'AggregateRating',
+						ratingValue: producto.opiniones.promedio,
+						reviewCount: producto.opiniones.cantidad,
+					},
+				}),
 		offers: {
 			'@type': 'Offer',
 			url: `${origen}/producto/${producto.idProducto}`,

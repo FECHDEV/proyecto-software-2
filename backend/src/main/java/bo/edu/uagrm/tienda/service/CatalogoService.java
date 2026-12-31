@@ -51,6 +51,7 @@ public class CatalogoService {
 	private final BuscadorDeProductos buscador;
 	private final CategoriaRepository categoriaRepository;
 	private final PreciosDeVenta preciosDeVenta;
+	private final OpinionService opinionService;
 	private final Clock clock;
 
 	public record Filtros(String texto, Long idCategoria, String marca, BigDecimal precioMin, BigDecimal precioMax,
@@ -116,7 +117,7 @@ public class CatalogoService {
 						&& (grupo == null || !grupo.getIdGrupo().equals(tarjeta.producto().idGrupo())))
 				.limit(POR_CARRUSEL).toList();
 		return ProductoDetalleResponse.from(producto, preciosDeVenta.para(List.of(producto)).get(idProducto), variantes,
-				responder(relacionados));
+				opinionService.resumen(producto), responder(relacionados));
 	}
 
 	// Lo que lista el mapa del sitio: la misma regla que el catálogo, también agotado (plan 2026-11-07-seo)

@@ -187,6 +187,16 @@ h2 svg {
 	border-bottom: 1px dashed color-mix(in srgb, var(--app-sobre-lona) 25%, transparent);
 }
 
+.opinar {
+	display: inline-flex;
+	align-items: center;
+	justify-self: end;
+	min-height: var(--app-area-tocable);
+	color: inherit;
+	font-weight: 600;
+	text-underline-offset: 3px;
+}
+
 .nombre {
 	font-weight: 600;
 	overflow-wrap: anywhere;

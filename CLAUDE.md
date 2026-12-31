@@ -67,6 +67,9 @@ de asumir.
   medidas, colores o potencias de un mismo producto. Cada una sigue siendo un
   producto (código, precio, stock, fotos, descuento) y se diferencian por un
   solo dato. El catálogo muestra una tarjeta por grupo.
+- **Opiniones** (*31/12/2026*, HU-35): el Cliente que recibió un producto le pone de 1 a 5
+  estrellas y un comentario opcional. Se publica en el acto, como «Ana P.». El
+  Administrador puede ocultarla o responderla. Las variantes de un grupo las comparten.
 
 ### Pago
 - Detrás de `IPago`. El proveedor real es **Libélula** (adaptador desde

@@ -1,4 +1,5 @@
 import { DatosDeTarjeta } from '../../shared/tarjeta-producto/tarjeta-producto';
+import { ResumenDeOpiniones } from './opinion';
 import { Caracteristica, UnidadVenta } from './producto';
 import { cuantasVariantes } from './variante';
 
@@ -101,6 +102,8 @@ export interface ProductoEnDetalle {
 	modelo: string | null;
 	// Entre qué se puede elegir, en orden y con el que se mira; null si no hay otra (HU-34 RF-13)
 	variantes: { dato: string; opciones: OpcionDeVariante[] } | null;
+	// null si nadie opinó (HU-35 RF-10)
+	opiniones: ResumenDeOpiniones | null;
 	relacionados: ProductoEnTienda[];
 }
 

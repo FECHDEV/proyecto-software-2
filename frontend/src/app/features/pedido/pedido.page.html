@@ -181,6 +181,12 @@
             <span class="nombre">{{ linea.nombre }}</span>
             <span class="detalle">{{ cantidad(linea.cantidad) }} × {{ precio(linea.precio) }}{{ unidad(linea) }}</span>
             <span class="subtotal">{{ precio(linea.subtotal) }}</span>
+            @if (pedido.estado === 'ENTREGADO' || pedido.estado === 'DEVUELTO') {
+              <!-- HU-35 RF-5 -->
+              <a class="opinar" [routerLink]="['/opinar', linea.idProducto]"
+                >Opinar<span class="solo-lectores"> sobre {{ linea.nombre }}</span></a
+              >
+            }
           </li>
         }
       </ul>

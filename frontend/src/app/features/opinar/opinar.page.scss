@@ -1,0 +1,105 @@
+@use '../../../styles/formulario';
+
+.producto {
+	display: flex;
+	align-items: center;
+	gap: var(--app-espacio-4);
+}
+
+.producto div {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+img {
+	flex: none;
+	object-fit: contain;
+	background: var(--app-fondo);
+}
+
+a.boton {
+	align-self: flex-start;
+	display: inline-flex;
+	align-items: center;
+	text-decoration: none;
+}
+
+.boton.secundario {
+	border-color: var(--app-borde-control);
+	background: transparent;
+	color: var(--app-texto);
+}
+
+.boton.secundario:hover:not([aria-disabled='true']) {
+	background: var(--app-superficie-alta);
+}
+
+.estrellas {
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.estrellas legend {
+	padding: 0;
+	font-weight: 600;
+}
+
+.opciones {
+	// La primera estrella, en línea con el texto
+	margin-left: -7px;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+}
+
+.estrellas label {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: 48px;
+	height: 48px;
+	color: var(--app-acento-texto);
+	cursor: pointer;
+}
+
+// Tapa la estrella entera: se toca y se enfoca ella
+.estrellas input {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	opacity: 0;
+	cursor: pointer;
+}
+
+.estrellas label:focus-within:has(:focus-visible) {
+	outline: 2px solid currentColor;
+}
+
+.estrellas svg {
+	width: 34px;
+	height: 34px;
+}
+
+.llena svg {
+	fill: currentColor;
+}
+
+.nombre {
+	margin-left: var(--app-espacio-2);
+	font-weight: 600;
+}
+
+.respuesta {
+	padding: var(--app-espacio-3) var(--app-espacio-4);
+	background: var(--app-superficie-alta);
+	overflow-wrap: anywhere;
+	white-space: pre-line;
+}
+
+.respuesta p {
+	margin: 0;
+}

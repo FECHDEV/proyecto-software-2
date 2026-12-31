@@ -559,11 +559,11 @@ class ComprasIntegracionTest {
 		reloj.avanzar(Duration.ofDays(2));
 
 		assertThat(cuerpo(get("/api/panel/pendientes", token(ADMIN, CLAVE_ADMIN)))).isEqualTo(
-				"{\"pedidosPorEntregar\":0,\"pagosADevolver\":0,\"productosConStockBajo\":1,\"comprasVencidas\":1}");
+				"{\"pedidosPorEntregar\":0,\"pagosADevolver\":0,\"productosConStockBajo\":1,\"comprasVencidas\":1,\"opinionesPorResponder\":0}");
 		assertThat(cuerpo(get("/api/panel/pendientes", token("eva.hu32@mail.com", "secreta12")))).isEqualTo(
-				"{\"pedidosPorEntregar\":0,\"pagosADevolver\":null,\"productosConStockBajo\":1,\"comprasVencidas\":null}");
+				"{\"pedidosPorEntregar\":0,\"pagosADevolver\":null,\"productosConStockBajo\":1,\"comprasVencidas\":null,\"opinionesPorResponder\":null}");
 		assertThat(cuerpo(get("/api/panel/pendientes", token("con.hu32@mail.com", "secreta12")))).isEqualTo(
-				"{\"pedidosPorEntregar\":null,\"pagosADevolver\":0,\"productosConStockBajo\":null,\"comprasVencidas\":1}");
+				"{\"pedidosPorEntregar\":null,\"pagosADevolver\":0,\"productosConStockBajo\":null,\"comprasVencidas\":1,\"opinionesPorResponder\":null}");
 	}
 
 	// RF-23: la más reciente primero, con sus filtros

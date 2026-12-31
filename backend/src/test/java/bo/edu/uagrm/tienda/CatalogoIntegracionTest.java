@@ -524,7 +524,7 @@ class CatalogoIntegracionTest {
 		Map<String, Object> detalle = JsonPath.read(json, "$");
 		assertThat(detalle).containsOnlyKeys("idProducto", "codigo", "nombre", "marca", "idCategoria", "categoria",
 				"precio", "precioNormal", "descuento", "finDescuento", "unidad", "descripcion", "ficha", "imagenes",
-				"disponible", "modelo", "variantes",
+				"disponible", "modelo", "variantes", "opiniones",
 				"relacionados");
 		// Del modelo, solo el archivo: su peso es de la gestión (HU-16 RF-1)
 		assertThat(json).doesNotContain("stock", "activo", "destacado", "fechaAlta", "peso");
