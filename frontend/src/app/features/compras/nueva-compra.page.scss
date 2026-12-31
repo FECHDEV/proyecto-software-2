@@ -12,6 +12,26 @@ h1 {
 	font-size: 34px;
 }
 
+.volver {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--app-espacio-2);
+	align-self: flex-start;
+	min-height: var(--app-area-tocable);
+	color: var(--app-texto-suave);
+	font-size: 14px;
+	text-decoration: none;
+
+	svg {
+		width: var(--app-icono);
+		height: var(--app-icono);
+	}
+}
+
+.volver:hover {
+	color: var(--app-acento-texto);
+}
+
 .armado {
 	display: grid;
 	gap: var(--app-espacio-6);

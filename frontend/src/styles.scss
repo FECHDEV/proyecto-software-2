@@ -163,16 +163,82 @@ main > :not(router-outlet) {
 	cursor: pointer;
 }
 
-// Más específico que el input de _formulario.scss, que las pantallas traen con
-// sus estilos: sin su relleno ni su alto mínimo, la casilla queda junto al texto
-.casilla input[type='checkbox'] {
+// Casillas, radios y listas desplegables: iguales en toda la aplicación (detalles visuales, 30/12/2026). Los nativos
+// salían grises en el modo oscuro. :root gana a los estilos de campo de cada componente
+:root input[type='checkbox'],
+:root input[type='radio'] {
+	appearance: none;
+	display: inline-grid;
 	flex: none;
+	place-content: center;
 	width: 20px;
 	height: 20px;
 	min-height: 0;
 	margin: 0;
 	padding: 0;
-	accent-color: var(--app-ambar);
+	border: 2px solid currentColor;
+	border-radius: 0;
+	background: transparent;
+	color: inherit;
+	cursor: pointer;
+
+	&::before {
+		content: '';
+		width: 12px;
+		height: 12px;
+		background: var(--app-sobre-ambar);
+		clip-path: polygon(14% 46%, 0 62%, 42% 98%, 100% 20%, 85% 6%, 40% 68%);
+		opacity: 0;
+	}
+
+	&:checked {
+		border-color: var(--app-acento-texto);
+		background: var(--app-ambar);
+	}
+
+	&:checked::before {
+		opacity: 1;
+	}
+
+	&:disabled {
+		cursor: not-allowed;
+		opacity: 0.5;
+	}
+
+	// Con los colores forzados del sistema los dibujos se pierden: vuelve el nativo
+	@media (forced-colors: active) {
+		appearance: auto;
+
+		&::before {
+			content: none;
+		}
+	}
+}
+
+:root input[type='radio'] {
+	border-radius: 50%;
+
+	&::before {
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		clip-path: none;
+	}
+}
+
+:root select:not([multiple]) {
+	appearance: none;
+	padding-right: calc(var(--app-icono) + var(--app-espacio-3) * 2);
+	background-image: var(--app-flecha-selector);
+	background-position: right var(--app-espacio-3) center;
+	background-repeat: no-repeat;
+	background-size: var(--app-icono);
+	cursor: pointer;
+
+	@media (forced-colors: active) {
+		appearance: auto;
+		background-image: none;
+	}
 }
 
 // Solo para lectores de pantalla: fuera de la vista, pero en el árbol de

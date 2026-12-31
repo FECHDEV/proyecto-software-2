@@ -16,7 +16,7 @@ import { CatalogoService } from '../../core/api/catalogo.service';
 import { CategoriasService } from '../../core/api/categorias.service';
 import { mensajeDeError } from '../../core/api/mensajes-error';
 import {
-	aTarjeta,
+	aTarjetas,
 	BUSQUEDA_MAXIMA,
 	FiltrosDeCatalogo,
 	NOMBRES_DE_ORDEN,
@@ -68,7 +68,7 @@ export class CatalogoPage {
 
 	protected readonly listado = this.catalogo.listado(this.filtros);
 	protected readonly pagina = computed(() => (this.listado.hasValue() ? this.listado.value() : undefined));
-	protected readonly tarjetas = computed(() => this.pagina()?.contenido.map(aTarjeta) ?? []);
+	protected readonly tarjetas = computed(() => aTarjetas(this.pagina()?.contenido ?? []));
 	protected readonly errorDeCarga = computed(() => {
 		const error = this.listado.error();
 		return error === undefined ? '' : mensajeDeError(comoErrorApi(error));

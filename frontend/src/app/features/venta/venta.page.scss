@@ -12,12 +12,7 @@
 	gap: var(--app-espacio-6);
 }
 
-h1 {
-	margin: 0;
-}
-
 h2 {
-	margin: 0;
 	font-size: 20px;
 	font-weight: 700;
 }
@@ -52,6 +47,10 @@ h2 {
 .lineas {
 	--app-acento-texto: var(--app-sobre-lona);
 	--app-error: var(--app-error-sobre-lona);
+	// La cantidad, con la tinta de la placa y sin el bloque oscuro del campo del panel
+	--app-fondo: transparent;
+	--app-texto: currentColor;
+	--app-borde-control: currentColor;
 	margin: 0;
 	padding: var(--app-espacio-2) var(--app-espacio-4);
 	list-style: none;
@@ -71,6 +70,7 @@ h2 {
 	gap: var(--app-espacio-1) var(--app-espacio-3);
 	align-items: center;
 	padding: var(--app-espacio-3) 0;
+	font-variant-numeric: tabular-nums;
 	border-bottom: 1px solid color-mix(in srgb, var(--app-sobre-lona) 12%, transparent);
 
 	&:last-child {
@@ -97,7 +97,6 @@ h2 {
 		grid-area: precio;
 		color: var(--app-sobre-lona-suave);
 		font-size: 14px;
-		font-variant-numeric: tabular-nums;
 	}
 
 	.cantidad {
@@ -107,16 +106,13 @@ h2 {
 		input {
 			width: 5rem;
 			padding: var(--app-espacio-2) var(--app-espacio-1);
-			font-variant-numeric: tabular-nums;
 			text-align: center;
 		}
-
 	}
 
 	.subtotal {
 		grid-area: subtotal;
 		min-width: 6rem;
-		font-variant-numeric: tabular-nums;
 		font-weight: 600;
 		text-align: right;
 	}
@@ -128,7 +124,7 @@ h2 {
 		width: var(--app-area-tocable);
 		height: var(--app-area-tocable);
 		border: 0;
-		background: transparent;
+		background: none;
 		color: inherit;
 		cursor: pointer;
 
@@ -204,12 +200,13 @@ input[aria-invalid='true'] {
 		font-size: clamp(28px, 9vw, 40px);
 		font-variant-numeric: tabular-nums;
 		font-weight: 800;
+		// «Bs», no «BS»: las mayúsculas son del rótulo
+		text-transform: none;
 	}
 }
 
 .efectivo {
-	display: flex;
-	flex-direction: column;
+	display: grid;
 	gap: var(--app-espacio-3);
 }
 

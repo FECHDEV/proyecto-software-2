@@ -1,6 +1,8 @@
 // Una placa de lona clara (DESIGN.md → Letrero de ruta). La foto va sobre la
 // lona, sin teñir; el estado se marca con una etiqueta cosida, nunca solo con
 // color
+@use '../../../styles/etiqueta';
+
 :host {
 	display: block;
 	height: 100%;
@@ -56,12 +58,13 @@
 	overflow: hidden;
 }
 
-// La marca «3D»: una etiqueta chica cosida en la esquina de la foto, como «Agotado». Va en la placa, no en la foto
+// La marca «3D»: una etiqueta chica en la esquina de la foto. Va en la placa, no en la foto. Sin costura:
+// a este tamaño rozaba las letras
 .tres-d {
 	position: absolute;
 	top: var(--app-espacio-2);
 	right: var(--app-espacio-2);
-	padding: 0 var(--app-espacio-1);
+	padding: 0 var(--app-espacio-2);
 	background: var(--app-sobre-lona);
 	color: var(--app-lona);
 	font-family: var(--app-familia-titulos);
@@ -69,8 +72,6 @@
 	font-weight: 700;
 	letter-spacing: 0.06em;
 	line-height: 1.5;
-	outline: 1px dashed var(--app-lona);
-	outline-offset: -3px;
 	border-radius: var(--app-radio);
 }
 
@@ -78,7 +79,6 @@
 .tres-d.sobre-oscuro {
 	background: var(--app-lona);
 	color: var(--app-sobre-lona);
-	outline-color: var(--app-sobre-lona);
 }
 
 .foto img {
@@ -171,7 +171,7 @@
 	display: inline-flex;
 	align-items: center;
 	gap: var(--app-espacio-1);
-	padding: 2px var(--app-espacio-2);
+	padding: 2px var(--app-espacio-3);
 	background: var(--app-sobre-lona);
 	color: var(--app-lona);
 	font-family: var(--app-familia-titulos);
@@ -179,9 +179,7 @@
 	font-weight: 700;
 	letter-spacing: 0.06em;
 	text-transform: uppercase;
-	outline: 1px dashed var(--app-lona);
-	outline-offset: -4px;
-	clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+	@include etiqueta.cosida(6px, 3px);
 }
 
 .agotado svg {

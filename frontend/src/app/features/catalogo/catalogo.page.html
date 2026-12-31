@@ -46,14 +46,14 @@
   <aside id="filtros" class="filtros" [class.abiertos]="filtrosAbiertos()" aria-label="Filtros">
     <div class="campo">
       <label for="categoria">Categoría</label>
-      <span class="selector"><select id="categoria" (change)="alElegirCategoria($any($event.target).value)">
+      <select id="categoria" (change)="alElegirCategoria($any($event.target).value)">
         <option value="" [selected]="filtros().categoria === null">Todas</option>
         @for (categoria of categorias(); track categoria.idCategoria) {
           <option [value]="categoria.idCategoria" [selected]="categoria.idCategoria === filtros().categoria">
             {{ categoria.nombre }}
           </option>
         }
-      </select><svg appIcono="chevron-down" aria-hidden="true"></svg></span>
+      </select>
       @if (recursoDeCategorias.error()) {
         <p class="aviso" role="alert">No pudimos cargar las categorías.</p>
         <button type="button" class="secundario" (click)="recursoDeCategorias.reload()">Reintentar</button>
@@ -62,12 +62,12 @@
 
     <div class="campo">
       <label for="marca">Marca</label>
-      <span class="selector"><select id="marca" (change)="alElegirMarca($any($event.target).value)">
+      <select id="marca" (change)="alElegirMarca($any($event.target).value)">
         <option value="" [selected]="filtros().marca === null">Todas</option>
         @for (marca of marcas(); track marca) {
           <option [value]="marca" [selected]="marca === filtros().marca">{{ marca }}</option>
         }
-      </select><svg appIcono="chevron-down" aria-hidden="true"></svg></span>
+      </select>
     </div>
 
     <fieldset class="campo precio">
@@ -125,11 +125,11 @@
 
     <div class="campo">
       <label for="orden">Ordenar por</label>
-      <span class="selector"><select id="orden" (change)="alElegirOrden($any($event.target).value)">
+      <select id="orden" (change)="alElegirOrden($any($event.target).value)">
         @for (orden of ordenes; track orden) {
           <option [value]="orden" [selected]="orden === filtros().orden">{{ nombresDeOrden[orden] }}</option>
         }
-      </select><svg appIcono="chevron-down" aria-hidden="true"></svg></span>
+      </select>
     </div>
 
     <!-- Solo en el celular: el panel tapa la lista (HU-09 RF-25) -->

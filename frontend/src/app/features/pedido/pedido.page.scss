@@ -1,6 +1,7 @@
 // El pedido en el mundo «Letrero de ruta» (DESIGN.md): el tiempo para pagar va
 // en la ventana del letrero, en amarillo grande; abajo, la placa de lona con lo
 // que se pidió y, al lado, dónde y quién lo retira
+@use '../../../styles/etiqueta';
 @use '../../../styles/devoluciones';
 
 :host {
@@ -49,9 +50,7 @@ h2 svg {
 .estado {
 	margin: 0;
 	padding: var(--app-espacio-1) var(--app-espacio-4);
-	outline: 1px dashed currentColor;
-	outline-offset: -4px;
-	clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+	@include etiqueta.cosida;
 	background: var(--app-superficie-alta);
 	color: var(--app-texto-suave);
 	font-family: var(--app-familia-titulos);

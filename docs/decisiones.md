@@ -1276,6 +1276,13 @@ del ícono al menú, con texto. En el resumen de Reportes se pliegan los días y
 ventas. **Motivo:** en «Nueva venta» había dos búsquedas y la de arriba sacaba de la venta;
 el ícono solo no decía que ahí está el código de retiro; y casi todo el resumen eran ceros.
 
+*31/12/2026 (HU-09 RF-28, HU-17 RF-14, HU-32 RF-29, decisión de Fabio).* **Cada zona con su
+título:** la tienda, amarillo y en mayúsculas; el panel del personal, blanco y sobrio. La
+ficha del pedido del personal pasa al del panel, y las pantallas de la cuenta, al de la
+tienda. Las casillas, los radios y las listas desplegables se dibujan una sola vez, en
+`styles.scss`, con los tokens. **Motivo:** había pantallas con el aspecto de la otra zona, y
+los controles del navegador salían grises en el modo oscuro y distintos según la pantalla.
+
 ### Detalle del producto
 
 *16/10/2026 (HU-10).* Cada producto que se puede listar tiene su página

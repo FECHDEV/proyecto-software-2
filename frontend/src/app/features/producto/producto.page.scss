@@ -69,6 +69,7 @@ h2 {
 	display: inline-flex;
 	align-items: center;
 	gap: var(--app-espacio-2);
+	font-family: var(--app-familia-texto);
 	color: var(--app-exito);
 }
 
@@ -111,8 +112,7 @@ h2 {
 }
 
 .ficha {
-	display: flex;
-	flex-direction: column;
+	display: grid;
 	gap: var(--app-espacio-3);
 	margin: 0;
 	padding: 0;
@@ -165,7 +165,8 @@ legend {
 	align-self: flex-start;
 }
 
-.acciones {
+.acciones,
+.acciones-foto {
 	display: flex;
 	flex-wrap: wrap;
 	gap: var(--app-espacio-3);
@@ -216,8 +217,6 @@ legend {
 }
 
 .acciones-foto {
-	display: flex;
-	flex-wrap: wrap;
 	gap: var(--app-espacio-2);
 	align-items: center;
 }

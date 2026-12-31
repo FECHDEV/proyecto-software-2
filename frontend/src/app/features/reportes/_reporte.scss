@@ -87,13 +87,16 @@ h2 {
 // La barra proporcional de una celda: un solo tono, que se lee en los dos
 // modos; el número de al lado es el dato, la barra solo ayuda a comparar
 .con-barra {
-	display: grid;
-	gap: var(--app-espacio-1);
+	position: relative;
+	display: block;
 	min-width: 96px;
 }
 
 .barra {
-	display: block;
+	// Fuera del alto de la celda: si no, el número quedaba más arriba que el resto de la fila
+	position: absolute;
+	top: calc(100% + 1px);
+	left: 0;
 	height: 6px;
 	border-radius: 0 2px 2px 0;
 	background: var(--app-acento-texto);

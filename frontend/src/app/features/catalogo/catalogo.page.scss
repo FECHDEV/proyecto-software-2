@@ -164,25 +164,6 @@ legend {
 	text-transform: uppercase;
 }
 
-.selector {
-	position: relative;
-	display: block;
-}
-
-.selector svg {
-	position: absolute;
-	top: 50%;
-	right: var(--app-espacio-3);
-	transform: translateY(-50%);
-	pointer-events: none;
-	color: var(--app-acento-texto);
-}
-
-select {
-	appearance: none;
-	cursor: pointer;
-}
-
 select,
 .rango input {
 	width: 100%;
@@ -192,10 +173,6 @@ select,
 	background: var(--app-superficie);
 	color: var(--app-texto);
 	font: inherit;
-}
-
-.selector select {
-	padding-right: var(--app-espacio-8);
 }
 
 .rango {

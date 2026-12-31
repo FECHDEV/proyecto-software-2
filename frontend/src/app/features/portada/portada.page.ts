@@ -15,7 +15,7 @@ import { comoErrorApi } from '../../core/modelos/error-api';
 
 import { CatalogoService } from '../../core/api/catalogo.service';
 import { mensajeDeError } from '../../core/api/mensajes-error';
-import { aTarjeta, ProductoEnTienda } from '../../core/modelos/catalogo';
+import { aTarjetas, ProductoEnTienda } from '../../core/modelos/catalogo';
 import { Carrusel } from '../../shared/carrusel/carrusel';
 import { DatosDeTarjeta, TarjetaProducto } from '../../shared/tarjeta-producto/tarjeta-producto';
 
@@ -222,7 +222,7 @@ export class PortadaPage {
 }
 
 function seccion(clave: string, titulo: string, parametros: Params | null, productos: ProductoEnTienda[]): Seccion {
-	return { clave, titulo, parametros, tarjetas: productos.map(aTarjeta) };
+	return { clave, titulo, parametros, tarjetas: aTarjetas(productos) };
 }
 
 // Lo publica el encabezado (AppComponent); 0 cuando no queda fijo

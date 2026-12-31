@@ -121,6 +121,8 @@
 
 	// Iconos (Lucide)
 	--app-icono: 18px;
+	// La flecha de las listas desplegables (chevron-down de Lucide), con el color de acento-texto: un fondo no toma var()
+	--app-flecha-selector: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffd200' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 
 	// El comprobante impreso (HU-23 RF-15): negro sobre blanco en los dos modos, como el papel de la impresora
 	--app-impresion-tinta: #000;
@@ -141,6 +143,7 @@
 	--app-ambar: #ffd200;
 	--app-ambar-fuerte: #e6bd00;
 	--app-acento-texto: #0e3a2e;
+	--app-flecha-selector: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230e3a2e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 	--app-borde: #d6d0bf;
 	--app-borde-control: #6f7d74;
 	--app-exito: #1f6b3f;

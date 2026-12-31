@@ -28,7 +28,7 @@ import {
 } from '../../core/navegacion/titulo-y-descripcion';
 import { MARCA } from '../../core/marca';
 import {
-	aTarjeta,
+	aTarjetas,
 	ProductoEnDetalle,
 	srcsetDeImagen,
 	urlDeImagen,
@@ -109,7 +109,7 @@ export class DetallePage {
 		return unidad === undefined || unidad === 'UNIDAD' ? null : unidad.toLowerCase();
 	});
 
-	protected readonly relacionados = computed(() => this.producto()?.relacionados.map(aTarjeta) ?? []);
+	protected readonly relacionados = computed(() => aTarjetas(this.producto()?.relacionados ?? []));
 
 	// Usabilidad: el permiso de editar lo valida el backend (RF-10)
 	protected readonly esAdministrador = computed(() => this.sesion.rol() === 'ADMINISTRADOR');

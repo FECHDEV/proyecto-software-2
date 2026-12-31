@@ -290,7 +290,9 @@ ferretería; Barlow lleva la lectura sin perder el parentesco.
 - **Headline** (800, clamp 44–88 px, 0.95, mayúsculas, en amarillo): el título
   de una pantalla de la tienda (catálogo), sobre la raya amarilla de 3 px.
 - **Title** (800, clamp 28–40 px, mayúsculas): el título de cada carrusel.
-- **Title del panel** (700, 34 px, 1.1): títulos de formularios y listas.
+- **Title del panel** (700, 34 px, 1.1): títulos de las pantallas del personal, también la
+  ficha del pedido. Las pantallas de la cuenta (`styles/_cuenta.scss`) son de la tienda:
+  800, clamp 34–44 px, en mayúsculas y amarillo (*31/12/2026*).
 - **Rótulo** (700, 15–22 px, mayúsculas, espaciado 0.04–0.06em): cinta,
   «Ver todo», el total de resultados, la etiqueta «Agotado».
 - **Precio en placa** (condensada 700, 24 px, cifras tabulares).
@@ -373,7 +375,8 @@ tarjetas con apenas 2 px (`rounded.radio`). El sesgo de 12° (`--app-sesgo`,
 `skewX(-12deg)`) va en botones principales, cinta, flechas, paginación y el
 botón de filtros; su contenido se endereza con el sesgo inverso. Las etiquetas
 y la ventana se cortan con `clip-path` en paralelogramo. Las costuras son
-líneas punteadas (2 px en las placas, 1 px dentro de la etiqueta «Agotado»).
+líneas punteadas (2 px en las placas, 1 px dentro de la etiqueta «Agotado», paralela al corte:
+`styles/_etiqueta.scss`).
 
 ### Named Rules
 **The Texto Derecho Rule.** El panel va en sesgo; el texto y los iconos de
@@ -416,8 +419,11 @@ adentro, siempre derechos.
 - **Style:** fondo `fondo` (o `superficie` en los filtros), borde de 1 px
   `borde-control`, esquina recta, 44 px. La búsqueda de la tienda va en lona
   clara sin borde, unida a su botón amarillo en sesgo.
+- **Casillas, radios y listas desplegables** (*31/12/2026*; `styles.scss`, para toda la
+  aplicación): casilla y radio de 20 px con borde de 2 px del color del texto; marcados, relleno
+  `ambar` con el dibujo en `sobre-ambar`. La lista, con la flecha de Lucide en `acento-texto`.
 - **Cantidad con − y +:** el campo de 5 rem centrado entre dos botones de
-  44 px con borde de 2 px del color del texto; en el límite, borde punteado y
+  44 px con borde de 2 px del color del texto (sobre una placa clara, transparente y con su tinta); en el límite, borde punteado y
   opacidad 0.4 (`shared/paso-de-cantidad`).
 - **Focus:** el contorno global de 3 px (`--app-foco` y
   `--app-foco-separacion`; *24/10/2026*). Lo que lo muestra en otro elemento,
