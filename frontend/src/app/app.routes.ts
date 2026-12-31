@@ -168,6 +168,15 @@ export const routes: Routes = [
     data: { roles: ROLES_DE.productos },
     loadComponent: () => import('./features/producto/producto.page').then((m) => m.ProductoPage),
   },
+  // «nuevo» o el número del grupo, como en el producto (HU-34)
+  {
+    path: 'variantes/:id',
+    title: `Variantes · ${MARCA.nombre}`,
+    canActivate: [rolGuard],
+    canDeactivate: [cambiosSinGuardarGuard],
+    data: { roles: ROLES_DE.productos },
+    loadComponent: () => import('./features/variantes/variantes.page').then((m) => m.VariantesPage),
+  },
   {
     path: 'inventario',
     title: `Inventario · ${MARCA.nombre}`,

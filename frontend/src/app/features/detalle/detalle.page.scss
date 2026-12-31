@@ -104,6 +104,60 @@ h1 {
 	font-weight: 600;
 }
 
+.variantes {
+	align-self: stretch;
+
+	p {
+		margin: 0 0 var(--app-espacio-2);
+		font-weight: 600;
+	}
+
+	ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--app-espacio-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	a {
+		display: inline-flex;
+		flex-direction: column;
+		justify-content: center;
+		min-width: var(--app-area-tocable);
+		min-height: var(--app-area-tocable);
+		padding: var(--app-espacio-1) var(--app-espacio-4);
+		border: 2px solid var(--app-borde-control);
+		color: var(--app-texto);
+		font-weight: 600;
+		overflow-wrap: anywhere;
+		text-align: center;
+		text-decoration: none;
+	}
+
+	// La elegida, como una placa de lona: por forma y no solo por color
+	[aria-current] {
+		border-color: var(--app-lona);
+		background: var(--app-lona);
+		color: var(--app-sobre-lona);
+	}
+
+	.sin-stock {
+		border-style: dashed;
+	}
+
+	.nota {
+		font-size: 13px;
+	}
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.variantes a:not([aria-current]):hover {
+		background: var(--app-superficie-alta);
+	}
+}
+
 // Estado con ícono, texto y forma: el agotado va cosido en paralelogramo, como
 // en la tarjeta
 .disponibilidad {

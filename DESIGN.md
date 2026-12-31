@@ -406,6 +406,13 @@ adentro, siempre derechos.
   Marca del producto en rótulo de 12 px (dato, no antetítulo), nombre,
   precio en condensada. Agotado: la foto baja a 0.55 y se cose la etiqueta
   «Agotado» en paralelogramo con ícono.
+- **Tarjeta de un grupo de variantes** (*31/12/2026*, HU-34): la misma placa, con el
+  nombre del grupo, «3 medidas» debajo y «Desde» sobre el precio si no todas cuestan
+  igual.
+- **Selector de variantes** (*31/12/2026*, HU-34; en el detalle): el nombre del dato y un
+  enlace por valor, de 44 px de alto y borde de 2 px. El elegido va relleno en lona; el
+  agotado, con la costura punteada y «Agotado» debajo, y se puede abrir igual. Al elegir
+  otro, la página no sube y los valores quedan bajo el dedo.
 - **Precio con descuento** (*18/11/2026*, HU-24; `shared/precio`): el normal
   tachado, a 0.75 del tamaño (nunca menos de 12 px) y del mismo color, antes
   del que se cobra, y la marca «−15 %» a 0.55 del tamaño (nunca menos de

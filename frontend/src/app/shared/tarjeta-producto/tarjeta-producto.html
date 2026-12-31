@@ -27,8 +27,14 @@
       <!-- La marca «3D» se oye después del nombre (revisión de interfaz) -->
       <span class="solo-lectores">Con vista 3D</span>
     }
+    @if (datos().variantes; as variantes) {
+      <span class="variantes">{{ variantes }}</span>
+    }
     <span class="pie">
       <span class="precio">
+        @if (datos().desde) {
+          <span class="desde">Desde </span>
+        }
         <app-precio [precio]="datos().precio" [precioNormal]="datos().precioNormal" [descuento]="datos().descuento" />
         @if (datos().unidad; as unidad) {
           <span class="unidad">/ {{ unidad }}</span>

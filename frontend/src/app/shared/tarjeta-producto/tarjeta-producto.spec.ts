@@ -15,6 +15,8 @@ const MARTILLO: DatosDeTarjeta = {
   agotado: false,
   enlace: '/producto/7',
   conModelo: false,
+  variantes: null,
+  desde: false,
 };
 
 @Component({
@@ -150,5 +152,17 @@ describe('TarjetaProducto', () => {
     expect(enlaces).toHaveLength(1);
     expect(enlaces[0].getAttribute('href')).toBe('/producto/7');
     expect(enlaces[0].textContent).toContain('Martillo de carpintero 16 oz');
+  });
+
+  // HU-34 RF-8
+  it('HU-34 RF-8: dice cuántas variantes hay y «Desde» solo si cambia el precio', async () => {
+    expect(texto()).not.toContain('Desde');
+
+    await con({ nombre: 'Llave combinada', variantes: '3 medidas', desde: true, precio: 22 });
+    expect(texto()).toContain('Llave combinada3 medidasDesde Bs 22,00');
+
+    await con({ variantes: '2 colores', desde: false });
+    expect(texto()).toContain('2 colores');
+    expect(texto()).not.toContain('Desde');
   });
 });

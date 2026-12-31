@@ -1,0 +1,141 @@
+// El formulario de _formulario.scss; acá, las filas del grupo
+@use '../../../styles/formulario';
+@use '../../../styles/pagina';
+
+:host {
+	@include pagina.pagina-angosta(760px);
+	display: flex;
+	flex-direction: column;
+	gap: var(--app-espacio-4);
+}
+
+h1 {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+
+.volver {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--app-espacio-2);
+	align-self: flex-start;
+	min-height: var(--app-area-tocable);
+	color: var(--app-texto-suave);
+	font-size: 14px;
+	text-decoration: none;
+}
+
+.icono {
+	width: 18px;
+	height: 18px;
+}
+
+h2 {
+	margin: 0;
+	font-size: 20px;
+}
+
+.tarjeta {
+	max-width: none;
+	margin: 0;
+}
+
+.ayuda {
+	margin: 0;
+	color: var(--app-texto-suave);
+	font-size: 14px;
+}
+
+.contador,
+.codigo {
+	font-family: var(--app-familia-datos);
+	font-size: 13px;
+	font-weight: 400;
+	color: var(--app-texto-suave);
+}
+
+.fila {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--app-espacio-4);
+}
+
+.variantes {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	border-top: 1px solid var(--app-borde);
+
+	li {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 200px) calc(2 * var(--app-area-tocable) + var(--app-espacio-2));
+		gap: var(--app-espacio-3);
+		align-items: start;
+		padding: var(--app-espacio-3) 0;
+		border-bottom: 1px solid var(--app-borde);
+	}
+}
+
+.producto {
+	display: grid;
+	gap: var(--app-espacio-1);
+	overflow-wrap: anywhere;
+
+	.nombre {
+		font-weight: 600;
+	}
+}
+
+// A la altura del campo, debajo de su etiqueta
+.botones {
+	display: flex;
+	justify-content: flex-end;
+	gap: var(--app-espacio-2);
+	margin-top: calc(12px * 1.5 + var(--app-espacio-1));
+
+	.boton {
+		width: var(--app-area-tocable);
+		padding: 0;
+		justify-content: center;
+	}
+}
+
+.acciones {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--app-espacio-3);
+}
+
+.boton.secundario {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--app-espacio-2);
+	background: transparent;
+	border-color: var(--app-borde-control);
+	color: var(--app-texto);
+	text-decoration: none;
+}
+
+.boton.peligro {
+	color: var(--app-error);
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.boton.secundario:hover:not([aria-disabled='true']) {
+		background: var(--app-superficie-alta);
+	}
+}
+
+@media (max-width: 640px) {
+	.fila {
+		grid-template-columns: 1fr;
+	}
+
+	.variantes li {
+		grid-template-columns: minmax(0, 1fr) auto;
+	}
+
+	.producto {
+		grid-column: 1 / -1;
+	}
+}

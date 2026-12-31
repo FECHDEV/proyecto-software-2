@@ -1,5 +1,6 @@
 import { DatosDeTarjeta } from '../../shared/tarjeta-producto/tarjeta-producto';
 import { Caracteristica, UnidadVenta } from './producto';
+import { cuantasVariantes } from './variante';
 
 // Espejo de ProductoTarjetaResponse, PortadaResponse y de los parámetros de
 // GET /api/productos (HU-09). La API nunca dice cuánto stock hay: solo si hay.
@@ -32,6 +33,11 @@ export interface ProductoEnTienda {
 	imagenPrincipal: string | null;
 	disponible: boolean;
 	conModelo: boolean;
+	// Cuando la tarjeta es de varias variantes (HU-34 RF-8): cuántas y qué las diferencia, null si es de un producto, y
+	// si no todas cuestan lo mismo
+	variantes: number | null;
+	dato: string | null;
+	desde: boolean;
 }
 
 export interface Seccion {
@@ -93,9 +99,17 @@ export interface ProductoEnDetalle {
 	imagenes: string[];
 	disponible: boolean;
 	modelo: string | null;
+	// Entre qué se puede elegir, en orden y con el que se mira; null si no hay otra (HU-34 RF-13)
+	variantes: { dato: string; opciones: OpcionDeVariante[] } | null;
 	relacionados: ProductoEnTienda[];
 }
 
+
+export interface OpcionDeVariante {
+	idProducto: number;
+	valor: string;
+	disponible: boolean;
+}
 
 // Las versiones achicadas de una foto (HU-22): la de 400 para tarjetas, miniaturas, carrito y panel; la de 1200
 // para el detalle. Sin ancho, el original (la galería a pantalla completa)
@@ -136,6 +150,9 @@ export function aTarjeta(producto: ProductoEnTienda): DatosDeTarjeta {
 		agotado: !producto.disponible,
 		enlace: rutaDelProducto(producto.idProducto),
 		conModelo: producto.conModelo,
+		variantes:
+			producto.variantes === null ? null : cuantasVariantes(producto.variantes, producto.dato ?? ''),
+		desde: producto.desde,
 	};
 }
 

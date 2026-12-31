@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { vi } from 'vitest';
 
-import { provideDesplazamiento } from './desplazamiento';
+import { provideDesplazamiento, SIN_SUBIR } from './desplazamiento';
 
 @Component({ template: '' })
 class PantallaVacia {}
@@ -64,6 +64,17 @@ describe('provideDesplazamiento', () => {
 
     desplazar.mockClear();
     await navegar('/producto/8');
+    expect(desplazar).toHaveBeenCalledWith([0, 0]);
+  });
+
+  // HU-34 RF-14
+  it('otra variante del producto no mueve la página', async () => {
+    await navegar('/producto/7');
+    desplazar.mockClear();
+    await router.navigateByUrl('/producto/8', { replaceUrl: true, info: SIN_SUBIR });
+    expect(desplazar).not.toHaveBeenCalled();
+
+    await navegar('/producto/9');
     expect(desplazar).toHaveBeenCalledWith([0, 0]);
   });
 

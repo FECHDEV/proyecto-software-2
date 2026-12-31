@@ -31,6 +31,7 @@ const TALADRO: Producto = {
   imagenes: ['a.png', 'b.png'],
   destacado: false,
   modelo: null,
+  grupo: null,
 };
 
 const MB = 1024 * 1024;
@@ -57,8 +58,11 @@ class RecursoFalso<T> {
 class ProductosFalso {
   recurso = new RecursoFalso<Producto>(undefined);
   id: Signal<number | null> | null = null;
+  idCopiado: Signal<number | null> | null = null;
+  readonly copia = new RecursoFalso<Producto>(undefined);
   respuesta: Promise<Producto> = Promise.resolve(TALADRO);
   creados: DatosDeProducto[] = [];
+  grupos: (number | null)[] = [];
   editados: { id: number; datos: DatosDeProducto; conservarCosto: boolean }[] = [];
   subidas: { id: number; archivo: File }[] = [];
   ordenes: { id: number; imagenes: readonly string[] }[] = [];
@@ -66,11 +70,17 @@ class ProductosFalso {
   modelosSubidos: { id: number; archivo: File }[] = [];
   modelosQuitados: number[] = [];
 
+  // La pantalla pide primero el que se edita y después el que se copia
   producto(id: Signal<number | null>) {
+    if (this.id !== null) {
+      this.idCopiado = id;
+      return this.copia;
+    }
     this.id = id;
     return this.recurso;
   }
-  crear(datos: DatosDeProducto) {
+  crear(datos: DatosDeProducto, idGrupo: number | null) {
+    this.grupos.push(idGrupo);
     this.creados.push(datos);
     return this.respuesta;
   }
@@ -264,6 +274,7 @@ describe('ProductoPage', () => {
         costo: '',
         ficha: [],
         destacado: false,
+        valor: '',
       },
     ]);
     expect(TestBed.inject(Router).url).toBe('/productos/7');
@@ -770,5 +781,94 @@ describe('ProductoPage', () => {
     )!;
     reintentar.click();
     expect(categorias.recurso.reload).toHaveBeenCalled();
+  });
+
+  // --- HU-34: las variantes ---
+
+  const LLAVE: Producto = {
+    ...TALADRO,
+    nombre: 'Llave combinada 10 mm',
+    destacado: true,
+    grupo: { idGrupo: 9, nombre: 'Llave combinada', dato: 'Medida', valor: '10 mm' },
+  };
+
+  function enlaceA(destino: string): HTMLAnchorElement | null {
+    return pantalla().querySelector<HTMLAnchorElement>(`a[href="${destino}"]`);
+  }
+
+  // RF-6
+  it('HU-34 RF-6: dice en qué grupo está, o cómo agruparlo', async () => {
+    await abrir('/productos/7', (falso) => falso.recurso.value.set(LLAVE));
+    expect(texto()).toContain('Es la opción «10 mm» de Llave combinada (Medida).');
+    expect(enlaceA('/variantes/9')).not.toBeNull();
+    expect(enlaceA('/productos/nuevo?como=7')).not.toBeNull();
+
+    await abrir('/productos/7', (falso) => falso.recurso.value.set(TALADRO));
+    expect(enlaceA('/variantes/nuevo?producto=7')).not.toBeNull();
+  });
+
+  // RF-5
+  it('HU-34 RF-5: copia los datos, propone el nombre y la crea en el grupo', async () => {
+    await abrir('/productos/nuevo?como=7', (falso) => falso.copia.value.set(LLAVE));
+    expect(productos.idCopiado?.()).toBe(7);
+    expect(campo('nombre').value).toBe('Llave combinada');
+    expect(campo('marca').value).toBe('Bosch');
+    expect(campo('destacado').checked).toBe(false);
+
+    await escribir('valor', '17 mm');
+    expect(campo('nombre').value).toBe('Llave combinada 17 mm');
+    await escribir('valor', '19 mm');
+    expect(campo('nombre').value).toBe('Llave combinada 19 mm');
+    await pulsar('Crear producto');
+
+    expect(productos.grupos).toEqual([9]);
+    expect(productos.creados[0]).toMatchObject({ nombre: 'Llave combinada 19 mm', valor: '19 mm', precio: '420' });
+  });
+
+  it('HU-34 RF-5: no pisa el nombre que cambió la persona', async () => {
+    await abrir('/productos/nuevo?como=7', (falso) => falso.copia.value.set(LLAVE));
+    await escribir('nombre', 'Llave mixta');
+    await escribir('valor', '17 mm');
+
+    expect(campo('nombre').value).toBe('Llave mixta');
+  });
+
+  it('HU-34 RF-5: pide el valor y muestra el que ya existe', async () => {
+    await abrir('/productos/nuevo?como=7', (falso) => {
+      falso.copia.value.set(LLAVE);
+      falso.respuesta = rechaza('DATOS_INVALIDOS', 400, [{ campo: 'valor', mensaje: 'ya está en otra variante' }]);
+    });
+    await pulsar('Crear producto');
+    expect(texto()).toContain('Escriba el valor de esta variante.');
+    expect(productos.creados).toEqual([]);
+
+    await escribir('valor', '10 mm');
+    await pulsar('Crear producto');
+    expect(texto()).toContain('El valor ya está en otra variante.');
+  });
+
+  it('HU-34 RF-5: mientras llega el producto que se copia no hay formulario', async () => {
+    await abrir('/productos/nuevo?como=7');
+
+    expect(pantalla().querySelector('form')).toBeNull();
+    expect(texto()).toContain('Cargando el producto…');
+  });
+
+  it('HU-34 RF-5: desde la ficha recién guardada, copia lo que está en la base y no arrastra avisos', async () => {
+    await abrir('/productos/7', (falso) => {
+      falso.recurso.value.set(LLAVE);
+      falso.respuesta = Promise.resolve({ ...LLAVE, precio: 25 });
+    });
+    await escribir('precio', '25');
+    await pulsar('Guardar cambios');
+    expect(texto()).toContain('Cambios guardados.');
+
+    productos.copia.value.set({ ...LLAVE, precio: 25 });
+    await harness.navigateByUrl('/productos/nuevo?como=7');
+    await harness.fixture.whenStable();
+
+    expect(campo('precio').value).toBe('25');
+    expect(texto()).not.toContain('Cambios guardados.');
+    expect(texto()).not.toContain('Escriba el valor de esta variante.');
   });
 });

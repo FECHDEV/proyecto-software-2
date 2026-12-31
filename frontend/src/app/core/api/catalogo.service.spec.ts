@@ -20,6 +20,9 @@ const MANGUERA: ProductoEnTienda = {
   imagenPrincipal: 'b.webp',
   disponible: false,
   conModelo: false,
+  variantes: null,
+  dato: null,
+  desde: false,
 };
 
 // HU-09: llamadas al catálogo público
@@ -96,6 +99,8 @@ describe('CatalogoService', () => {
       agotado: true,
       enlace: '/producto/9',
       conModelo: false,
+      variantes: null,
+      desde: false,
     });
     // HU-16 RF-2
     expect(aTarjeta({ ...MANGUERA, conModelo: true }).conModelo).toBe(true);

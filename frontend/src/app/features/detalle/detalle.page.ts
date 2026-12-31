@@ -8,6 +8,8 @@ import {
 	effect,
 	ElementRef,
 	inject,
+	linkedSignal,
+	signal,
 	untracked,
 	viewChild,
 } from '@angular/core';
@@ -26,6 +28,7 @@ import {
 	ponerDescripcion,
 	resumen,
 } from '../../core/navegacion/titulo-y-descripcion';
+import { SIN_SUBIR } from '../../core/navegacion/desplazamiento';
 import { MARCA } from '../../core/marca';
 import {
 	aTarjetas,
@@ -35,6 +38,7 @@ import {
 	urlDeModelo,
 } from '../../core/modelos/catalogo';
 import { SesionService } from '../../core/sesion/sesion.service';
+import { precio } from '../../shared/formato/precios';
 import { Carrusel } from '../../shared/carrusel/carrusel';
 import { Precio } from '../../shared/precio/precio';
 import { FotoDeGaleria, Galeria } from '../../shared/galeria/galeria';
@@ -65,6 +69,9 @@ import { Icono } from '../../shared/icono/icono';
 export class DetallePage {
 	private readonly parametros = toSignal(inject(ActivatedRoute).paramMap, { requireSync: true });
 	private readonly sesion = inject(SesionService);
+	private readonly variantes = viewChild<ElementRef<HTMLElement>>('variantes');
+	// A qué altura de la página estaban los valores al elegir otro
+	private alturaAlElegir: number | null = null;
 	private readonly titulo = viewChild<ElementRef<HTMLElement>>('titulo');
 
 	// null si la dirección no trae un número de producto: no se consulta (RF-9)
@@ -72,6 +79,22 @@ export class DetallePage {
 	protected readonly recurso = inject(CatalogoService).detalle(this.id);
 
 	protected readonly producto = computed(() => (this.recurso.hasValue() ? this.recurso.value() : undefined));
+
+	// Lo que se ve: al elegir otra variante sigue la anterior hasta que llega la nueva, para que la página no salte
+	// (HU-34 RF-14)
+	protected readonly visible = linkedSignal<
+		{ producto: ProductoEnDetalle | undefined; id: number | null },
+		ProductoEnDetalle | undefined
+	>({
+		source: () => ({ producto: this.producto(), id: this.id() }),
+		computation: ({ producto, id }, previo) =>
+			producto ?? (esVariante(previo?.value, id) ? previo?.value : undefined),
+	});
+	protected readonly cambiando = computed(() => this.producto() === undefined);
+	// Para los lectores de pantalla: el foco sigue en el valor elegido y todo lo demás cambió
+	protected readonly anuncio = signal('');
+	// La navegación entre variantes: «Atrás» vuelve a donde estaba antes y la página no sube
+	protected readonly sinSubir = SIN_SUBIR;
 
 	protected readonly noDisponible = computed(() => {
 		const error = this.recurso.error();
@@ -86,7 +109,7 @@ export class DetallePage {
 	// Cada foto en sus versiones (HU-22 RF-11): la grande elige con srcset, la miniatura es la de 400 y la pantalla
 	// completa, el original
 	protected readonly fotos = computed<FotoDeGaleria[]>(() => {
-		const producto = this.producto();
+		const producto = this.visible();
 		return producto === undefined
 			? []
 			: producto.imagenes.map((imagen) => ({
@@ -99,17 +122,17 @@ export class DetallePage {
 
 	// HU-16: la dirección del modelo 3D, o null; la galería ofrece «Ver en 3D»
 	protected readonly modelo = computed(() => {
-		const producto = this.producto();
+		const producto = this.visible();
 		return producto?.modelo ? urlDeModelo(producto.idProducto, producto.modelo) : null;
 	});
 
 	// «Unidad» no se escribe junto al precio, como en la tarjeta
 	protected readonly unidad = computed(() => {
-		const unidad = this.producto()?.unidad;
+		const unidad = this.visible()?.unidad;
 		return unidad === undefined || unidad === 'UNIDAD' ? null : unidad.toLowerCase();
 	});
 
-	protected readonly relacionados = computed(() => aTarjetas(this.producto()?.relacionados ?? []));
+	protected readonly relacionados = computed(() => aTarjetas(this.visible()?.relacionados ?? []));
 
 	// Usabilidad: el permiso de editar lo valida el backend (RF-10)
 	protected readonly esAdministrador = computed(() => this.sesion.rol() === 'ADMINISTRADOR');
@@ -143,21 +166,47 @@ export class DetallePage {
 			}
 		});
 
-		// Al pasar de un producto a otro desde «Más de…», el foco va a su nombre.
+		// Al pasar de un producto a otro desde «Más de…», el foco va a su nombre; de una variante a otra, no se mueve.
 		// La página ya vuelve arriba al cambiar de ruta (provideDesplazamiento)
-		let anterior: number | null = null;
+		let anterior: ProductoEnDetalle | undefined;
 		afterRenderEffect(() => {
-			const idProducto = this.producto()?.idProducto;
+			const producto = this.producto();
 			const titulo = this.titulo()?.nativeElement;
-			if (idProducto === undefined || titulo === undefined || idProducto === anterior) {
+			if (producto === undefined || titulo === undefined || producto.idProducto === anterior?.idProducto) {
 				return;
 			}
-			if (anterior !== null) {
+			if (esVariante(anterior, producto.idProducto)) {
+				this.anuncio.set(`${producto.nombre}, ${precio(producto.precio)}${producto.disponible ? '' : ', agotado'}.`);
+				this.acompanar();
+			} else if (anterior !== undefined) {
 				titulo.focus({ preventScroll: true });
 			}
-			anterior = idProducto;
+			anterior = producto;
 		});
 	}
+
+	protected alElegir(): void {
+		this.alturaAlElegir = this.altura();
+	}
+
+	// Con más o menos fotos arriba, los valores cambian de lugar: la página los sigue, para que queden bajo el dedo
+	private acompanar(): void {
+		const antes = this.alturaAlElegir;
+		this.alturaAlElegir = null;
+		const corrimiento = antes === null ? 0 : this.altura() - antes;
+		if (corrimiento !== 0) {
+			scrollBy({ top: corrimiento, behavior: 'instant' });
+		}
+	}
+
+	private altura(): number {
+		return (this.variantes()?.nativeElement.getBoundingClientRect().top ?? 0) + scrollY;
+	}
+}
+
+// Si id es otra de las variantes de este producto
+function esVariante(producto: ProductoEnDetalle | undefined, id: number | null): boolean {
+	return producto?.variantes?.opciones.some((opcion) => opcion.idProducto === id) ?? false;
 }
 
 // El producto en schema.org, para que Google muestre el precio y si hay stock

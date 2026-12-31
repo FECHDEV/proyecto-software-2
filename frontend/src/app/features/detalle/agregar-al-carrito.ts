@@ -74,8 +74,7 @@ export class AgregarAlCarrito {
 	protected readonly agregando = signal(false);
 	protected readonly agregado = signal(false);
 	protected readonly error = signal('');
-	// Otro producto empieza de cero sin hacer nada: mientras carga, el detalle
-	// muestra «Cargando…» y este componente se vuelve a crear
+	// Otro producto empieza de cero sin hacer nada: el detalle crea este componente de nuevo por cada uno
 
 	protected pasar(nueva: number | null): void {
 		if (nueva !== null) {

@@ -24,10 +24,13 @@ const ESPERA_PARA_RESTAURAR_MS = 10_000;
 // Con esto la persona ya se mueve por su cuenta
 const GESTOS = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
 
+// En el info de una navegación: es otra ruta, pero la página se queda donde está (elegir otra variante, HU-34 RF-14)
+export const SIN_SUBIR = { sinSubir: true };
+
 // Dónde queda la página al navegar, para toda la app (revisión de HU-10):
 // - otra pantalla (otra ruta, como de la portada a un producto): arriba, y el foco pasa al contenido, para que el
 //   lector de pantalla no se quede en el enlace que se tocó (revisión total, 26/10/2026); salvo si la dirección se
-//   reemplaza (de «Nuevo producto» al producto creado), que sigue en el mismo formulario;
+//   reemplaza (de «Nuevo producto» al producto creado), que sigue en el mismo formulario, o si pide SIN_SUBIR;
 // - la misma ruta con otros parámetros (los filtros del catálogo): no se mueve;
 // - atrás, adelante y recargar: donde estaba. No lo hace el navegador, que restaura en el acto, cuando la lista
 //   todavía no llegó y la página es corta (defecto de HU-10, 28/12/2026). La posición viaja en la entrada del
@@ -44,6 +47,7 @@ export function provideDesplazamiento(): EnvironmentProviders {
 			let rutaAnterior: string | null = null;
 			let porHistorial = false;
 			let reemplaza = false;
+			let sinSubir = false;
 			let navegando = false;
 			// A dónde volver; nulo si la entrada no la hizo la aplicación (como «Saltar al contenido»)
 			let destino: number | null = null;
@@ -90,6 +94,7 @@ export function provideDesplazamiento(): EnvironmentProviders {
 				if (evento instanceof NavigationStart) {
 					porHistorial = evento.navigationTrigger === 'popstate';
 					reemplaza = router.currentNavigation()?.extras.replaceUrl === true;
+					sinSubir = router.currentNavigation()?.extras.info === SIN_SUBIR;
 					const guardado = evento.restoredState as { posicion?: number } | null | undefined;
 					destino = guardado ? (guardado.posicion ?? 0) : null;
 					clearTimeout(porAnotar);
@@ -106,7 +111,7 @@ export function provideDesplazamiento(): EnvironmentProviders {
 					if (destino !== null) {
 						const y = destino;
 						zona.runOutsideAngular(() => restaurar(y));
-					} else if (!porHistorial && rutaAnterior !== null && ruta !== rutaAnterior) {
+					} else if (!porHistorial && rutaAnterior !== null && ruta !== rutaAnterior && !sinSubir) {
 						ventana.scrollToPosition([0, 0]);
 						if (!reemplaza) {
 							documento.getElementById('contenido')?.focus({ preventScroll: true });

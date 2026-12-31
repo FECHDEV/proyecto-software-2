@@ -92,6 +92,8 @@ const MENSAJES: Record<string, string> = {
 	CAJA_NO_ENCONTRADA: 'No encontramos esa caja.',
 	// HU-31
 	PEDIDO_NO_ENVIABLE: 'Este pedido ya no se puede enviar: ya salió, se entregó o cambió de estado.',
+	// HU-34
+	GRUPO_NO_ENCONTRADO: 'Ese grupo ya no existe: otra persona lo separó.',
 	SIN_CONEXION: 'No pudimos conectar con el servidor. Intente de nuevo.',
 	ERROR_SERVIDOR: 'El servidor tuvo un problema. Vuelva a intentarlo en un momento.',
 };
@@ -178,6 +180,10 @@ const NOMBRES_DE_CAMPO: Record<string, string> = {
 	destino: 'El destino',
 	transporte: 'El nombre',
 	lugar: 'El lugar de llegada',
+	dato: 'Este dato',
+	valor: 'El valor',
+	variantes: 'Las variantes',
+	idGrupo: 'El grupo',
 };
 
 export function mensajeDeCampo(campo: string, mensaje: string): string {

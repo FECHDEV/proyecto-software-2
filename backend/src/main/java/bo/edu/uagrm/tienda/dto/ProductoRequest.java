@@ -55,7 +55,13 @@ public record ProductoRequest(
 		Boolean destacado,
 
 		// Al editar sin tocar el costo: queda el guardado, que una compra pudo cambiar mientras tanto (HU-32 RF-6)
-		Boolean conservarCosto) {
+		Boolean conservarCosto,
+
+		// Solo al crear: el grupo de variantes en el que nace y su valor (HU-34 RF-5)
+		Long idGrupo,
+
+		@Size(max = 40, message = "admite hasta 40 caracteres")
+		String valor) {
 
 	public ProductoRequest {
 		nombre = nombre == null ? null : nombre.strip();
@@ -63,6 +69,7 @@ public record ProductoRequest(
 		descripcion = descripcion == null ? null : descripcion.strip();
 		destacado = Boolean.TRUE.equals(destacado);
 		conservarCosto = Boolean.TRUE.equals(conservarCosto);
+		valor = Textos.limpio(valor);
 		ficha = ficha == null ? List.of()
 				: ficha.stream().filter(Objects::nonNull).filter(par -> !par.estaVacia()).toList();
 	}

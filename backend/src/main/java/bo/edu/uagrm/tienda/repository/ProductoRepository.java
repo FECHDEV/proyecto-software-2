@@ -8,6 +8,7 @@ import java.util.Optional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -32,8 +33,8 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
 
 	@Query("""
 			select new bo.edu.uagrm.tienda.repository.ProductoRepository$ProductoBuscable(p.idProducto,
-				concat(coalesce(p.busqueda, ''), ' ', p.categoria.nombreClave))
-			from Producto p""")
+				concat(coalesce(p.busqueda, ''), ' ', p.categoria.nombreClave, ' ', coalesce(g.nombreClave, '')))
+			from Producto p left join p.grupo g""")
 	List<ProductoBuscable> buscables();
 
 	// ids son los que encontró BuscadorDeProductos, o null si no se buscó nada. La categoría viene en la misma consulta:
@@ -78,7 +79,7 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
 	String PRECIO_DE_VENTA = """
 			(case when round(p.precio * (100 - coalesce((select max(d.porcentaje) from Descuento d
 					where (d.producto = p or d.categoria = p.categoria) and d.inicio <= :hoy and d.fin >= :hoy), 0)) / 100, 2)
-				< 0.01 then 0.01
+				< 0.01bd then 0.01bd
 			else round(p.precio * (100 - coalesce((select max(d.porcentaje) from Descuento d
 					where (d.producto = p or d.categoria = p.categoria) and d.inicio <= :hoy and d.fin >= :hoy), 0)) / 100, 2)
 			end)""";
@@ -92,26 +93,42 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
 			+ " and (:precioMax is null or " + PRECIO_DE_VENTA + " <= :precioMax)"
 			+ " and (:soloDisponibles = false or p.stock > 0) ";
 
-	// ids como en buscar, y la marca en minúsculas. Los
-	// agotados van al final; después, por el precio con descuento si porPrecio es 1 (de menor a mayor) o −1 (de mayor
+	String EN_ORDEN = " order by case when p.stock > 0 then 0 else 1 end, case when :porPrecio = 1 then "
+			+ PRECIO_DE_VENTA + " end asc, case when :porPrecio = -1 then " + PRECIO_DE_VENTA + " end desc";
+
+	// ids como en buscar, y la marca en minúsculas. Los agotados van al final; después, por el precio con descuento si porPrecio es 1 (de menor a mayor) o −1 (de mayor
 	// a menor), y al final el orden que pide la página (OrdenCatalogo). hoy decide qué descuentos valen (HU-24 RF-13)
-	@Query(value = "select p " + CATALOGO + " order by case when p.stock > 0 then 0 else 1 end, case when :porPrecio = 1 then "
-			+ PRECIO_DE_VENTA + " end asc, case when :porPrecio = -1 then " + PRECIO_DE_VENTA + " end desc",
+	@Query(value = "select p " + CATALOGO + EN_ORDEN,
 			countQuery = "select count(p) " + CATALOGO)
 	Page<Producto> catalogo(@Param("ids") Collection<Long> ids, @Param("idCategoria") Long idCategoria,
 			@Param("marca") String marca, @Param("precioMin") BigDecimal precioMin,
 			@Param("precioMax") BigDecimal precioMax, @Param("soloDisponibles") boolean soloDisponibles,
 			@Param("hoy") LocalDate hoy, @Param("porPrecio") int porPrecio, Pageable paginacion);
 
-	// Los carruseles de la portada (HU-09 RF-3, RF-7): solo disponibles; por categoría y solo destacados si se pide
-	@Query("""
-			select p from Producto p
-			where p.activo = true and p.categoria.visible = true and p.stock > 0
-			  and (:idCategoria is null or p.categoria.idCategoria = :idCategoria)
-			  and (:soloDestacados = false or p.destacado = true)
-			""")
-	List<Producto> vitrina(@Param("idCategoria") Long idCategoria, @Param("soloDestacados") boolean soloDestacados,
-			Pageable paginacion);
+	// Una fila liviana por producto del catálogo, para armar las tarjetas (HU-34, TarjetasPorGrupo). precio es el que se
+	// cobra hoy
+	record Candidato(Long idProducto, Long idGrupo, Long idCategoria, boolean destacado, boolean disponible,
+			BigDecimal precio) {
+	}
+
+	// Todos los de catalogo, en el mismo orden y sin paginar: la página se corta después de agrupar
+	@Query("select new bo.edu.uagrm.tienda.repository.ProductoRepository$Candidato(p.idProducto, p.grupo.idGrupo,"
+			+ " p.categoria.idCategoria, p.destacado, case when p.stock > 0 then true else false end, "
+			+ PRECIO_DE_VENTA + ")" + CATALOGO + EN_ORDEN)
+	List<Candidato> candidatos(@Param("ids") Collection<Long> ids, @Param("idCategoria") Long idCategoria,
+			@Param("marca") String marca, @Param("precioMin") BigDecimal precioMin,
+			@Param("precioMax") BigDecimal precioMax, @Param("soloDisponibles") boolean soloDisponibles,
+			@Param("hoy") LocalDate hoy, @Param("porPrecio") int porPrecio, Sort orden);
+
+	@Query("select p from Producto p left join fetch p.grupo where p.idProducto in :ids")
+	List<Producto> conSuGrupo(@Param("ids") Collection<Long> ids);
+
+	// Las variantes de un grupo, en su orden (HU-34 RF-3), activas o no
+	@Query("select p from Producto p where p.grupo.idGrupo = :idGrupo order by p.ordenVariante, p.idProducto")
+	List<Producto> delGrupo(@Param("idGrupo") Long idGrupo);
+
+	@Query("select p.idProducto from Producto p where p.grupo.idGrupo = :idGrupo order by p.idProducto")
+	List<Long> idsDelGrupo(@Param("idGrupo") Long idGrupo);
 
 	// Los ids de lo que el catálogo muestra, también agotado, para el mapa del sitio (plan 2026-11-07-seo)
 	@Query("select p.idProducto from Producto p where p.activo = true and p.categoria.visible = true order by p.idProducto")

@@ -63,6 +63,10 @@ de asumir.
   y de fin; se aplica solo en línea y en el mostrador, lo calcula siempre el
   servidor y lo confirmado guarda el precio cobrado. Sin cupones ni
   descuentos por cantidad.
+- **Variantes** (*31/12/2026*, HU-34): el Administrador une en un grupo las
+  medidas, colores o potencias de un mismo producto. Cada una sigue siendo un
+  producto (código, precio, stock, fotos, descuento) y se diferencian por un
+  solo dato. El catálogo muestra una tarjeta por grupo.
 
 ### Pago
 - Detrás de `IPago`. El proveedor real es **Libélula** (adaptador desde

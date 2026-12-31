@@ -3,15 +3,18 @@ import {
 	ChangeDetectionStrategy,
 	Component,
 	computed,
+	effect,
 	ElementRef,
 	inject,
 	Injector,
 	linkedSignal,
 	signal,
+	untracked,
 	viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
+	apply,
 	applyEach,
 	form,
 	FormField,
@@ -49,10 +52,10 @@ import { idDeLaUrl } from '../../shared/navegacion/id-de-la-url';
 import { ModeloDeProducto } from './modelo-de-producto';
 import { Icono } from '../../shared/icono/icono';
 
-type Campo = 'nombre' | 'marca' | 'idCategoria' | 'unidad' | 'precio' | 'costo' | 'descripcion';
+type Campo = 'valor' | 'nombre' | 'marca' | 'idCategoria' | 'unidad' | 'precio' | 'costo' | 'descripcion';
 
 // En el orden de la pantalla, para llevar el foco al primero con error
-const CAMPOS: readonly Campo[] = ['nombre', 'marca', 'idCategoria', 'unidad', 'precio', 'costo', 'descripcion'];
+const CAMPOS: readonly Campo[] = ['valor', 'nombre', 'marca', 'idCategoria', 'unidad', 'precio', 'costo', 'descripcion'];
 
 const VACIO: DatosDeProducto = {
 	nombre: '',
@@ -64,6 +67,7 @@ const VACIO: DatosDeProducto = {
 	costo: '',
 	ficha: [],
 	destacado: false,
+	valor: '',
 };
 
 // El mismo nombre sin importar mayúsculas, tildes ni espacios alrededor, como lo compara el backend
@@ -131,15 +135,31 @@ export class ProductoPage implements ConCambiosSinGuardar {
 	// Aparte: salir con «Atrás» mientras otra confirmación está abierta (quitar una foto) no la responde ni la pisa
 	private readonly dialogoDeSalida = viewChild.required<DialogoConfirmacion>('salida');
 
-	private readonly parametros = toSignal(inject(ActivatedRoute).paramMap, { requireSync: true });
+	private readonly ruta = inject(ActivatedRoute);
+	private readonly parametros = toSignal(this.ruta.paramMap, { requireSync: true });
+	private readonly consulta = toSignal(this.ruta.queryParamMap, { requireSync: true });
 	protected readonly esNuevo = computed(() => this.parametros().get('id') === 'nuevo');
 	protected readonly idProducto = computed(() => idDeLaUrl(this.parametros().get('id')));
 	// Ni «nuevo» ni un número: no hay producto que mostrar
 	protected readonly direccionInvalida = computed(() => !this.esNuevo() && this.idProducto() === null);
 
-	protected readonly recurso = this.productos.producto(this.idProducto);
+	// /productos/nuevo?como=N: una variante nueva, con los datos copiados de ese producto (HU-34 RF-5)
+	private readonly idCopiado = computed(() => (this.esNuevo() ? idDeLaUrl(this.consulta().get('como')) : null));
+
+	// Aparte el que se edita y el que se copia: al pasar de uno a otro se pide de nuevo, y nunca se copia ni se muestra
+	// lo de antes de guardar
+	private readonly editado = this.productos.producto(this.idProducto);
+	private readonly paraCopiar = this.productos.producto(this.idCopiado);
+	protected readonly recurso = computed(() => (this.esNuevo() ? this.paraCopiar : this.editado));
+	protected readonly copiado = computed(() =>
+		this.idCopiado() !== null && this.paraCopiar.hasValue() ? this.paraCopiar.value() : undefined,
+	);
+	// Todavía no se sabe qué mostrar: el producto que se edita o el que se copia
+	protected readonly falta = computed(() =>
+		this.esNuevo() ? this.idCopiado() !== null && this.copiado() === undefined : this.producto() === undefined,
+	);
 	protected readonly errorDeCarga = computed(() => {
-		const error = this.recurso.error();
+		const error = this.recurso().error();
 		if (error === undefined) {
 			return '';
 		}
@@ -147,7 +167,7 @@ export class ProductoPage implements ConCambiosSinGuardar {
 	});
 	// Un producto que no existe no aparece reintentando (revisión total)
 	protected readonly noExiste = computed(() => {
-		const error = this.recurso.error();
+		const error = this.recurso().error();
 		return error !== undefined && comoErrorApi(error).status === 404;
 	});
 
@@ -155,7 +175,7 @@ export class ProductoPage implements ConCambiosSinGuardar {
 	// después de cada cambio de fotos. Mientras se vuelve a pedir el mismo
 	// producto (recién creado), se conserva el que ya se tiene.
 	protected readonly producto = linkedSignal<{ cargado: Producto | undefined; id: number | null }, Producto | undefined>({
-		source: () => ({ cargado: this.recurso.hasValue() ? this.recurso.value() : undefined, id: this.idProducto() }),
+		source: () => ({ cargado: !this.esNuevo() && this.editado.hasValue() ? this.editado.value() : undefined, id: this.idProducto() }),
 		computation: ({ cargado, id }, previo) =>
 			cargado ?? (previo?.value !== undefined && previo.value.idProducto === id ? previo.value : undefined),
 	});
@@ -172,7 +192,10 @@ export class ProductoPage implements ConCambiosSinGuardar {
 	private readonly base = computed<DatosDeProducto | null>(
 		() => {
 			if (this.esNuevo()) {
-				return VACIO;
+				const copiado = this.copiado();
+				return copiado === undefined
+					? VACIO
+					: { ...aFormulario(copiado), nombre: copiado.grupo?.nombre ?? copiado.nombre, destacado: false };
 			}
 			const producto = this.producto();
 			return producto === undefined ? null : aFormulario(producto);
@@ -180,7 +203,13 @@ export class ProductoPage implements ConCambiosSinGuardar {
 		{ equal: (a, b) => a === b || (a !== null && b !== null && mismosDatos(a, b)) },
 	);
 	private readonly datos = linkedSignal<DatosDeProducto>(() => this.base() ?? VACIO);
-	protected readonly formulario = form(this.datos, esquema);
+	protected readonly formulario = form(this.datos, (ruta) => {
+		apply(ruta, esquema);
+		validate(ruta.valor, ({ value }) => {
+			const grupo = this.copiado()?.grupo;
+			return grupo && value().trim() === '' ? { kind: 'required', message: 'Escriba el valor de esta variante.' } : null;
+		});
+	});
 
 	protected readonly guardando = signal(false);
 	private readonly error = signal<ErrorApi | null>(null);
@@ -202,6 +231,35 @@ export class ProductoPage implements ConCambiosSinGuardar {
 	protected readonly nombresDeUnidad = NOMBRES_DE_UNIDAD;
 	protected readonly maximoFotos = MAXIMO_IMAGENES;
 	protected readonly maximoDatos = MAXIMO_CARACTERISTICAS;
+
+	constructor() {
+		// De la ficha de un producto a «Agregar variante» no se rehace la pantalla: los avisos de lo anterior no quedan
+		effect(() => {
+			const esNuevo = this.esNuevo();
+			this.idProducto();
+			untracked(() => {
+				this.formulario().reset();
+				if (esNuevo) {
+					this.error.set(null);
+					[this.avisoDeExito, this.exitoDeFotos, this.errorDeFotos].forEach((aviso) => aviso.set(''));
+				}
+			});
+		});
+		// El nombre propuesto sigue al valor («Llave combinada 17 mm») hasta que la persona lo cambia
+		let propuesto = '';
+		effect(() => {
+			const grupo = this.copiado()?.grupo;
+			const valor = this.datos().valor.trim();
+			if (grupo) {
+				const nuevo = `${grupo.nombre} ${valor}`.trim();
+				const actual = untracked(this.datos).nombre;
+				if (actual !== nuevo && [grupo.nombre, propuesto].includes(actual)) {
+					this.datos.update((datos) => ({ ...datos, nombre: nuevo }));
+				}
+				propuesto = nuevo;
+			}
+		});
+	}
 
 	// Mientras se pasa de /productos/nuevo a /productos/:id después de crear, no hay nada sin guardar
 	private trasCrear = false;
@@ -226,7 +284,7 @@ export class ProductoPage implements ConCambiosSinGuardar {
 		}
 	}
 
-	protected mensaje(estado: EstadoDelCampo, campo: Campo): string {
+	protected mensaje(estado: EstadoDelCampo, campo: Campo | 'idGrupo'): string {
 		return mensajeDelCampo(estado, campo, this.errorVigente());
 	}
 
@@ -275,7 +333,7 @@ export class ProductoPage implements ConCambiosSinGuardar {
 				const id = this.idProducto();
 				try {
 					if (id === null) {
-						await this.creado(await this.productos.crear(enviados));
+						await this.creado(await this.productos.crear(enviados, this.copiado()?.grupo?.idGrupo ?? null));
 					} else {
 						const guardado = await this.productos.editar(id, enviados, enviados.costo === this.base()?.costo);
 						// Las fotos y el modelo tienen sus propias operaciones, que pudieron responder antes
@@ -303,6 +361,7 @@ export class ProductoPage implements ConCambiosSinGuardar {
 
 		if (this.formulario().invalid()) {
 			const campo = primerCampoConError(CAMPOS, {
+				valor: this.formulario.valor().invalid(),
 				nombre: this.formulario.nombre().invalid(),
 				marca: this.formulario.marca().invalid(),
 				idCategoria: this.formulario.idCategoria().invalid(),
@@ -418,6 +477,7 @@ function aFormulario(producto: Producto): DatosDeProducto {
 		costo: producto.costo === null ? '' : String(producto.costo).replace('.', ','),
 		ficha: producto.ficha.map((par) => ({ ...par })),
 		destacado: producto.destacado,
+		valor: '',
 	};
 }
 
@@ -431,6 +491,7 @@ function mismosDatos(a: DatosDeProducto, b: DatosDeProducto): boolean {
 		a.precio === b.precio &&
 		a.costo === b.costo &&
 		a.destacado === b.destacado &&
+		a.valor === b.valor &&
 		a.ficha.length === b.ficha.length &&
 		a.ficha.every((par, i) => par.nombre === b.ficha[i].nombre && par.valor === b.ficha[i].valor)
 	);

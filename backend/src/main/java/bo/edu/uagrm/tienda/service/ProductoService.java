@@ -13,6 +13,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import bo.edu.uagrm.tienda.dto.ProductoRequest;
@@ -50,6 +51,7 @@ public class ProductoService {
 	private final BuscadorDeProductos buscador;
 	private final CategoriaRepository categoriaRepository;
 	private final PedidoRepository pedidoRepository;
+	private final VariantesService variantes;
 	private final AlmacenImagenes almacen;
 	private final Achicador achicador;
 	private final Clock clock;
@@ -68,8 +70,9 @@ public class ProductoService {
 				productoRepository.findById(idProducto).orElseThrow(ProductoNoEncontradoException::new));
 	}
 
-	// El código lleva el número del producto: se asigna después del primer guardado, en la misma transacción
-	@Transactional
+	// El código lleva el número del producto: se asigna después del primer guardado, en la misma transacción. READ_COMMITTED,
+	// para ver las variantes que dejó quien tenía bloqueado el grupo (HU-34 RF-5)
+	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public ProductoResponse crear(ProductoRequest solicitud) {
 		Categoria categoria = categoria(solicitud.idCategoria());
 		Producto producto = productoRepository.saveAndFlush(Producto.crear(solicitud.nombre(), solicitud.marca(),
@@ -78,6 +81,9 @@ public class ProductoService {
 		producto.marcarDestacado(solicitud.destacado());
 		producto.cambiarCosto(solicitud.costo());
 		producto.asignarCodigo(prefijo(categoria.getNombre()) + "-" + "%04d".formatted(producto.getIdProducto()));
+		if (solicitud.idGrupo() != null) {
+			variantes.sumar(producto, solicitud.idGrupo(), solicitud.valor());
+		}
 		return ProductoResponse.from(producto);
 	}
 
