@@ -179,7 +179,8 @@
 }
 
 .cinta button {
-	max-width: min(24ch, 70vw);
+	// La cinta se desplaza: el nombre entra entero, y solo se corta el que no cabe en la pantalla
+	max-width: 80vw;
 }
 
 .cinta button span {

@@ -111,6 +111,8 @@ tbody th {
 		content: attr(data-etiqueta);
 		flex-shrink: 0;
 		color: var(--app-texto-suave);
+		// Es una etiqueta: la monoespaciada del código es solo para el dato (DESIGN.md)
+		font-family: var(--app-familia-texto);
 		font-weight: 400;
 		text-align: left;
 	}

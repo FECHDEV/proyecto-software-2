@@ -9,6 +9,8 @@ import { Icono } from '../icono/icono';
 export interface DatosDeTarjeta {
 	nombre: string;
 	marca: string | null;
+	// Deja libre la línea de la marca aunque no tenga: los nombres de una fila quedan alineados
+	reservaMarca?: boolean;
 	precio: number;
 	// Con descuento, el normal y el porcentaje (HU-24 RF-11); null sin descuento
 	precioNormal: number | null;

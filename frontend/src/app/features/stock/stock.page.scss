@@ -10,12 +10,10 @@
 }
 
 h1 {
-	margin: 0;
 	overflow-wrap: anywhere;
 }
 
 h2 {
-	margin: 0;
 	font-size: 20px;
 }
 
@@ -41,8 +39,7 @@ h2 {
 }
 
 .cabecera {
-	display: flex;
-	flex-direction: column;
+	display: grid;
 	gap: var(--app-espacio-1);
 }
 
@@ -177,8 +174,7 @@ input[aria-invalid='true'] {
 }
 
 .historial {
-	display: flex;
-	flex-direction: column;
+	display: grid;
 	gap: var(--app-espacio-3);
 }
 
@@ -192,6 +188,7 @@ input[aria-invalid='true'] {
 	display: inline-flex;
 	align-items: center;
 	gap: var(--app-espacio-2);
+	font-family: var(--app-familia-texto);
 	color: var(--app-exito);
 }
 

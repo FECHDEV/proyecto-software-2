@@ -2,6 +2,7 @@
 // placa de lona con lo que se compra y el total grande; a la derecha dónde se
 // retira y quién, con la acción principal amarilla al final. En el celular,
 // una columna en el mismo orden
+@use '../../../styles/etiqueta';
 @use '../../../styles/principal';
 
 :host {
@@ -119,9 +120,7 @@ h2 {
 	justify-self: start;
 	margin-top: var(--app-espacio-1);
 	padding: var(--app-espacio-1) var(--app-espacio-4);
-	outline: 1px dashed currentColor;
-	outline-offset: -4px;
-	clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+	@include etiqueta.cosida;
 	color: var(--app-error);
 	font-family: var(--app-familia-titulos);
 	font-size: 15px;

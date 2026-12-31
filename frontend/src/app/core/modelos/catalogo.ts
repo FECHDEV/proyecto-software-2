@@ -138,3 +138,9 @@ export function aTarjeta(producto: ProductoEnTienda): DatosDeTarjeta {
 		conModelo: producto.conModelo,
 	};
 }
+
+// Las tarjetas de una lista. Si alguna tiene marca, las demás le reservan la línea; si ninguna tiene, no queda el hueco
+export function aTarjetas(productos: readonly ProductoEnTienda[]): DatosDeTarjeta[] {
+	const reservaMarca = productos.some((producto) => producto.marca !== null);
+	return productos.map((producto) => ({ ...aTarjeta(producto), reservaMarca }));
+}

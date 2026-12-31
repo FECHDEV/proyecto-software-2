@@ -2,6 +2,7 @@
 // fotos sobre blanco a un lado, los datos al otro con el nombre en condensada
 // y el precio grande; debajo, la descripción, la ficha y «Más de» su categoría
 // sobre una placa de lona cruda
+@use '../../../styles/etiqueta';
 @use '../../../styles/principal';
 
 :host {
@@ -130,9 +131,7 @@ h1 {
 	padding: var(--app-espacio-1) var(--app-espacio-4);
 	background: var(--app-lona);
 	color: var(--app-sobre-lona);
-	outline: 1px dashed var(--app-sobre-lona);
-	outline-offset: -5px;
-	clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+	@include etiqueta.cosida;
 }
 
 .editar {

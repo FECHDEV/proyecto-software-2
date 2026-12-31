@@ -97,11 +97,13 @@ describe('TarjetaProducto', () => {
     expect(texto()).toMatch(/Bs\s12,50 \/ metro/);
   });
 
-  // HU-09 RF-6: la línea de la marca se reserva vacía, así los nombres de una fila quedan alineados
-  it('sin marca deja la línea vacía', async () => {
-    await con({ marca: null });
-
+  // HU-09 RF-28: la línea vacía se reserva solo si otra tarjeta de la lista tiene marca
+  it('sin marca deja la línea vacía solo si se la reserva', async () => {
+    await con({ marca: null, reservaMarca: true });
     expect(fijo.nativeElement.querySelector('.marca').textContent.trim()).toBe('');
+
+    await con({ marca: null, reservaMarca: false });
+    expect(fijo.nativeElement.querySelector('.marca')).toBeNull();
   });
 
   // Una foto que no carga muestra el ícono

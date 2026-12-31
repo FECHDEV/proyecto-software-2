@@ -32,6 +32,7 @@ import { hoyEnBolivia } from '../../core/modelos/reportes';
 import { DialogoConfirmacion } from '../../shared/dialogo-confirmacion/dialogo-confirmacion';
 import { leerCantidad, problemaDeCantidad } from '../../shared/formato/cantidades';
 import { leerPrecio, precio, problemaDelPrecio } from '../../shared/formato/precios';
+import { Icono } from '../../shared/icono/icono';
 import { enfocarCampo } from '../../shared/formularios/primer-campo-con-error';
 import { comoProblema, hastaCaracteres } from '../../shared/formularios/reglas-de-campo';
 import { CAMPOS_DEL_PAGO, CamposDePago, comoDatosDePago, DatosDelPago, reglasDelPago, SIN_PAGO } from '../../core/formularios/campos-de-pago';
@@ -103,7 +104,7 @@ const ESQUEMA = schema<DatosDelFormulario>((ruta) => {
 // Registrar lo que llegó de un proveedor (HU-32 RF-5 a RF-15). El total lo calcula el servidor: acá se muestra igual
 @Component({
 	selector: 'app-nueva-compra',
-	imports: [CamposDePago, DialogoConfirmacion, FormField, LineaDeCompraEditable, ProductosParaComprar, RouterLink],
+	imports: [CamposDePago, DialogoConfirmacion, FormField, Icono, LineaDeCompraEditable, ProductosParaComprar, RouterLink],
 	templateUrl: './nueva-compra.page.html',
 	styleUrl: './nueva-compra.page.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,0 +1,16 @@
+// La etiqueta cosida: cortada en paralelogramo, con su costura punteada paralela al corte. Con un outline la costura
+// quedaba recta y el corte se la comía en las puntas (detalles visuales, 30/12/2026). El texto va derecho
+
+@mixin cosida($corte: 8px, $margen: 4px, $costura: currentColor) {
+	position: relative;
+	clip-path: polygon($corte 0, 100% 0, calc(100% - #{$corte}) 100%, 0 100%);
+
+	&::before {
+		content: '';
+		position: absolute;
+		inset: $margen calc($margen + $corte / 2);
+		border: 1px dashed $costura;
+		transform: skewX(var(--app-sesgo));
+		pointer-events: none;
+	}
+}
