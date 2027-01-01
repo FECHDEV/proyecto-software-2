@@ -8,6 +8,7 @@ import { vi } from 'vitest';
 
 import { CarritoService } from '../../core/api/carrito.service';
 import { CatalogoService } from '../../core/api/catalogo.service';
+import { OpinionesService } from '../../core/api/opiniones.service';
 import { MARCA } from '../../core/marca';
 import { ProductoEnDetalle, ProductoEnTienda } from '../../core/modelos/catalogo';
 import { Rol } from '../../core/modelos/usuario';
@@ -41,6 +42,7 @@ const TALADRO: ProductoEnDetalle = {
   disponible: true,
   modelo: null,
   variantes: null,
+  opiniones: null,
   relacionados: [tarjeta(8, 'Martillo')],
 };
 
@@ -115,6 +117,7 @@ describe('DetallePage', () => {
         { provide: CatalogoService, useValue: catalogo },
         { provide: CarritoService, useValue: carrito },
         { provide: SesionService, useValue: { rol: signal(rol) } },
+        { provide: OpinionesService, useValue: { delProducto: () => new RecursoFalso(), mia: () => new RecursoFalso() } },
         { provide: CARGAR_VISOR_3D, useValue: () => Promise.resolve(true) },
       ],
     });
@@ -345,6 +348,19 @@ describe('DetallePage', () => {
     const bloque = document.head.querySelector('script[type="application/ld+json"]');
     return bloque === null ? null : (JSON.parse(bloque.textContent ?? '') as Record<string, unknown>);
   }
+
+  // HU-35 RF-11
+  it('con opiniones, los buscadores reciben el promedio y cuántas hay', async () => {
+    await abrir('/producto/7', null, false);
+    catalogo.recurso.value.set({ ...TALADRO, opiniones: { promedio: 4.6, cantidad: 11 } });
+    await harness.fixture.whenStable();
+
+    expect(datosEstructurados()?.['aggregateRating']).toEqual({
+      '@type': 'AggregateRating',
+      ratingValue: 4.6,
+      reviewCount: 11,
+    });
+  });
 
   it('losDatosDelProductoParaLosBuscadores', async () => {
     await abrir();

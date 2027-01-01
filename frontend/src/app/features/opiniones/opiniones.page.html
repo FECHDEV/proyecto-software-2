@@ -1,0 +1,136 @@
+<div>
+  <h1>Opiniones</h1>
+  <p class="bajada">Lo que dicen los clientes de lo que compraron. Se publican solas.</p>
+</div>
+
+<nav class="filtros" aria-label="Qué opiniones ver">
+  @for (cada of filtros; track cada.valor) {
+    <a
+      class="boton secundario"
+      routerLink="/opiniones"
+      [queryParams]="cada.valor === 'TODAS' ? {} : { filtro: cada.valor }"
+      [attr.aria-current]="cada === filtro() ? 'true' : null"
+      >{{ cada.nombre }}</a
+    >
+  }
+</nav>
+<p class="solo-lectores" role="status">{{ anuncio() }}</p>
+
+@if (lista(); as pagina) {
+  @if (pagina.contenido.length === 0) {
+    <p class="vacio">{{ filtro().vacio }}</p>
+  } @else {
+    <ul class="lista" aria-label="Opiniones">
+      @for (opinion of pagina.contenido; track opinion.idOpinion) {
+        @let deQuien = opinion.autor + ' sobre ' + opinion.producto;
+        <li [class.oculta]="opinion.oculta">
+          <div class="datos">
+            <p class="nombre">
+              <a [routerLink]="['/producto', opinion.idProducto]">{{ opinion.producto }}</a>
+            </p>
+            <p class="detalle quien">
+              <app-estrellas [valor]="opinion.estrellas" />
+              <span>{{ opinion.autor }} · {{ fechaCorta(opinion.fecha) }}{{ opinion.editada ? ' · Editada' : '' }}</span>
+            </p>
+            @if (opinion.oculta) {
+              <p class="estado">Oculta: no se ve en la tienda</p>
+            }
+            @if (opinion.comentario) {
+              <p class="texto">{{ opinion.comentario }}</p>
+            }
+            @if (opinion.respuesta && respondiendo()?.idOpinion !== opinion.idOpinion) {
+              <div class="respuesta">
+                <p class="detalle">Respuesta de la tienda</p>
+                <p class="texto">{{ opinion.respuesta }}</p>
+              </div>
+            }
+          </div>
+
+          @if (fallo(); as fallo) {
+            @if (fallo.idOpinion === opinion.idOpinion) {
+              <p class="aviso" role="alert">{{ fallo.mensaje }}</p>
+            }
+          }
+
+          @if (respondiendo()?.idOpinion === opinion.idOpinion) {
+            <form (submit)="responder($event, opinion)" novalidate>
+              <div class="campo">
+                <label for="respuesta">Respuesta de la tienda</label>
+                <textarea
+                  id="respuesta"
+                  rows="4"
+                  [formField]="formulario.respuesta"
+                  [attr.aria-invalid]="errorDeRespuesta() ? 'true' : null"
+                  [attr.aria-describedby]="errorDeRespuesta() ? 'error-respuesta' : 'ayuda-respuesta'"
+                ></textarea>
+                @if (errorDeRespuesta()) {
+                  <p class="error" id="error-respuesta">{{ errorDeRespuesta() }}</p>
+                } @else {
+                  <p class="detalle" id="ayuda-respuesta">
+                    La ven todos, debajo de la opinión.{{ opinion.respuesta ? ' Vacía, se quita.' : '' }}
+                  </p>
+                }
+              </div>
+              <div class="botones">
+                <button type="submit" class="boton" [attr.aria-disabled]="ocupado() ? 'true' : null">
+                  {{ ocupado() ? 'Guardando…' : 'Guardar la respuesta' }}
+                </button>
+                <button type="button" class="boton secundario" (click)="cancelar()">Cancelar</button>
+              </div>
+            </form>
+          } @else {
+            <div class="botones">
+              <button
+                type="button"
+                class="boton secundario"
+                [id]="'responder-' + opinion.idOpinion"
+                [attr.aria-label]="(opinion.respuesta ? 'Cambiar la respuesta' : 'Responder') + ' a ' + deQuien"
+                (click)="abrirRespuesta(opinion)"
+              >
+                {{ opinion.respuesta ? 'Cambiar la respuesta' : 'Responder' }}
+              </button>
+              <button
+                type="button"
+                class="boton secundario"
+                [attr.aria-label]="(opinion.oculta ? 'Mostrar' : 'Ocultar') + ' la opinión de ' + deQuien"
+                [attr.aria-disabled]="ocupado() ? 'true' : null"
+                (click)="ocultar(opinion)"
+              >
+                {{ opinion.oculta ? 'Mostrar' : 'Ocultar' }}
+              </button>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+
+    @if (pagina.totalPaginas > 1) {
+      <nav class="paginacion" aria-label="Páginas de la lista">
+        <button
+          type="button"
+          class="boton secundario"
+          [attr.aria-disabled]="pagina.pagina === 0 || listado.isLoading() ? 'true' : null"
+          (click)="irAPagina(pagina.pagina - 1)"
+        >
+          Anterior
+        </button>
+        <p class="detalle">Página {{ pagina.pagina + 1 }} de {{ pagina.totalPaginas }}</p>
+        <button
+          type="button"
+          class="boton secundario"
+          [attr.aria-disabled]="pagina.pagina + 1 >= pagina.totalPaginas || listado.isLoading() ? 'true' : null"
+          (click)="irAPagina(pagina.pagina + 1)"
+        >
+          Siguiente
+        </button>
+      </nav>
+    }
+  }
+} @else if (errorDeCarga()) {
+  <p class="aviso" role="alert">{{ errorDeCarga() }}</p>
+  <button type="button" class="boton reintentar" (click)="listado.reload()">Reintentar</button>
+} @else {
+  <p class="cargando" role="status">Cargando las opiniones…</p>
+}
+
+<app-dialogo-confirmacion />

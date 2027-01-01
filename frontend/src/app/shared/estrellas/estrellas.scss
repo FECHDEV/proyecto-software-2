@@ -1,0 +1,23 @@
+:host {
+	position: relative;
+	display: inline-flex;
+	// Donde alguna estrella va vacía, se nota por el contorno: el color solo no lo dice
+	color: var(--app-acento-texto);
+	vertical-align: middle;
+}
+
+svg {
+	flex: none;
+	width: 1.15em;
+	height: 1.15em;
+}
+
+.llenas {
+	position: absolute;
+	inset: 0;
+	display: inline-flex;
+}
+
+.llenas svg {
+	fill: currentColor;
+}

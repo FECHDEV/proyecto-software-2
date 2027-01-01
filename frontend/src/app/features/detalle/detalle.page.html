@@ -99,6 +99,11 @@
         }
       </div>
     }
+
+    <app-opiniones-del-producto
+      [idProducto]="producto.idProducto"
+      [resumen]="producto.opiniones"
+    />
   </article>
 
   @if (relacionados().length > 0) {

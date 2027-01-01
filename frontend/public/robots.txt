@@ -11,6 +11,7 @@ Disallow: /carrito
 Disallow: /confirmar-pedido
 Disallow: /mis-pedidos
 Disallow: /mis-datos
+Disallow: /opinar/
 # Los enlaces de los correos llevan un token de un solo uso
 Disallow: /restablecer
 Disallow: /verificacion

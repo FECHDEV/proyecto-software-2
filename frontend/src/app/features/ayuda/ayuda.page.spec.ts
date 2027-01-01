@@ -31,6 +31,7 @@ describe('AyudaPage', () => {
       '¿Puedo cancelar un pedido?',
       'Pagué y el pedido no figura pagado',
       '¿Puedo devolver un producto?',
+      '¿Puedo opinar sobre lo que compré?',
     ]);
   });
 

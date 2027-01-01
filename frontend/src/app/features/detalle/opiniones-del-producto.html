@@ -1,0 +1,76 @@
+<section aria-labelledby="titulo-opiniones">
+  <h2 #titulo id="titulo-opiniones" tabindex="-1">Opiniones</h2>
+
+  @if (resumen(); as resumen) {
+    <p class="resumen">
+      <strong>{{ promedio() }}</strong>
+      <app-estrellas [valor]="resumen.promedio" />
+      <span>{{ resumen.cantidad === 1 ? '1 opinión' : resumen.cantidad + ' opiniones' }}</span>
+    </p>
+  } @else {
+    <p class="nota">Todavía no hay opiniones de este producto.</p>
+  }
+
+  @if (propia(); as propia) {
+    @if (propia.puedeOpinar) {
+      <a class="opinar" [routerLink]="['/opinar', idProducto()]">{{
+        propia.opinion ? 'Cambiar su opinión' : 'Opinar'
+      }}</a>
+    } @else if (propia.opinion?.oculta) {
+      <p class="nota">La tienda ocultó su opinión.</p>
+    }
+  }
+
+  @if (lista(); as pagina) {
+    @if (resumen()) {
+      <ul>
+        @for (opinion of pagina.contenido; track opinion.idOpinion) {
+          <li>
+            <p class="autor">
+              <app-estrellas [valor]="opinion.estrellas" />
+              <strong>{{ opinion.autor }}</strong>
+              <span class="nota">{{ fechaCorta(opinion.fecha) }}{{ opinion.editada ? ' · Editada' : '' }}</span>
+            </p>
+            @if (opinion.variante) {
+              <p class="nota">Compró: {{ opinion.variante }}</p>
+            }
+            @if (opinion.comentario) {
+              <p class="texto">{{ opinion.comentario }}</p>
+            }
+            @if (opinion.respuesta) {
+              <div class="respuesta">
+                <p class="nota">Respuesta de la tienda</p>
+                <p class="texto">{{ opinion.respuesta }}</p>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+
+      @if (pagina.totalPaginas > 1) {
+        <nav aria-label="Páginas de opiniones">
+          <button
+            type="button"
+            [attr.aria-disabled]="pagina.pagina === 0 || recurso.isLoading() ? 'true' : null"
+            (click)="irAPagina(pagina.pagina - 1)"
+          >
+            Anterior
+          </button>
+          <p class="nota">Página {{ pagina.pagina + 1 }} de {{ pagina.totalPaginas }}</p>
+          <button
+            type="button"
+            [attr.aria-disabled]="pagina.pagina + 1 >= pagina.totalPaginas || recurso.isLoading() ? 'true' : null"
+            (click)="irAPagina(pagina.pagina + 1)"
+          >
+            Siguiente
+          </button>
+        </nav>
+      }
+    }
+  } @else if (recurso.error()) {
+    <p class="nota" role="alert">No pudimos cargar las opiniones.</p>
+    <button type="button" (click)="recurso.reload()">Reintentar</button>
+  } @else if (recurso.isLoading()) {
+    <p class="nota" role="status">Cargando las opiniones…</p>
+  }
+</section>

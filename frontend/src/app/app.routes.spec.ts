@@ -51,6 +51,8 @@ describe('rutas', () => {
     await import('./features/inicio-sesion/inicio-sesion.page');
     await import('./features/categorias/categorias.page');
     await import('./features/descuentos/descuentos.page');
+    await import('./features/opiniones/opiniones.page');
+    await import('./features/opinar/opinar.page');
     await import('./features/productos/productos.page');
     await import('./features/producto/producto.page');
     await import('./features/inventario/inventario.page');
@@ -131,6 +133,19 @@ describe('rutas', () => {
     expect(await navegarComo('ADMINISTRADOR', '/descuentos')).toBe('/descuentos');
     expect(await navegarComo('EMPLEADO', '/descuentos')).toBe('/panel');
     expect(await navegarComo('CONTADOR', '/descuentos')).toBe('/panel');
+  });
+
+  // HU-35 RF-1, RF-12
+  it('opina el cliente y modera el administrador', async () => {
+    expect(await navegarComo('CLIENTE', '/opinar/7')).toBe('/opinar/7');
+    expect(await navegarComo('EMPLEADO', '/opinar/7')).toBe('/panel');
+    expect(await navegarComo('ADMINISTRADOR', '/opiniones')).toBe('/opiniones');
+    expect(await navegarComo('EMPLEADO', '/opiniones')).toBe('/panel');
+  });
+
+  // Sin esto, la respuesta a medias se perdería al cambiar de filtro
+  it('las opiniones preguntan también al cambiar de filtro', () => {
+    expect(routes.find((ruta) => ruta.path === 'opiniones')?.runGuardsAndResolvers).toBe('paramsOrQueryParamsChange');
   });
 
   // HU-07 RF-1: la gestión de productos es del administrador

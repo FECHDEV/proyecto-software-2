@@ -108,6 +108,15 @@ export const routes: Routes = [
     data: { rol: 'CLIENTE' },
     loadComponent: () => import('./features/pedido/pedido.page').then((m) => m.PedidoPage),
   },
+  // Opinar sobre lo que recibió (HU-35)
+  {
+    path: 'opinar/:id',
+    title: `Su opinión · ${MARCA.nombre}`,
+    canActivate: [rolGuard],
+    canDeactivate: [cambiosSinGuardarGuard],
+    data: { rol: 'CLIENTE' },
+    loadComponent: () => import('./features/opinar/opinar.page').then((m) => m.OpinarPage),
+  },
   // El comprobante de una compra del Cliente (HU-14 RF-10, RF-13)
   {
     path: 'mis-pedidos/:id/comprobante',
@@ -150,6 +159,17 @@ export const routes: Routes = [
     canActivate: [rolGuard],
     data: { roles: ROLES_DE.descuentos },
     loadComponent: () => import('./features/descuentos/descuentos.page').then((m) => m.DescuentosPage),
+  },
+  // HU-35
+  {
+    path: 'opiniones',
+    title: `Opiniones · ${MARCA.nombre}`,
+    canActivate: [rolGuard],
+    canDeactivate: [cambiosSinGuardarGuard],
+    data: { roles: ROLES_DE.opiniones },
+    // Con una respuesta a medias, cambiar de filtro también pregunta
+    runGuardsAndResolvers: 'paramsOrQueryParamsChange',
+    loadComponent: () => import('./features/opiniones/opiniones.page').then((m) => m.OpinionesPage),
   },
   {
     path: 'productos',

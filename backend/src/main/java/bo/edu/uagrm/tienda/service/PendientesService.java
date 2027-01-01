@@ -12,6 +12,7 @@ import bo.edu.uagrm.tienda.entity.EstadoCompra;
 import bo.edu.uagrm.tienda.entity.EstadoPedido;
 import bo.edu.uagrm.tienda.entity.Rol;
 import bo.edu.uagrm.tienda.repository.CompraRepository;
+import bo.edu.uagrm.tienda.repository.OpinionRepository;
 import bo.edu.uagrm.tienda.repository.PedidoRepository;
 import bo.edu.uagrm.tienda.repository.ProductoRepository;
 import bo.edu.uagrm.tienda.repository.UsuarioRepository;
@@ -26,6 +27,7 @@ public class PendientesService {
 	private final PedidoRepository pedidoRepository;
 	private final ProductoRepository productoRepository;
 	private final CompraRepository compraRepository;
+	private final OpinionRepository opinionRepository;
 	private final UsuarioRepository usuarioRepository;
 	private final Clock clock;
 
@@ -39,6 +41,7 @@ public class PendientesService {
 				dinero ? pedidoRepository.countByEstadoIn(Set.of(EstadoPedido.PAGO_A_DEVOLVER)) : null,
 				mostrador ? productoRepository.contarActivosConStockBajo() : null,
 				dinero ? compraRepository.countByEstadoAndVenceLessThan(EstadoCompra.POR_PAGAR, LocalDate.now(clock))
-						: null);
+						: null,
+				rol == Rol.ADMINISTRADOR ? opinionRepository.contarPorResponder() : null); // HU-35 RF-15
 	}
 }

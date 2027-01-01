@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import bo.edu.uagrm.tienda.dto.OrdenCatalogo;
+import bo.edu.uagrm.tienda.dto.OpinionResponse;
 import bo.edu.uagrm.tienda.dto.PaginaResponse;
 import bo.edu.uagrm.tienda.dto.PortadaResponse;
 import bo.edu.uagrm.tienda.dto.ProductoDetalleResponse;
@@ -23,6 +24,7 @@ import bo.edu.uagrm.tienda.exception.CamposInvalidosException;
 import bo.edu.uagrm.tienda.service.Achicador;
 import bo.edu.uagrm.tienda.service.CatalogoService;
 import bo.edu.uagrm.tienda.service.FormatoModelo;
+import bo.edu.uagrm.tienda.service.OpinionService;
 import bo.edu.uagrm.tienda.service.ProductoService;
 import lombok.RequiredArgsConstructor;
 
@@ -38,6 +40,7 @@ public class ProductosController {
 
 	private final ProductoService productoService;
 	private final CatalogoService catalogoService;
+	private final OpinionService opinionService;
 
 	// Un parámetro que no se convierte (pagina=abc, orden=xyz) ya sale como 400 (HU-09 RF-13)
 	@GetMapping
@@ -64,6 +67,13 @@ public class ProductosController {
 	@GetMapping("/{idProducto}")
 	public ProductoDetalleResponse detalle(@PathVariable Long idProducto) {
 		return catalogoService.detalle(idProducto);
+	}
+
+	// HU-35 RF-7
+	@GetMapping("/{idProducto}/opiniones")
+	public PaginaResponse<OpinionResponse> opiniones(@PathVariable Long idProducto,
+			@RequestParam(defaultValue = "0") int pagina) {
+		return opinionService.delProducto(idProducto, pagina);
 	}
 
 	// Como el modelo: el nombre es nuevo con cada subida, así que se guarda un año. Sin esto salía con el no-store

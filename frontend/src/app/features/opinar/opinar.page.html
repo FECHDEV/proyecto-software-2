@@ -1,0 +1,107 @@
+<section class="tarjeta">
+  @if (noDisponible()) {
+    <h1>Este producto no está disponible</h1>
+    <p class="bajada" role="status">Entre desde su pedido para opinar sobre lo que compró.</p>
+    <a class="boton" routerLink="/mis-pedidos">Ver mis pedidos</a>
+  } @else if (mia(); as mia) {
+    <div class="producto">
+      @if (foto(); as foto) {
+        <img [src]="foto" alt="" width="72" height="72" />
+      }
+      <div>
+        <h1>Su opinión</h1>
+        <p class="bajada">{{ mia.producto }}</p>
+      </div>
+    </div>
+
+    @if (mia.opinion?.oculta) {
+      <!-- RF-4 -->
+      <p class="aviso" role="status">La tienda ocultó su opinión: no se ve y no se puede cambiar.</p>
+    } @else if (!mia.puedeOpinar) {
+      <!-- RF-1 -->
+      <p class="aviso" role="status">Solo opina quien ya recibió el producto.</p>
+    } @else {
+      @if (error()) {
+        <p class="aviso" role="alert">{{ error() }}</p>
+      }
+
+      <form (submit)="publicar($event)" novalidate>
+        @let errorEstrellas = mensajeDe('estrellas');
+        <fieldset class="estrellas" [attr.aria-describedby]="errorEstrellas ? 'error-estrellas' : null">
+          <legend>¿Cuántas estrellas le pone?</legend>
+          <div class="opciones">
+            @for (opcion of opciones; track opcion.valor) {
+              <label [class.llena]="opcion.valor <= elegidas()">
+                <input
+                  type="radio"
+                  [id]="'estrellas-' + opcion.valor"
+                  value="{{ opcion.valor }}"
+                  [formField]="formulario.estrellas"
+                />
+                <svg appIcono="star" aria-hidden="true"></svg>
+                <span class="solo-lectores"
+                  >{{ opcion.valor }} {{ opcion.valor === 1 ? 'estrella' : 'estrellas' }}: {{ opcion.nombre }}</span
+                >
+              </label>
+            }
+            <span class="nombre" aria-hidden="true">{{ opciones[elegidas() - 1]?.nombre }}</span>
+          </div>
+          @if (errorEstrellas) {
+            <p class="error" id="error-estrellas">{{ errorEstrellas }}</p>
+          }
+        </fieldset>
+
+        <div class="campo">
+          @let errorComentario = mensajeDe('comentario');
+          <label for="comentario">Comentario <span class="opcional">(opcional)</span></label>
+          <textarea
+            id="comentario"
+            rows="5"
+            [formField]="formulario.comentario"
+            [attr.aria-invalid]="errorComentario ? 'true' : null"
+            [attr.aria-describedby]="errorComentario ? 'error-comentario' : 'ayuda-comentario'"
+          ></textarea>
+          @if (errorComentario) {
+            <p class="error" id="error-comentario">{{ errorComentario }}</p>
+          } @else {
+            <!-- RF-8 -->
+            <p class="bajada" id="ayuda-comentario">
+              La ven todos, con su nombre y la inicial de su apellido. Hasta {{ maximo }} caracteres.
+            </p>
+          }
+        </div>
+
+        @if (mia.opinion?.respuesta; as respuesta) {
+          <div class="respuesta">
+            <p class="bajada">Respuesta de la tienda</p>
+            <p>{{ respuesta }}</p>
+          </div>
+        }
+
+        <button type="submit" class="boton" [attr.aria-disabled]="guardando() ? 'true' : null">
+          {{ guardando() ? 'Guardando…' : mia.opinion ? 'Guardar los cambios' : 'Publicar' }}
+        </button>
+        @if (mia.opinion) {
+          <button type="button" class="boton secundario" [attr.aria-disabled]="guardando() ? 'true' : null" (click)="borrar()">
+            Borrar mi opinión
+          </button>
+        }
+      </form>
+
+      <div role="status">
+        @if (aviso()) {
+          <p class="aviso exito">{{ aviso() }}</p>
+        }
+      </div>
+    }
+    <p class="enlace-cruzado"><a [routerLink]="['/producto', mia.idProducto]">Ver el producto</a></p>
+  } @else if (errorDeCarga()) {
+    <h1>Su opinión</h1>
+    <p class="aviso" role="alert">{{ errorDeCarga() }}</p>
+    <button type="button" class="boton" (click)="recurso.reload()">Reintentar</button>
+  } @else {
+    <p class="bajada" role="status">Cargando…</p>
+  }
+</section>
+
+<app-dialogo-confirmacion />

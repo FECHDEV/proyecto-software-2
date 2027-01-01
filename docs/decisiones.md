@@ -17,7 +17,7 @@ solo las secciones que tocan la tarea. Al agregar una decisión, sumarla al
 - **[Seguridad](#seguridad)**: [`Usuario` es una sola clase con `rol` enumerado](#usuario-es-una-sola-clase-con-rol-enumerado) · [Autenticación por JWT stateless](#autenticación-por-jwt-stateless) · [Contraseñas con BCrypt](#contraseñas-con-bcrypt) · [Administrador inicial al arrancar](#administrador-inicial-al-arrancar) · [Registro](#registro) · [Inicio de sesión](#inicio-de-sesión) · [Recuperación de contraseña](#recuperación-de-contraseña) · [Verificación del correo](#verificación-del-correo) · [Datos personales](#datos-personales) · [Gestión de usuarios](#gestión-de-usuarios) · [Política de contenido](#política-de-contenido)
 - **[Notificaciones](#notificaciones)**: [Envío de correo detrás de `NotificadorCorreo`](#envío-de-correo-detrás-de-notificadorcorreo) · [Gmail por SMTP, sin servidor de correo propio](#gmail-por-smtp-sin-servidor-de-correo-propio) · [Correos del pedido](#correos-del-pedido)
 - **[Sistema de diseño (frontend)](#sistema-de-diseño-frontend)**: [La aplicación es un producto, no un trabajo académico](#la-aplicación-es-un-producto-no-un-trabajo-académico) · [Lo visual vive en `DESIGN.md`](#lo-visual-vive-en-designmd) · [Decisiones técnicas del frontend](#decisiones-técnicas-del-frontend) · [ESLint](#eslint)
-- **[Decisiones del proyecto](#decisiones-del-proyecto)**: [Tienda propia, no marketplace](#tienda-propia-no-marketplace) · [Roles de la tienda](#roles-de-la-tienda) · [Pago con Libélula, sin facturación SIAT](#pago-con-libélula-sin-facturación-siat) · [Rediseño del frontend dentro del flujo](#rediseño-del-frontend-dentro-del-flujo) · [Rubro: ferretería, con vista 3D](#rubro-ferretería-con-vista-3d) · [Visor 3D y modelos](#visor-3d-y-modelos) · [Categorías del catálogo](#categorías-del-catálogo) · [Productos](#productos) · [Inventario](#inventario) · [Catálogo público](#catálogo-público) · [Detalle del producto](#detalle-del-producto) · [Carrito](#carrito) · [Pedidos](#pedidos) · [Pagos](#pagos) · [Reportes](#reportes) · [Exportar reportes](#exportar-reportes) · [Catálogo de demostración](#catálogo-de-demostración) · [Fotos achicadas](#fotos-achicadas) · [Venta en tienda](#venta-en-tienda) · [Descuentos](#descuentos) · [Devolución del dinero](#devolución-del-dinero) · [Devolución de productos](#devolución-de-productos) · [Cierre de caja](#cierre-de-caja) · [Listo para retirar y código de retiro](#listo-para-retirar-y-código-de-retiro) · [Volver a comprar](#volver-a-comprar) · [Envío a domicilio](#envío-a-domicilio) · [Proveedores y compras](#proveedores-y-compras) · [Datos de la tienda](#datos-de-la-tienda) · [Variantes](#variantes)
+- **[Decisiones del proyecto](#decisiones-del-proyecto)**: [Tienda propia, no marketplace](#tienda-propia-no-marketplace) · [Roles de la tienda](#roles-de-la-tienda) · [Pago con Libélula, sin facturación SIAT](#pago-con-libélula-sin-facturación-siat) · [Rediseño del frontend dentro del flujo](#rediseño-del-frontend-dentro-del-flujo) · [Rubro: ferretería, con vista 3D](#rubro-ferretería-con-vista-3d) · [Visor 3D y modelos](#visor-3d-y-modelos) · [Categorías del catálogo](#categorías-del-catálogo) · [Productos](#productos) · [Inventario](#inventario) · [Catálogo público](#catálogo-público) · [Detalle del producto](#detalle-del-producto) · [Carrito](#carrito) · [Pedidos](#pedidos) · [Pagos](#pagos) · [Reportes](#reportes) · [Exportar reportes](#exportar-reportes) · [Catálogo de demostración](#catálogo-de-demostración) · [Fotos achicadas](#fotos-achicadas) · [Venta en tienda](#venta-en-tienda) · [Descuentos](#descuentos) · [Devolución del dinero](#devolución-del-dinero) · [Devolución de productos](#devolución-de-productos) · [Cierre de caja](#cierre-de-caja) · [Listo para retirar y código de retiro](#listo-para-retirar-y-código-de-retiro) · [Volver a comprar](#volver-a-comprar) · [Envío a domicilio](#envío-a-domicilio) · [Proveedores y compras](#proveedores-y-compras) · [Datos de la tienda](#datos-de-la-tienda) · [Variantes](#variantes) · [Opiniones](#opiniones)
 
 ---
 
@@ -2116,3 +2116,18 @@ que las diferencia. **Cada variante sigue siendo un `Producto`.**
   pagar hoy.
 - **Al guardar un grupo se bloquean sus productos,** por id ascendente: Hibernate escribe
   la fila entera, y sin el bloqueo una venta simultánea perdería su descuento del stock.
+
+### Opiniones
+
+*31/12/2026 (HU-35; lo decidió Fabio).* Opina solo quien recibió el producto: 1 a 5
+estrellas y un comentario opcional, una vez por producto.
+
+- **Se publica en el acto** y el Administrador oculta la que haga falta. Con aprobación
+  previa, las opiniones quedarían esperando a una persona.
+- **«Ana P.» y no el nombre completo:** la página es pública y la leen los buscadores.
+- **Las variantes de un grupo comparten opiniones;** separadas, casi todas quedarían vacías.
+- **Cuenta un pedido entregado o devuelto.** Quien devolvió por una falla también lo usó.
+- **La oculta no se cambia ni se borra** desde la cuenta del Cliente: borrarla y escribirla
+  otra vez la volvería a publicar.
+- **En el panel avisan solo las de 1 o 2 estrellas** sin respuesta: las demás no la
+  necesitan.

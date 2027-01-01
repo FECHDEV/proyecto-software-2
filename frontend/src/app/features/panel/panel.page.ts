@@ -47,6 +47,10 @@ export class PanelPage {
 			aviso(hay.comprasVencidas, 'compra vencida sin pagar', 'compras vencidas sin pagar', '/compras', {
 				estado: 'VENCIDAS',
 			}),
+			// HU-35 RF-15
+			aviso(hay.opinionesPorResponder, 'opinión por responder', 'opiniones por responder', '/opiniones', {
+				filtro: 'POR_RESPONDER',
+			}),
 		].filter((cada) => cada !== null);
 	});
 	// HU-33 RF-4: qué dato falta, en palabras; vacío si está todo, todavía no se sabe o no es quien lo carga

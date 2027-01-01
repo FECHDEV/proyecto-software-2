@@ -540,6 +540,17 @@ describe('PedidoPage', () => {
     }
   });
 
+  // HU-35 RF-5
+  it('ofrece opinar de cada producto solo en un pedido recibido', async () => {
+    for (const estado of ['PENDIENTE_PAGO', 'PAGADO', 'LISTO', 'ENTREGADO', 'DEVUELTO', 'ANULADO']) {
+      await abrir('/mis-pedidos/12', (falso) => falso.recurso.value.set({ ...PENDIENTE, estado: estado as Pedido['estado'] }));
+      const enlaces = Array.from(document.querySelectorAll('a.opinar')).map((cada) => cada.getAttribute('href'));
+      expect(enlaces, estado).toEqual(
+        ['ENTREGADO', 'DEVUELTO'].includes(estado) ? PENDIENTE.lineas.map((cada) => `/opinar/${cada.idProducto}`) : [],
+      );
+    }
+  });
+
   const ENTREGADO: Pedido = { ...PENDIENTE, segundosParaPagar: 0, estado: 'ENTREGADO', entregado: '2026-10-19T16:00:00' };
 
   // HU-29 RF-2, RF-6: el resultado toma el lugar del botón y recibe el foco

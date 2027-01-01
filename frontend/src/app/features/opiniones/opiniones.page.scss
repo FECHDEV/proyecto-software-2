@@ -1,0 +1,77 @@
+// Los campos, los botones y la lista, de _tarjetas.scss
+@use '../../../styles/pagina';
+@use '../../../styles/tarjetas';
+
+:host {
+	@include pagina.pagina-angosta(720px);
+}
+
+.filtros,
+.quien,
+.paginacion {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--app-espacio-2) var(--app-espacio-3);
+}
+
+.filtros a {
+	text-decoration: none;
+}
+
+.filtros a[aria-current] {
+	border-color: var(--app-texto);
+	box-shadow: inset 0 -3px 0 var(--app-acento-texto);
+}
+
+.lista > li {
+	display: flex;
+	flex-direction: column;
+}
+
+// Oculta: se lee también en el texto
+.oculta {
+	border-style: dashed;
+}
+
+.datos {
+	display: flex;
+	flex-direction: column;
+	gap: var(--app-espacio-2);
+}
+
+.nombre a {
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--app-area-tocable);
+	color: inherit;
+	text-underline-offset: 3px;
+}
+
+.estado,
+.texto {
+	margin: 0;
+}
+
+.estado {
+	color: var(--app-aviso);
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.texto {
+	white-space: pre-line;
+}
+
+.respuesta {
+	padding: var(--app-espacio-3) var(--app-espacio-4);
+	background: var(--app-superficie-alta);
+}
+
+.paginacion {
+	justify-content: space-between;
+}
+
+.reintentar {
+	align-self: flex-start;
+}

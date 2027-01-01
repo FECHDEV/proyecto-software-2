@@ -96,6 +96,8 @@ public class SecurityConfig {
 						.requestMatchers("/api/reportes/**").hasAnyRole("CONTADOR", "ADMINISTRADOR")
 						// El carrito es solo del Cliente: el personal no compra (HU-11 RF-7)
 						.requestMatchers("/api/carrito/**").hasRole("CLIENTE")
+						// Opina el Cliente que compró (HU-35 RF-1); leer las de todos es parte del catálogo
+						.requestMatchers("/api/opiniones/**").hasRole("CLIENTE")
 						// El aviso del sistema de pago llega sin sesión. No confirma nada: solo adelanta la consulta
 						// (HU-13 RF-10)
 						.requestMatchers(HttpMethod.GET, "/api/pagos/aviso").permitAll()

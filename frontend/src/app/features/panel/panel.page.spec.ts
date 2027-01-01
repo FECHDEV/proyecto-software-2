@@ -78,7 +78,7 @@ describe('PanelPage', () => {
 
   // HU-09 RF-26
   it('muestra lo pendiente con el enlace a su lista, sin lo que está en cero', () => {
-    pendientes.value.set({ pedidosPorEntregar: 1, pagosADevolver: 2, productosConStockBajo: 0, comprasVencidas: 3 });
+    pendientes.value.set({ pedidosPorEntregar: 1, pagosADevolver: 2, productosConStockBajo: 0, comprasVencidas: 3, opinionesPorResponder: 1 });
     sesion.iniciar(sesionCon('ADMINISTRADOR'));
 
     const enlaces = Array.from(crear().querySelectorAll<HTMLAnchorElement>('.pendientes a'));
@@ -86,16 +86,17 @@ describe('PanelPage', () => {
       ['1 pedido por entregar', '/pedidos'],
       ['2 pagos a devolver', '/pedidos?estado=PAGO_A_DEVOLVER'],
       ['3 compras vencidas sin pagar', '/compras?estado=VENCIDAS'],
+      ['1 opinión por responder', '/opiniones?filtro=POR_RESPONDER'],
     ]);
 
-    pendientes.value.set({ pedidosPorEntregar: null, pagosADevolver: null, productosConStockBajo: 4, comprasVencidas: null });
+    pendientes.value.set({ pedidosPorEntregar: null, pagosADevolver: null, productosConStockBajo: 4, comprasVencidas: null, opinionesPorResponder: null });
     fijo.detectChanges();
     expect(fijo.nativeElement.querySelector('.pendientes a').getAttribute('href')).toBe('/inventario?activo=true&bajo=true');
   });
 
   // HU-09 RF-26
   it('sin nada pendiente lo dice, y si no cargó deja reintentar', () => {
-    pendientes.value.set({ pedidosPorEntregar: 0, pagosADevolver: null, productosConStockBajo: 0, comprasVencidas: null });
+    pendientes.value.set({ pedidosPorEntregar: 0, pagosADevolver: null, productosConStockBajo: 0, comprasVencidas: null, opinionesPorResponder: null });
     sesion.iniciar(sesionCon('EMPLEADO'));
     expect(crear().querySelector('.pendientes')?.textContent).toContain('No hay nada pendiente.');
 

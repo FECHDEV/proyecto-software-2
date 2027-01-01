@@ -4,4 +4,5 @@ export interface Pendientes {
 	pagosADevolver: number | null;
 	productosConStockBajo: number | null;
 	comprasVencidas: number | null;
+	opinionesPorResponder: number | null;
 }
